@@ -40,6 +40,16 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
       'stage5' => s.stage5,
       _ => s.stage1,
     };
+    // The week the person is in, counted from what they actually recorded. No
+    // target and no reward: the prototype draws challenge goals, and a goal
+    // nobody set would be a number invented for them.
+    final weekStart = _startOfWeek(DateTime.now());
+    final weekXp = (finance?.xpEvents ?? const <XpEvent>[])
+        .where((event) => !event.occurredAt.isBefore(weekStart))
+        .fold<int>(0, (sum, event) => sum + event.xp);
+    final weekMovements = (finance?.transactions ?? const [])
+        .where((t) => !t.date.isBefore(weekStart))
+        .length;
     final unlocked = {
       for (final unlock in finance?.achievementUnlocks ?? const [])
         unlock.achievementId,
@@ -144,6 +154,21 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
                             s.xpRemaining(progress.xpRemaining!),
                             style: theme.textTheme.labelSmall,
                           ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  SectionHeader(title: s.thisWeek),
+                  QrshCard(
+                    key: const ValueKey('journey-this-week'),
+                    child: Column(
+                      children: [
+                        _WeekRow(label: s.xpThisWeek, value: '$weekXp'),
+                        const Divider(),
+                        _WeekRow(
+                          label: s.movementsThisWeek,
+                          value: '$weekMovements',
+                        ),
                       ],
                     ),
                   ),
@@ -339,6 +364,36 @@ class _StageRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Monday, 00:00 local, for the week the person is in.
+DateTime _startOfWeek(DateTime now) {
+  final day = DateTime(now.year, now.month, now.day);
+  return day.subtract(Duration(days: day.weekday - 1));
+}
+
+class _WeekRow extends StatelessWidget {
+  const _WeekRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+        Text(
+          value,
+          style: AppTypography.number(
+            size: 18,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+      ],
     );
   }
 }

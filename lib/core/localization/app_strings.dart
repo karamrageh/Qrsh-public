@@ -191,6 +191,9 @@ class AppStrings {
   String get purchaseDate => t('purchaseDate');
   String get currentValue => t('currentValue');
   String get lastUpdated => t('lastUpdated');
+  String get thisWeek => t('thisWeek');
+  String get xpThisWeek => t('xpThisWeek');
+  String get movementsThisWeek => t('movementsThisWeek');
   String get recordValuation => t('recordValuation');
   String get growthTitle => t('growthTitle');
   String get growthPutIn => t('growthPutIn');
@@ -594,6 +597,9 @@ const Map<String, String> _en = {
   'purchaseDate': 'Purchase date',
   'currentValue': 'Current value',
   'lastUpdated': 'Last updated',
+  'thisWeek': 'This week',
+  'xpThisWeek': 'XP earned',
+  'movementsThisWeek': 'Movements recorded',
   'recordValuation': 'Record valuation',
   'growthTitle': 'Growth',
   'growthPutIn': 'You put in',
@@ -904,6 +910,9 @@ const Map<String, String> _ar = {
   'purchaseDate': 'تاريخ الشراء',
   'currentValue': 'القيمة الحالية',
   'lastUpdated': 'آخر تحديث',
+  'thisWeek': 'الأسبوع ده',
+  'xpThisWeek': 'XP مكتسبة',
+  'movementsThisWeek': 'حركات مسجّلة',
   'recordValuation': 'تسجيل تقييم',
   'growthTitle': 'النمو',
   'growthPutIn': 'ما أودعته',
