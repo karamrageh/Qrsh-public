@@ -40,9 +40,9 @@ void main() {
       expect(find.byType(MaterialApp), findsOneWidget);
       expect(find.text('Home'), findsWidgets);
       expect(find.text('Money'), findsWidgets);
-      expect(find.text('Quick Add'), findsWidgets);
+      expect(find.text('Add'), findsWidgets);
       expect(find.text('Wealth'), findsWidgets);
-      expect(find.text('Journey'), findsWidgets);
+      expect(find.text('Learn'), findsWidgets);
 
       final MaterialApp app = tester.widget(find.byType(MaterialApp));
       expect(app.theme?.colorScheme.primary, AppColors.lightPrimary);
@@ -67,7 +67,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Quick Add'));
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(find.text('Choose an action to preview'), findsOneWidget);
     expect(find.text('Add expense'), findsOneWidget);

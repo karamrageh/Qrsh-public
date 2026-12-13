@@ -39,5 +39,9 @@ abstract final class AppDimensions {
   static const double maxContentWidth = 428;
   static const double cardElevation = 0;
   static const double navHeight = 76;
+
+  /// The quick-add action: a circle, lifted above the bar's top edge.
+  static const double addButtonSize = 54;
+  static const double addButtonLift = 24;
   static const double touchTarget = 48;
 }

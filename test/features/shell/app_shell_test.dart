@@ -1,0 +1,102 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qrsh/core/settings/app_settings_controller.dart';
+import 'package:qrsh/core/settings/settings_storage.dart';
+import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/features/finance/finance_service.dart';
+import 'package:qrsh/features/shell/presentation/app_shell.dart';
+
+FinanceService _finance(AppSettingsController settings) {
+  final finance = FinanceService(
+    database: AppDatabase(NativeDatabase.memory()),
+    settings: settings,
+  );
+  addTearDown(finance.close);
+  return finance;
+}
+
+AppSettingsController _settings() => AppSettingsController(
+  storage: InMemorySettingsStorage({
+    AppSettingsController.onboardingKey: 'true',
+  }),
+);
+
+Future<void> _pumpShell(WidgetTester tester) async {
+  final settings = _settings();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: AppShell(settings: settings, finance: _finance(settings)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+double _leftOf(WidgetTester tester, String label) =>
+    tester.getTopLeft(find.text(label).last).dx;
+
+void main() {
+  testWidgets('the five slots are Home, Money, Add, Learn, Wealth in order', (
+    tester,
+  ) async {
+    await _pumpShell(tester);
+
+    final home = _leftOf(tester, 'Home');
+    final money = _leftOf(tester, 'Money');
+    final add = _leftOf(tester, 'Add');
+    final learn = _leftOf(tester, 'Learn');
+    final wealth = _leftOf(tester, 'Wealth');
+
+    // Left to right in a left-to-right locale. A tab bar that renders all five
+    // but in the wrong order is the failure this catches.
+    expect(home, lessThan(money));
+    expect(money, lessThan(add));
+    expect(add, lessThan(learn));
+    expect(learn, lessThan(wealth));
+  });
+
+  testWidgets('the Add control opens the sheet and changes no destination', (
+    tester,
+  ) async {
+    await _pumpShell(tester);
+
+    final before = tester.widget<IndexedStack>(find.byType(IndexedStack));
+    expect(before.index, 0);
+
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose an action to preview'), findsOneWidget);
+
+    // The Add control is an action, not a destination: the page underneath must
+    // not have moved.
+    final during = tester.widget<IndexedStack>(find.byType(IndexedStack));
+    expect(during.index, 0);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose an action to preview'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('switching destinations keeps every page alive', (tester) async {
+    await _pumpShell(tester);
+
+    final stack = find.byType(IndexedStack);
+    expect(tester.widget<IndexedStack>(stack).children, hasLength(4));
+
+    await tester.tap(find.text('Money'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<IndexedStack>(stack).index, 1);
+
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<IndexedStack>(stack).index, 2);
+
+    await tester.tap(find.text('Wealth'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<IndexedStack>(stack).index, 3);
+
+    // Four pages are built once and kept; switching does not rebuild the tree.
+    expect(tester.widget<IndexedStack>(stack).children, hasLength(4));
+  });
+}

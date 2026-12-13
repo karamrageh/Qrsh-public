@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/routing/qrsh_page_route.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../finance/finance_service.dart';
 import '../../home/presentation/home_page.dart';
@@ -13,8 +14,15 @@ import '../../transactions/presentation/transactions_page.dart';
 import '../../wealth/presentation/wealth_page.dart';
 import 'quick_add_sheet.dart';
 
-/// Persistent navigation shell with four stateful destinations and a
-/// visually distinct Quick Add action.
+/// Persistent navigation shell.
+///
+/// Five slots: Home, Money, Add, Learn, Wealth. Four are destinations and the
+/// middle one is an action, not a destination: it opens the quick-add sheet and
+/// never changes the selected page.
+///
+/// Pages are built once and kept in an [IndexedStack], so switching tabs keeps
+/// each destination's scroll position and does not rebuild four widget trees on
+/// every frame.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -26,7 +34,11 @@ class AppShell extends StatefulWidget {
 
   final AppSettingsController settings;
   final FinanceService? finance;
+
+  /// Index into the destination list, not the slot list. Kept for the preview
+  /// deep links in [QrshApp].
   final int initialIndex;
+
   final bool autoOpenQuickAdd;
 
   @override
@@ -34,56 +46,42 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  late int _index;
+  static const int _homeSlot = 0;
+  static const int _moneySlot = 1;
+  static const int _learnSlot = 3;
+  static const int _wealthSlot = 4;
+
+  /// Slot index to position in [_pages]. The Add slot, index 2, has no page
+  /// and is therefore absent from this map.
+  static const Map<int, int> _slotToPage = {
+    _homeSlot: 0,
+    _moneySlot: 1,
+    _learnSlot: 2,
+    _wealthSlot: 3,
+  };
+
+  late int _slot;
+  late final List<Widget> _pages;
 
   @override
   void initState() {
     super.initState();
-    _index = widget.initialIndex;
+    _slot = _slotForPage(widget.initialIndex);
+    _pages = _buildPages();
     if (widget.autoOpenQuickAdd) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openQuickAdd());
     }
   }
 
-  void _openQuickAdd() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => QuickAddSheet(finance: widget.finance),
-    );
+  static int _slotForPage(int pageIndex) {
+    for (final entry in _slotToPage.entries) {
+      if (entry.value == pageIndex) return entry.key;
+    }
+    return _homeSlot;
   }
 
-  void _openProfile() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfilePage(settings: widget.settings),
-      ),
-    );
-  }
-
-  void _openSettings() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SettingsPage(settings: widget.settings),
-      ),
-    );
-  }
-
-  void _openTransactions() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TransactionsPage(
-          settings: widget.settings,
-          finance: widget.finance!,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context);
-    final pages = [
+  List<Widget> _buildPages() {
+    return [
       HomePage(
         settings: widget.settings,
         finance: widget.finance,
@@ -95,17 +93,50 @@ class _AppShellState extends State<AppShell> {
         finance: widget.finance,
         onOpenTransactions: widget.finance != null ? _openTransactions : null,
       ),
-      WealthPage(settings: widget.settings, finance: widget.finance),
       JourneyPage(settings: widget.settings, finance: widget.finance),
+      WealthPage(settings: widget.settings, finance: widget.finance),
     ];
+  }
+
+  void _openQuickAdd() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => QuickAddSheet(finance: widget.finance),
+    );
+  }
+
+  void _openProfile() {
+    QrshPageRoute.push<void>(context, ProfilePage(settings: widget.settings));
+  }
+
+  void _openSettings() {
+    QrshPageRoute.push<void>(context, SettingsPage(settings: widget.settings));
+  }
+
+  void _openTransactions() {
+    QrshPageRoute.push<void>(
+      context,
+      TransactionsPage(settings: widget.settings, finance: widget.finance!),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final pageIndex = _slotToPage[_slot] ?? 0;
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      body: IndexedStack(index: pageIndex, children: _pages),
       bottomNavigationBar: _BottomBar(
-        index: _index,
-        labels: [s.home, s.money, s.quickAdd, s.wealth, s.journey],
-        onDestination: (i) => setState(() => _index = i),
-        onQuickAdd: _openQuickAdd,
+        slot: _slot,
+        homeLabel: s.home,
+        moneyLabel: s.money,
+        addLabel: s.addTab,
+        learnLabel: s.learn,
+        wealthLabel: s.wealth,
+        onDestination: (slot) => setState(() => _slot = slot),
+        onAdd: _openQuickAdd,
       ),
     );
   }
@@ -113,24 +144,34 @@ class _AppShellState extends State<AppShell> {
 
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
-    required this.index,
-    required this.labels,
+    required this.slot,
+    required this.homeLabel,
+    required this.moneyLabel,
+    required this.addLabel,
+    required this.learnLabel,
+    required this.wealthLabel,
     required this.onDestination,
-    required this.onQuickAdd,
+    required this.onAdd,
   });
 
-  final int index;
-  final List<String> labels;
+  final int slot;
+  final String homeLabel;
+  final String moneyLabel;
+  final String addLabel;
+  final String learnLabel;
+  final String wealthLabel;
   final ValueChanged<int> onDestination;
-  final VoidCallback onQuickAdd;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        border: Border(top: BorderSide(color: theme.dividerColor)),
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -141,63 +182,31 @@ class _BottomBar extends StatelessWidget {
               _NavButton(
                 icon: Icons.home_outlined,
                 activeIcon: Icons.home,
-                label: labels[0],
-                selected: index == 0,
-                onTap: () => onDestination(0),
+                label: homeLabel,
+                selected: slot == _AppShellState._homeSlot,
+                onTap: () => onDestination(_AppShellState._homeSlot),
               ),
               _NavButton(
                 icon: Icons.account_balance_wallet_outlined,
                 activeIcon: Icons.account_balance_wallet,
-                label: labels[1],
-                selected: index == 1,
-                onTap: () => onDestination(1),
+                label: moneyLabel,
+                selected: slot == _AppShellState._moneySlot,
+                onTap: () => onDestination(_AppShellState._moneySlot),
               ),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  label: labels[2],
-                  child: GestureDetector(
-                    onTap: onQuickAdd,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: AppColors.lightPrimary,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(Icons.add, color: Colors.white),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          labels[2],
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              _AddButton(label: addLabel, onTap: onAdd),
+              _NavButton(
+                icon: Icons.school_outlined,
+                activeIcon: Icons.school,
+                label: learnLabel,
+                selected: slot == _AppShellState._learnSlot,
+                onTap: () => onDestination(_AppShellState._learnSlot),
               ),
               _NavButton(
                 icon: Icons.show_chart_outlined,
                 activeIcon: Icons.show_chart,
-                label: labels[3],
-                selected: index == 2,
-                onTap: () => onDestination(2),
-              ),
-              _NavButton(
-                icon: Icons.route_outlined,
-                activeIcon: Icons.route,
-                label: labels[4],
-                selected: index == 3,
-                onTap: () => onDestination(3),
+                label: wealthLabel,
+                selected: slot == _AppShellState._wealthSlot,
+                onTap: () => onDestination(_AppShellState._wealthSlot),
               ),
             ],
           ),
@@ -207,6 +216,8 @@ class _BottomBar extends StatelessWidget {
   }
 }
 
+/// A destination. Selected state is colour plus a filled icon, never colour
+/// alone, so it survives a greyscale display.
 class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.icon,
@@ -224,9 +235,10 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final color = selected
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
     return Expanded(
       child: Semantics(
         button: true,
@@ -235,20 +247,79 @@ class _NavButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                selected ? activeIcon : icon,
-                color: color,
-                size: AppDimensions.iconMd,
-              ),
-              const SizedBox(height: 4),
+              Icon(selected ? activeIcon : icon, color: color, size: 24),
+              const SizedBox(height: AppDimensions.spaceXs),
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(color: color),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(color: color),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The action in the middle of the bar.
+///
+/// Lifted above the bar's top edge and given the brand glow, so it reads as an
+/// interruption of the row rather than a fifth destination. It has no selected
+/// state and never changes the current page.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Transform.translate(
+                offset: const Offset(0, -AppDimensions.addButtonLift),
+                child: Container(
+                  width: AppDimensions.addButtonSize,
+                  height: AppDimensions.addButtonSize,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.colorScheme.primaryContainer.withValues(
+                          alpha: 0.28,
+                        ),
+                        blurRadius: 24,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.add,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              Text(
+                label,
+                textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

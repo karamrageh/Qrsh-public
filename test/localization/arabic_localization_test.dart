@@ -129,7 +129,7 @@ void main() {
     await _pumpApp(tester, _controller(locale: 'ar'));
 
     final s = const AppStrings(Locale('ar'));
-    for (final label in [s.money, s.wealth, s.journey, s.home]) {
+    for (final label in [s.money, s.wealth, s.learn, s.home]) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -142,7 +142,7 @@ void main() {
     await _pumpApp(tester, _controller(locale: 'ar'));
 
     final s = const AppStrings(Locale('ar'));
-    await tester.tap(find.text(s.quickAdd));
+    await tester.tap(find.text(s.addTab));
     await tester.pumpAndSettle();
 
     expect(find.text(s.addSubtitle), findsOneWidget);

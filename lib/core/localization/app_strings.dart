@@ -28,6 +28,8 @@ class AppStrings {
   String get quickAdd => t('quickAdd');
   String get wealth => t('wealth');
   String get journey => t('journey');
+  String get learn => t('learn');
+  String get addTab => t('addTab');
   String get profile => t('profile');
   String get settings => t('settings');
   String get greeting => t('greeting');
@@ -322,6 +324,8 @@ const Map<String, String> _en = {
   'quickAdd': 'Quick Add',
   'wealth': 'Wealth',
   'journey': 'Journey',
+  'learn': 'Learn',
+  'addTab': 'Add',
   'profile': 'Profile',
   'settings': 'Settings',
   'greeting': 'Good morning',
@@ -532,6 +536,8 @@ const Map<String, String> _ar = {
   'quickAdd': 'إضافة سريعة',
   'wealth': 'الثروة',
   'journey': 'الرحلة',
+  'learn': 'التعلّم',
+  'addTab': 'إضافة',
   'profile': 'الملف',
   'settings': 'الإعدادات',
   'greeting': 'صباح الخير',

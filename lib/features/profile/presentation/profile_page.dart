@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/settings/app_settings_controller.dart';
+import '../../../core/routing/qrsh_page_route.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../settings/presentation/settings_page.dart';
 
@@ -47,10 +48,9 @@ class ProfilePage extends StatelessWidget {
                       leading: const Icon(Icons.settings_outlined),
                       title: Text(s.settings),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SettingsPage(settings: settings),
-                        ),
+                      onTap: () => QrshPageRoute.push<void>(
+                        context,
+                        SettingsPage(settings: settings),
                       ),
                     ),
                   ),
