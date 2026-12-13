@@ -242,6 +242,10 @@ class _NavButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Column(
+            // The bar is given loose height, so a cell that asks for the
+            // maximum takes the whole screen and leaves the page nothing. The
+            // cell's height is its icon and its label, no more.
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(selected ? activeIcon : icon, color: color, size: 24),
@@ -282,6 +286,7 @@ class _AddButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Transform.translate(
