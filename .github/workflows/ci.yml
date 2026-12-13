@@ -72,6 +72,38 @@ jobs:
 
       - run: flutter pub get
 
+      # Keep one debug signing key across runs.
+      #
+      # Gradle generates ~/.android/debug.keystore when it is missing, so every
+      # runner used to produce an APK signed with a different key. Android then
+      # treats each build as a different app and the phone refuses to install
+      # over the previous one with "package conflicts with an existing package".
+      #
+      # The cache gives every run the same key, which fixes the install without
+      # putting a signing key in a public repository or in secrets. The debug
+      # key is not a secret: its password is the well-known "android", and it
+      # signs nothing that ships to a store.
+      #
+      # If the cache is ever evicted the key is regenerated, the build still
+      # works, and only that one install needs a fresh uninstall first. Do not
+      # remove this as tidying.
+      - name: Restore the debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: qrsh-debug-keystore-v1
+
+      - name: Generate the debug signing key if the cache was empty
+        run: |
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       # A debug build is deliberately unsigned for release and installs on a
       # phone with "install unknown apps" allowed. It is not a store build.
       - run: flutter build apk --debug
