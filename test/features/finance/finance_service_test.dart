@@ -86,7 +86,16 @@ void main() {
       ]),
     );
     expect(values['totalBalance'], contains('103,430.00'));
-    expect(values['netWorth'], contains('121,480.00'));
+    // Net worth is assets minus real liabilities. Rent and internet are
+    // commitments, not debts, so nothing is subtracted: 128,430.00.
+    //
+    // This assertion used to read 121,480.00, which was assets minus next
+    // month's bills. The founder ruled that a commitment is not a liability,
+    // so the expectation moved with the definition rather than the definition
+    // moving to keep the test green.
+    expect(values['netWorth'], contains('128,430.00'));
+    expect(values['liabilities'], contains('0.00'));
+    expect(fixture.service.demoSummary.totalCommitments.amount, 695000);
   });
 
   test('dispose closes the database without throwing', () async {

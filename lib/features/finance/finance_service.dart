@@ -90,7 +90,7 @@ class FinanceService extends ChangeNotifier {
   List<Transaction> _transactions = const [];
   List<Asset> _assets = const [];
   List<AssetValuation> _valuations = const [];
-  List<Commitment> _commitments = const [];
+  final List<Commitment> _commitments = const [];
   List<XpEvent> _xpEvents = const [];
   List<AchievementUnlock> _achievementUnlocks = const [];
   FinanceSummary _summary = const FinanceSummary(
