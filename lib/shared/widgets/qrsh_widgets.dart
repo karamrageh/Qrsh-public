@@ -39,7 +39,10 @@ class QrshPrimaryButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null disables the button, which is how a screen says "this is in flight,
+  /// do not press it twice".
+  final VoidCallback? onPressed;
   final IconData? icon;
 
   @override

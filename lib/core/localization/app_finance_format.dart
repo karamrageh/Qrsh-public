@@ -48,9 +48,18 @@ abstract final class AppFinanceFormat {
     return '$sign$formatted';
   }
 
-  /// Formats a [DateTime] as a short localized date.
-  static String date(DateTime date, {required Locale locale}) {
-    return DateFormat('y-MM-dd', locale.toString()).format(date);
+  /// Formats a [DateTime] as an ISO-shaped short date: 2026-12-13.
+  ///
+  /// The pattern is numeric and the app shows Latin digits by design, so no
+  /// locale data is involved. [locale] is accepted to keep call sites honest
+  /// about which locale they are rendering for, but the output does not vary
+  /// with it, and formatting never depends on `initializeDateFormatting`
+  /// having run.
+  static String date(DateTime date, {Locale? locale}) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
   }
 
   /// Formats a scaled integer (for example an asset quantity) using at most

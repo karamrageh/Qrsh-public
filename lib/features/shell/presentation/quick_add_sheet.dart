@@ -32,6 +32,16 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   final TextEditingController _notesController = TextEditingController();
   bool _submitting = false;
 
+  /// Expenses default to today and cannot be dated in the future: a record of
+  /// money already spent is not a plan, and a future-dated expense would land
+  /// in a month the user has not lived yet.
+  DateTime _date = DateTime.now();
+
+  String? _accountError;
+  String? _categoryError;
+  String? _amountError;
+  String? _submitError;
+
   @override
   void dispose() {
     _amountController.dispose();
@@ -65,12 +75,26 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     }
     final s = AppLocalizations.of(context);
 
-    // Guard: account must be selected.
-    if (_accountId.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.selectAccountRequired)));
+    // Validation reports into the fields themselves rather than into a
+    // snackbar that disappears before the user has read it.
+    setState(() {
+      _accountError = _accountId.isEmpty ? s.selectAccountRequired : null;
+      // When the account has no categories at all, the empty state below the
+      // field already explains it; a "select a category" error on top of that
+      // would be asking for something that does not exist.
+      _categoryError = _categoryId.isEmpty && _categories.isNotEmpty
+          ? s.selectCategoryRequired
+          : null;
+      _amountError = null;
+      _submitError = null;
+    });
+    // With no categories at all there is nothing to record against. Say so next
+    // to the button the user just pressed rather than ignoring the tap.
+    if (_categories.isEmpty) {
+      setState(() => _submitError = s.noCategoriesToRecord);
       return;
     }
+    if (_accountId.isEmpty || _categoryId.isEmpty) return;
 
     // Guard: counterpart must be selected and differ from primary account.
     if (_needsCounterpart) {
@@ -89,8 +113,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
 
     final amount = _parseAmount();
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.invalidAmount)));
+      setState(() => _amountError = s.invalidAmount);
       return;
     }
 
@@ -102,6 +125,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             accountId: _accountId,
             categoryId: _categoryId,
             amountMinorUnits: amount,
+            date: _date,
             notes: _notesController.text,
           );
         case _OperationType.expense:
@@ -109,6 +133,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             accountId: _accountId,
             categoryId: _categoryId,
             amountMinorUnits: amount,
+            date: _date,
             notes: _notesController.text,
           );
         case _OperationType.fee:
@@ -145,14 +170,11 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       }
     } on ArgumentError catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message ?? 'Error')));
+        setState(() => _submitError = e.message ?? s.operationFailed);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).operationFailed)),
-        );
+        setState(() => _submitError = s.operationFailed);
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -215,10 +237,16 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                       _categoryField(s),
                       const SizedBox(height: AppDimensions.spaceSm),
                       TextField(
+                        key: const ValueKey('quick-add-amount'),
                         controller: _amountController,
-                        textInputAction: TextInputAction.next,
+                        textInputAction: TextInputAction.done,
+                        style: AppTypography.number(
+                          size: 20,
+                          color: theme.colorScheme.onSurface,
+                        ),
                         decoration: InputDecoration(
                           labelText: s.amount,
+                          errorText: _amountError,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(
                               AppDimensions.radiusMd,
@@ -230,7 +258,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                           decimal: true,
                           signed: false,
                         ),
+                        onChanged: (_) {
+                          if (_amountError != null) {
+                            setState(() => _amountError = null);
+                          }
+                        },
                       ),
+                      const SizedBox(height: AppDimensions.spaceSm),
+                      _dateField(s, theme),
                       const SizedBox(height: AppDimensions.spaceSm),
                       TextField(
                         controller: _notesController,
@@ -249,7 +284,20 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                 ),
               ),
               const SizedBox(height: AppDimensions.spaceLg),
-              QrshPrimaryButton(label: s.add, onPressed: _submit),
+              if (_submitError != null) ...[
+                Text(
+                  _submitError!,
+                  key: const ValueKey('quick-add-error'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+                const SizedBox(height: AppDimensions.spaceSm),
+              ],
+              QrshPrimaryButton(
+                label: _submitting ? s.saving : s.add,
+                onPressed: _submitting ? null : _submit,
+              ),
               const SizedBox(height: AppDimensions.spaceSm),
               QrshSecondaryButton(
                 label: s.close,
@@ -330,6 +378,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   Widget _accountField(AppStrings s) {
     return _field(
       label: s.account,
+      error: _accountError,
       children: [
         ..._accounts.map(
           (a) => _OptionChip(
@@ -367,8 +416,17 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   Widget _categoryField(AppStrings s) {
     return _field(
       label: s.category,
+      error: _categoryError,
       children: _categories.isEmpty
-          ? [Text(s.noCategories)]
+          ? [
+              Text(
+                s.noCategories,
+                key: const ValueKey('quick-add-no-categories'),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ]
           : _categories
                 .map(
                   (c) => _OptionChip(
@@ -381,7 +439,41 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     );
   }
 
-  Widget _field({required String label, required List<Widget> children}) {
+  Widget _dateField(AppStrings s, ThemeData theme) {
+    final formatted = AppFinanceFormat.date(_date, locale: s.locale);
+    return InkWell(
+      key: const ValueKey('quick-add-date'),
+      onTap: _submitting ? null : _pickDate,
+      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: s.date,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          ),
+          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+        ),
+        child: Text(formatted, style: theme.textTheme.bodyMedium),
+      ),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year, now.month, now.day),
+    );
+    if (picked != null && mounted) setState(() => _date = picked);
+  }
+
+  Widget _field({
+    required String label,
+    required List<Widget> children,
+    String? error,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -392,6 +484,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
           runSpacing: AppDimensions.spaceSm,
           children: children,
         ),
+        if (error != null) ...[
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(
+            error,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
       ],
     );
   }

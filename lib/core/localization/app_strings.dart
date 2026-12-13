@@ -87,6 +87,7 @@ class AppStrings {
   String get repayment => t('repayment');
   String get fee => t('fee');
   String get invalidAmount => t('invalidAmount');
+  String get saving => t('saving');
   String get operationFailed => t('operationFailed');
   String get account => t('account');
   String get moneyTitle => t('moneyTitle');
@@ -278,6 +279,8 @@ class AppStrings {
             'permanently deleted without losing financial history. Archive it '
             'instead?';
   String get selectAccountRequired => t('selectAccountRequired');
+  String get selectCategoryRequired => t('selectCategoryRequired');
+  String get noCategoriesToRecord => t('noCategoriesToRecord');
   String get selectCounterpartRequired => t('selectCounterpartRequired');
   String get differentCounterpartRequired => t('differentCounterpartRequired');
   String get catIncome => t('catIncome');
@@ -404,6 +407,7 @@ const Map<String, String> _en = {
   'repayment': 'Repayment',
   'fee': 'Fee',
   'invalidAmount': 'Enter a valid positive amount',
+  'saving': 'Saving…',
   'operationFailed': 'Operation failed, please try again',
   'account': 'Account',
   'moneyTitle': 'Money',
@@ -557,6 +561,8 @@ const Map<String, String> _en = {
   'archiveInstead': 'Archive instead',
   'deleteAccountConfirmation': 'Delete this account permanently?',
   'selectAccountRequired': 'Create or select an account first',
+  'selectCategoryRequired': 'Select a category',
+  'noCategoriesToRecord': 'Create a category before recording',
   'selectCounterpartRequired': 'Select a counterpart account first',
   'differentCounterpartRequired': 'Source and counterpart accounts must differ',
   'catIncome': 'Income',
@@ -640,6 +646,7 @@ const Map<String, String> _ar = {
   'repayment': 'سداد',
   'fee': 'رسوم',
   'invalidAmount': 'يرجى إدخال مبلغ موجب صحيح',
+  'saving': 'جارٍ الحفظ…',
   'operationFailed': 'فشلت العملية، حاول مرة أخرى',
   'account': 'الحساب',
   'moneyTitle': 'الأموال',
@@ -791,6 +798,8 @@ const Map<String, String> _ar = {
   'archiveInstead': 'أرشفة بدلاً من ذلك',
   'deleteAccountConfirmation': 'هل تريد حذف هذا الحساب نهائياً؟',
   'selectAccountRequired': 'أنشئ حساباً أو اختر حساباً أولاً',
+  'selectCategoryRequired': 'اختر فئة',
+  'noCategoriesToRecord': 'أنشئ فئة قبل التسجيل',
   'selectCounterpartRequired': 'اختر الحساب المقابل أولاً',
   'differentCounterpartRequired': 'يجب أن يختلف الحساب عن الحساب المقابل',
   'catIncome': 'الدخل',
