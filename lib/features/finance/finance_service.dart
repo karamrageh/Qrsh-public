@@ -55,17 +55,49 @@ class FinanceService extends ChangeNotifier {
     required AppSettingsController settings,
   }) {
     final db = database ?? FinanceDatabaseFactory.create();
-    return FinanceService._(db: db, settings: settings);
+    return FinanceService._(
+      db: db,
+      settings: settings,
+      repo: DriftFinanceRepository(db),
+      assetRepo: DriftAssetRepository(db),
+      gamificationRepo: DriftGamificationRepository(db),
+    );
   }
 
-  FinanceService._({required AppDatabase db, required this.settings})
-    : _db = db,
-      _repo = DriftFinanceRepository(db),
-      _assetRepo = DriftAssetRepository(db),
-      _gamificationRepo = DriftGamificationRepository(db);
+  /// Constructs a [FinanceService] over supplied repository contracts, with no
+  /// database at all.
+  ///
+  /// This is the seam a test uses to exercise a screen without SQLite, and the
+  /// shape a remote backend would take: the service depends on the contracts,
+  /// never on Drift.
+  factory FinanceService.withRepositories({
+    required AppSettingsController settings,
+    required FinanceRepository repository,
+    required AssetRepository assetRepository,
+    required GamificationRepository gamificationRepository,
+  }) {
+    return FinanceService._(
+      db: null,
+      settings: settings,
+      repo: repository,
+      assetRepo: assetRepository,
+      gamificationRepo: gamificationRepository,
+    );
+  }
+
+  FinanceService._({
+    required AppDatabase? db,
+    required this.settings,
+    required FinanceRepository repo,
+    required AssetRepository assetRepo,
+    required GamificationRepository gamificationRepo,
+  }) : _db = db,
+       _repo = repo,
+       _assetRepo = assetRepo,
+       _gamificationRepo = gamificationRepo;
 
   final AppSettingsController settings;
-  final AppDatabase _db;
+  final AppDatabase? _db;
   final FinanceRepository _repo;
   final AssetRepository _assetRepo;
   final GamificationRepository _gamificationRepo;
@@ -83,7 +115,7 @@ class FinanceService extends ChangeNotifier {
   RecordAssetValuation get _recordAssetValuation =>
       RecordAssetValuation(_assetRepo);
 
-  AppDatabase get database => _db;
+  AppDatabase? get database => _db;
   FinanceRepository get repository => _repo;
 
   // -- Reactive state --------------------------------------------------------
@@ -688,7 +720,7 @@ class FinanceService extends ChangeNotifier {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
-    await _db.close();
+    await _db?.close();
     super.dispose();
   }
 
@@ -699,7 +731,7 @@ class FinanceService extends ChangeNotifier {
     // opening the same file again) should await [close] instead.
     if (_closed) return;
     _closed = true;
-    unawaited(_db.close());
+    unawaited(_db?.close());
     super.dispose();
   }
 }
