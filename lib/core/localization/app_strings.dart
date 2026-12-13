@@ -101,6 +101,9 @@ class AppStrings {
   String get assetHoldings => t('assetHoldings');
   String get liabilities => t('liabilities');
   String get commitments => t('commitments');
+  String get commitmentsHint => t('commitmentsHint');
+  String get noLiabilities => t('noLiabilities');
+  String get noLiabilitiesBody => t('noLiabilitiesBody');
   String get goals => t('goals');
   String get addAsset => t('addAsset');
   String get editAsset => t('editAsset');
@@ -400,6 +403,11 @@ const Map<String, String> _en = {
   'assetHoldings': 'Asset holdings',
   'liabilities': 'Liabilities',
   'commitments': 'Commitments',
+  'commitmentsHint': 'Upcoming bills. Never subtracted from net worth.',
+  'noLiabilities': 'Nothing owed',
+  'noLiabilitiesBody':
+      'No debts recorded. Rent and bills are commitments, not liabilities, '
+      'so they never reduce what you own.',
   'goals': 'Goals',
   'addAsset': 'Add asset',
   'editAsset': 'Edit asset',
@@ -613,6 +621,11 @@ const Map<String, String> _ar = {
   'assetHoldings': 'الأصول المسجّلة',
   'liabilities': 'الالتزامات',
   'commitments': 'الالتزامات القادمة',
+  'commitmentsHint': 'فواتير قادمة. لا تُخصم من صافي الثروة.',
+  'noLiabilities': 'لا توجد ديون',
+  'noLiabilitiesBody':
+      'لا توجد ديون مسجلة. الإيجار والفواتير التزامات وليست ديوناً، '
+      'لذلك لا تقلّل ما تملكه.',
   'goals': 'الأهداف',
   'addAsset': 'إضافة أصل',
   'editAsset': 'تعديل الأصل',

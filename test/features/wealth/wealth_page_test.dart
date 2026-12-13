@@ -128,7 +128,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Total assets'), findsOneWidget);
-      expect(find.text('Asset holdings'), findsNWidgets(2));
+      // One section header, and no second restatement inside a summary card:
+      // the duplicate block that repeated assets and liabilities is gone.
+      expect(find.text('Asset holdings'), findsOneWidget);
       expect(find.text('Assets'), findsNothing);
 
       await tester.tap(find.byKey(ValueKey('asset-menu-${asset.id}')));

@@ -54,7 +54,6 @@ class _WealthPageState extends State<WealthPage> {
             .toList(growable: false) ??
         const <Asset>[];
     final valuations = finance?.valuations ?? const <AssetValuation>[];
-    final assetHoldings = AssetLedger.totalValue(activeAssets, valuations);
 
     return Scaffold(
       appBar: AppBar(title: Text(s.wealthTitle)),
@@ -74,45 +73,69 @@ class _WealthPageState extends State<WealthPage> {
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
-                  Wrap(
-                    spacing: AppDimensions.spaceMd,
-                    runSpacing: AppDimensions.spaceMd,
-                    children: [
-                      SizedBox(
-                        width: 180,
-                        child: FinancialIndicator(
-                          label: s.totalAssets,
-                          value: loading
+                  QrshCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.netWorth,
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: AppDimensions.spaceXs),
+                        Text(
+                          loading
                               ? s.hidden
                               : AppFinanceFormat.money(
-                                  summary?.totalAssets ??
+                                  summary?.netWorth ??
                                       const Money(0, Currency.egp),
                                   locale: s.locale,
                                   symbol: s.currency,
                                 ),
-                          hidden: false,
-                          tone: FinancialTone.positive,
-                          compact: true,
+                          style: AppTypography.number(
+                            size: 40,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
-                      ),
-                      SizedBox(
-                        width: 180,
-                        child: FinancialIndicator(
-                          label: s.liabilities,
-                          value: loading
-                              ? s.hidden
-                              : AppFinanceFormat.money(
-                                  summary?.totalLiabilities ??
-                                      const Money(0, Currency.egp),
-                                  locale: s.locale,
-                                  symbol: s.currency,
-                                ),
-                          hidden: false,
-                          tone: FinancialTone.negative,
-                          compact: true,
+                        const SizedBox(height: AppDimensions.spaceSm),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FinancialIndicator(
+                                label: s.totalAssets,
+                                value: loading
+                                    ? s.hidden
+                                    : AppFinanceFormat.money(
+                                        summary?.totalAssets ??
+                                            const Money(0, Currency.egp),
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                hidden: false,
+                                tone: FinancialTone.positive,
+                                compact: true,
+                              ),
+                            ),
+                            const SizedBox(width: AppDimensions.spaceMd),
+                            Expanded(
+                              child: FinancialIndicator(
+                                label: s.liabilities,
+                                value: loading
+                                    ? s.hidden
+                                    : AppFinanceFormat.money(
+                                        summary?.totalLiabilities ??
+                                            const Money(0, Currency.egp),
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                hidden: false,
+                                tone: FinancialTone.negative,
+                                compact: true,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
                   SectionHeader(
@@ -188,46 +211,52 @@ class _WealthPageState extends State<WealthPage> {
                     ),
                   ],
                   const SizedBox(height: AppDimensions.spaceLg),
-                  SectionHeader(title: s.netWorth),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  SectionHeader(title: s.liabilities),
+                  QrshCard(
+                    child: (summary?.totalLiabilities.amount ?? 0) == 0
+                        ? QrshEmptyState(
+                            icon: Icons.verified_outlined,
+                            title: s.noLiabilities,
+                            message: s.noLiabilitiesBody,
+                          )
+                        : ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.handshake_outlined),
+                            title: Text(s.liabilities),
+                            trailing: Text(
+                              AppFinanceFormat.money(
+                                summary!.totalLiabilities,
+                                locale: s.locale,
+                                symbol: s.currency,
+                              ),
+                              style: AppTypography.number(
+                                size: 14,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  SectionHeader(title: s.commitments),
                   QrshCard(
                     child: Column(
                       children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
-                            Icons.account_balance_wallet_outlined,
-                          ),
-                          title: Text(s.assetHoldings),
-                          subtitle: Text(
+                          leading: const Icon(Icons.event_outlined),
+                          title: Text(s.commitments),
+                          subtitle: Text(s.commitmentsHint),
+                          trailing: Text(
                             AppFinanceFormat.money(
-                              assetHoldings,
-                              locale: s.locale,
-                              symbol: s.currency,
-                            ),
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.handshake_outlined),
-                          title: Text(s.liabilities),
-                          subtitle: Text(
-                            AppFinanceFormat.money(
-                              summary?.totalLiabilities ??
+                              summary?.totalCommitments ??
                                   const Money(0, Currency.egp),
                               locale: s.locale,
                               symbol: s.currency,
                             ),
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.account_balance_outlined),
-                          title: Text(s.netWorth),
-                          subtitle: Text(
-                            AppFinanceFormat.money(
-                              summary?.netWorth ?? const Money(0, Currency.egp),
-                              locale: s.locale,
-                              symbol: s.currency,
+                            style: AppTypography.number(
+                              size: 14,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ),
