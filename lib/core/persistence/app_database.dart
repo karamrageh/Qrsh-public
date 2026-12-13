@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-part 'app_database.drift.g.dart';
+part 'app_database.g.dart';
 
 /// Drift database for durable, offline-first financial persistence.
 ///

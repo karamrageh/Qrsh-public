@@ -5,7 +5,7 @@ import '../../domain/entities/category.dart';
 import '../../domain/entities/money.dart';
 import '../../domain/entities/transaction.dart';
 
-import 'app_database.drift.dart';
+import '../../../../core/persistence/app_database.dart';
 
 /// Maps Drift generated row types to the pure-Dart domain entities.
 ///

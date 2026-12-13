@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
-import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/wealth/presentation/wealth_page.dart';
 

@@ -8,7 +8,7 @@ import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
 import 'package:drift/native.dart';
 import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
-import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 
 import '../../support/providers.dart';

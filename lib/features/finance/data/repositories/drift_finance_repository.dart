@@ -7,7 +7,7 @@ import '../../domain/entities/account.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/transaction.dart';
 import '../../domain/repositories/finance_repository.dart';
-import '../persistence/app_database.drift.dart';
+import '../../../../core/persistence/app_database.dart';
 import '../persistence/finance_mappers.dart';
 
 /// Drift-backed implementation of [FinanceRepository].

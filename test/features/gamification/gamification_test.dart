@@ -4,7 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
-import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/domain/entities/account.dart';
 import 'package:qrsh/features/finance/domain/entities/asset.dart';
 import 'package:qrsh/features/finance/domain/entities/money.dart';

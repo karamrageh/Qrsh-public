@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/entities/asset.dart';
 import '../../domain/repositories/asset_repository.dart';
-import '../persistence/app_database.drift.dart';
+import '../../../../core/persistence/app_database.dart';
 import '../persistence/asset_mappers.dart';
 
 /// Drift-backed implementation of [AssetRepository].

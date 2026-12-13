@@ -1,6 +1,6 @@
 import 'package:drift_flutter/drift_flutter.dart';
 
-import 'app_database.drift.dart';
+import 'app_database.dart';
 
 /// Opens the durable financial database for the current platform.
 ///

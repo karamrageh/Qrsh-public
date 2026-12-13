@@ -20,8 +20,8 @@ import 'domain/repositories/asset_repository.dart';
 import 'domain/repositories/finance_repository.dart';
 import 'domain/usecases/asset_operations.dart';
 import 'domain/usecases/finance_operations.dart';
-import 'data/persistence/app_database.drift.dart';
-import 'data/persistence/finance_database_factory.dart';
+import '../../core/persistence/app_database.dart';
+import '../../core/persistence/app_database_factory.dart';
 import 'data/repositories/drift_asset_repository.dart';
 import 'data/repositories/drift_finance_repository.dart';
 

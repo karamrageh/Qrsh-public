@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/gamification.dart';
 import '../domain/repositories/gamification_repository.dart';
-import '../../finance/data/persistence/app_database.drift.dart';
+import '../../../core/persistence/app_database.dart';
 
 /// Drift-backed progression persistence.
 ///

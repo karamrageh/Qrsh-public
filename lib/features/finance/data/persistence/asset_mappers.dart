@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/entities/money.dart';
 
-import 'app_database.drift.dart';
+import '../../../../core/persistence/app_database.dart';
 
 /// Maps Drift asset rows to the pure-Dart asset domain and back.
 abstract final class AssetMappers {

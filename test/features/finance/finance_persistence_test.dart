@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/data/repositories/drift_finance_repository.dart';
 import 'package:qrsh/features/finance/domain/entities/account.dart';
 import 'package:qrsh/features/finance/domain/entities/category.dart';
