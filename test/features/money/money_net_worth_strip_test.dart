@@ -6,6 +6,7 @@ import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/money/presentation/money_page.dart';
+import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
 
 import '../../support/providers.dart';
 
@@ -45,6 +46,19 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('Money pins one add action that opens the sheet', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, demo: false);
+
+    final action = find.byKey(const ValueKey('money-add-action'));
+    expect(action, findsOneWidget);
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickAddSheet), findsOneWidget);
+  });
+
   testWidgets('Money states net worth above the first account row', (
     tester,
   ) async {

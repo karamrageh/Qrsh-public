@@ -42,6 +42,7 @@ class AppStrings {
   /// Learn: the destination is the user's progress, not a course.
   String get journeyTab => t('journeyTab');
   String get addTab => t('addTab');
+  String get addMoney => t('addMoney');
   String get profile => t('profile');
   String get settings => t('settings');
   String get greeting => t('greeting');
@@ -378,6 +379,7 @@ const Map<String, String> _en = {
   'journey': 'Journey',
   'journeyTab': 'Journey',
   'addTab': 'Add',
+  'addMoney': 'Add money',
   'profile': 'Profile',
   'settings': 'Settings',
   'greeting': 'Good morning',
@@ -633,6 +635,7 @@ const Map<String, String> _ar = {
   'journey': 'الرحلة',
   'journeyTab': 'رحلة',
   'addTab': 'إضافة',
+  'addMoney': 'إضافة أموال',
   'profile': 'الملف',
   'settings': 'الإعدادات',
   'greeting': 'صباح الخير',

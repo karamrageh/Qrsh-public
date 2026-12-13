@@ -13,6 +13,7 @@ import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/finance_service.dart';
 import '../../finance/presentation/finance_figures.dart';
+import '../../shell/presentation/quick_add_sheet.dart';
 import '../../../app/providers.dart';
 
 class MoneyPage extends ConsumerStatefulWidget {
@@ -55,197 +56,226 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.moneyTitle)),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppDimensions.spaceLg),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppDimensions.maxContentWidth,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _NetWorthStrip(
-                    label: s.netWorth,
-                    value: loading
-                        ? s.hidden
-                        : _figures(s).hasBasis || _figures(s).isDemo
-                        ? _figures(s).value(FigureKeys.netWorth)
-                        : '',
-                    onTap: widget.onOpenWealth,
-                  ),
-                  const SizedBox(height: AppDimensions.spaceLg),
-                  Text(
-                    s.moneySubtitle,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: AppDimensions.spaceLg),
-                  FinancialIndicator(
-                    label: s.availableBalance,
-                    value: loading
-                        ? s.hidden
-                        : _figures(s).hasBasis || _figures(s).isDemo
-                        ? _figures(s).value(FigureKeys.availableBalance)
-                        : '',
-                    hidden: false,
-                  ),
-                  const SizedBox(height: AppDimensions.spaceLg),
-                  SectionHeader(title: s.accounts),
-                  if (showDemo)
-                    QrshCard(
-                      child: Column(
-                        children: DemoFinanceData.accounts(s)
-                            .map(
-                              (a) => ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const Icon(
-                                  Icons.account_balance_outlined,
-                                ),
-                                title: Text(a.name),
-                                trailing: Text(
-                                  AppFinanceFormat.currency(
-                                    a.balance,
-                                    locale: s.locale,
-                                    symbol: s.currency,
-                                  ),
-                                  style: AppTypography.number(
-                                    size: 14,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    )
-                  else if (activeAccounts.isEmpty)
-                    QrshCard(
-                      child: QrshEmptyState(
-                        icon: Icons.account_balance_outlined,
-                        title: s.noAccounts,
-                        message: s.emptyBody,
-                      ),
-                    )
-                  else
-                    QrshCard(
-                      child: Column(
-                        children: activeAccounts
-                            .map(
-                              (a) => _accountTile(
-                                account: a,
-                                balance:
-                                    walletBalances[a.id] ??
-                                    const Money(0, Currency.egp),
-                                s: s,
-                              ),
-                            )
-                            .toList(),
-                      ),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppDimensions.spaceLg),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppDimensions.maxContentWidth,
                     ),
-                  if (!showDemo && archivedAccounts.isNotEmpty) ...[
-                    const SizedBox(height: AppDimensions.spaceLg),
-                    SectionHeader(title: s.archivedAccounts),
-                    QrshCard(
-                      child: Column(
-                        children: archivedAccounts
-                            .map(
-                              (a) => _accountTile(
-                                account: a,
-                                balance:
-                                    walletBalances[a.id] ??
-                                    const Money(0, Currency.egp),
-                                s: s,
-                              ),
-                            )
-                            .toList(),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _NetWorthStrip(
+                          label: s.netWorth,
+                          value: loading
+                              ? s.hidden
+                              : _figures(s).hasBasis || _figures(s).isDemo
+                              ? _figures(s).value(FigureKeys.netWorth)
+                              : '',
+                          onTap: widget.onOpenWealth,
+                        ),
+                        const SizedBox(height: AppDimensions.spaceLg),
+                        Text(
+                          s.moneySubtitle,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: AppDimensions.spaceLg),
+                        FinancialIndicator(
+                          label: s.availableBalance,
+                          value: loading
+                              ? s.hidden
+                              : _figures(s).hasBasis || _figures(s).isDemo
+                              ? _figures(s).value(FigureKeys.availableBalance)
+                              : '',
+                          hidden: false,
+                        ),
+                        const SizedBox(height: AppDimensions.spaceLg),
+                        SectionHeader(title: s.accounts),
+                        if (showDemo)
+                          QrshCard(
+                            child: Column(
+                              children: DemoFinanceData.accounts(s)
+                                  .map(
+                                    (a) => ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: const Icon(
+                                        Icons.account_balance_outlined,
+                                      ),
+                                      title: Text(a.name),
+                                      trailing: Text(
+                                        AppFinanceFormat.currency(
+                                          a.balance,
+                                          locale: s.locale,
+                                          symbol: s.currency,
+                                        ),
+                                        style: AppTypography.number(
+                                          size: 14,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          )
+                        else if (activeAccounts.isEmpty)
+                          QrshCard(
+                            child: QrshEmptyState(
+                              icon: Icons.account_balance_outlined,
+                              title: s.noAccounts,
+                              message: s.emptyBody,
+                            ),
+                          )
+                        else
+                          QrshCard(
+                            child: Column(
+                              children: activeAccounts
+                                  .map(
+                                    (a) => _accountTile(
+                                      account: a,
+                                      balance:
+                                          walletBalances[a.id] ??
+                                          const Money(0, Currency.egp),
+                                      s: s,
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        if (!showDemo && archivedAccounts.isNotEmpty) ...[
+                          const SizedBox(height: AppDimensions.spaceLg),
+                          SectionHeader(title: s.archivedAccounts),
+                          QrshCard(
+                            child: Column(
+                              children: archivedAccounts
+                                  .map(
+                                    (a) => _accountTile(
+                                      account: a,
+                                      balance:
+                                          walletBalances[a.id] ??
+                                          const Money(0, Currency.egp),
+                                      s: s,
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: AppDimensions.spaceLg),
+                        SectionHeader(
+                          title: s.latestTransactions,
+                          actionLabel:
+                              (!showDemo && widget.onOpenTransactions != null)
+                              ? s.viewAll
+                              : null,
+                          onAction: widget.onOpenTransactions,
+                        ),
+                        if (showDemo)
+                          QrshCard(
+                            child: Column(
+                              children: DemoFinanceData.activity(s)
+                                  .map(
+                                    (a) => ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text(a.title),
+                                      subtitle: Text(a.meta),
+                                      trailing: Text(
+                                        AppFinanceFormat.currency(
+                                          a.amount,
+                                          locale: s.locale,
+                                          symbol: s.currency,
+                                        ),
+                                        style: AppTypography.number(
+                                          size: 14,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          )
+                        else if (transactions.isEmpty)
+                          QrshCard(
+                            child: QrshEmptyState(
+                              icon: Icons.receipt_long_outlined,
+                              title: s.noActivity,
+                              message: s.emptyBody,
+                            ),
+                          )
+                        else
+                          QrshCard(
+                            child: Column(
+                              children: transactions
+                                  .take(10)
+                                  .map(
+                                    (t) => ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text(_transactionTitle(t, s)),
+                                      subtitle: Text(
+                                        AppFinanceFormat.date(
+                                          t.date,
+                                          locale: s.locale,
+                                        ),
+                                      ),
+                                      trailing: Text(
+                                        AppFinanceFormat.money(
+                                          t.money(t.currency),
+                                          locale: s.locale,
+                                          symbol: s.currency,
+                                        ),
+                                        style: AppTypography.number(
+                                          size: 14,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                      ],
                     ),
-                  ],
-                  const SizedBox(height: AppDimensions.spaceLg),
-                  SectionHeader(
-                    title: s.latestTransactions,
-                    actionLabel:
-                        (!showDemo && widget.onOpenTransactions != null)
-                        ? s.viewAll
-                        : null,
-                    onAction: widget.onOpenTransactions,
                   ),
-                  if (showDemo)
-                    QrshCard(
-                      child: Column(
-                        children: DemoFinanceData.activity(s)
-                            .map(
-                              (a) => ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(a.title),
-                                subtitle: Text(a.meta),
-                                trailing: Text(
-                                  AppFinanceFormat.currency(
-                                    a.amount,
-                                    locale: s.locale,
-                                    symbol: s.currency,
-                                  ),
-                                  style: AppTypography.number(
-                                    size: 14,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    )
-                  else if (transactions.isEmpty)
-                    QrshCard(
-                      child: QrshEmptyState(
-                        icon: Icons.receipt_long_outlined,
-                        title: s.noActivity,
-                        message: s.emptyBody,
-                      ),
-                    )
-                  else
-                    QrshCard(
-                      child: Column(
-                        children: transactions
-                            .take(10)
-                            .map(
-                              (t) => ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(_transactionTitle(t, s)),
-                                subtitle: Text(
-                                  AppFinanceFormat.date(
-                                    t.date,
-                                    locale: s.locale,
-                                  ),
-                                ),
-                                trailing: Text(
-                                  AppFinanceFormat.money(
-                                    t.money(t.currency),
-                                    locale: s.locale,
-                                    symbol: s.currency,
-                                  ),
-                                  style: AppTypography.number(
-                                    size: 14,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                ],
+                ),
               ),
             ),
-          ),
+            // One primary action, pinned above the tab bar, so the sheet is
+            // the only way money is added and it is always in reach.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.spaceLg,
+                0,
+                AppDimensions.spaceLg,
+                AppDimensions.spaceMd,
+              ),
+              child: QrshPrimaryButton(
+                key: const ValueKey('money-add-action'),
+                label: s.addMoney,
+                onPressed: _finance == null ? null : _openAddSheet,
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  void _openAddSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const QuickAddSheet(),
     );
   }
 
