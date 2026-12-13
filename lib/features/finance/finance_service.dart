@@ -12,6 +12,7 @@ import 'domain/entities/asset.dart';
 import 'domain/entities/commitment.dart';
 import 'domain/entities/category.dart';
 import 'domain/entities/money.dart';
+import 'domain/entities/net_worth_snapshot.dart';
 import 'domain/entities/transaction.dart';
 import 'domain/ledger/finance_ledger.dart';
 import 'domain/repositories/asset_repository.dart';
@@ -91,6 +92,7 @@ class FinanceService extends ChangeNotifier {
   List<Asset> _assets = const [];
   List<AssetValuation> _valuations = const [];
   final List<Commitment> _commitments = const [];
+  List<NetWorthSnapshot> _snapshots = const [];
   List<XpEvent> _xpEvents = const [];
   List<AchievementUnlock> _achievementUnlocks = const [];
   FinanceSummary _summary = const FinanceSummary(
@@ -113,6 +115,11 @@ class FinanceService extends ChangeNotifier {
 
   /// Known future outflows. Never part of net worth; see [Commitment].
   List<Commitment> get commitments => _commitments;
+
+  /// What the user was worth on recent days, oldest first. Drawn from stored
+  /// rows, never recomputed: a past net worth cannot be derived from accounts
+  /// that have moved since.
+  List<NetWorthSnapshot> get netWorthSnapshots => _snapshots;
   List<XpEvent> get xpEvents => _xpEvents;
   List<AchievementUnlock> get achievementUnlocks => _achievementUnlocks;
   FinanceSummary get summary => _summary;
@@ -191,6 +198,8 @@ class FinanceService extends ChangeNotifier {
         valuations: _valuations,
         commitments: _commitments,
       );
+      await _recordSnapshot();
+      _snapshots = await _repo.getNetWorthSnapshots();
       _initialized = true;
     } catch (_) {
       // A persistence failure must not crash the app. Leave state empty and
@@ -219,7 +228,30 @@ class FinanceService extends ChangeNotifier {
       valuations: _valuations,
       commitments: _commitments,
     );
+    await _recordSnapshot();
+    _snapshots = await _repo.getNetWorthSnapshots();
     notifyListeners();
+  }
+
+  /// Writes today's reading, once per day.
+  ///
+  /// Skipped in demo mode, because demo figures are fabricated and would poison
+  /// a real history, and skipped while there is nothing recorded, because an
+  /// empty database is not a net worth of zero.
+  Future<void> _recordSnapshot() async {
+    if (demoMode) return;
+    if (_accounts.isEmpty && _transactions.isEmpty && _assets.isEmpty) return;
+    final now = DateTime.now();
+    await _repo.saveNetWorthSnapshot(
+      NetWorthSnapshot(
+        dayKey: NetWorthSnapshot.dayKeyFor(now),
+        capturedAt: now,
+        netWorth: _summary.netWorth,
+        totalAssets: _summary.totalAssets,
+        totalLiabilities: _summary.totalLiabilities,
+        totalCommitments: _summary.totalCommitments,
+      ),
+    );
   }
 
   /// Awards a first-time XP event exactly once. The persisted event key is

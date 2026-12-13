@@ -1,5 +1,6 @@
 import '../entities/account.dart';
 import '../entities/category.dart';
+import '../entities/net_worth_snapshot.dart';
 import '../entities/transaction.dart';
 
 /// Contract for durable financial persistence.
@@ -42,4 +43,10 @@ abstract interface class FinanceRepository {
 
   /// Seed default categories if none exist. No-op when already seeded.
   Future<void> seedDefaultCategories();
+
+  /// Upserts today's reading. One row per calendar day.
+  Future<void> saveNetWorthSnapshot(NetWorthSnapshot snapshot);
+
+  /// Readings in ascending date order, most recent [limit] of them.
+  Future<List<NetWorthSnapshot>> getNetWorthSnapshots({int limit = 30});
 }

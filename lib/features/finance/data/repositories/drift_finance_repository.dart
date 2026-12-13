@@ -1,5 +1,8 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/entities/money.dart';
+import '../../domain/entities/net_worth_snapshot.dart';
+
 import '../../domain/entities/account.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/transaction.dart';
@@ -239,5 +242,43 @@ class DriftFinanceRepository implements FinanceRepository {
       ),
     ];
     await _db.managers.categoriesTable.bulkCreate((_) => defaults);
+  }
+
+  @override
+  Future<void> saveNetWorthSnapshot(NetWorthSnapshot snapshot) async {
+    await _db
+        .into(_db.netWorthSnapshotsTable)
+        .insertOnConflictUpdate(
+          NetWorthSnapshotsTableCompanion.insert(
+            id: snapshot.dayKey,
+            dayKey: snapshot.dayKey,
+            capturedAt: snapshot.capturedAt.millisecondsSinceEpoch,
+            netWorthMinorUnits: snapshot.netWorth.amount,
+            assetsMinorUnits: snapshot.totalAssets.amount,
+            liabilitiesMinorUnits: snapshot.totalLiabilities.amount,
+            commitmentsMinorUnits: snapshot.totalCommitments.amount,
+            currency: snapshot.netWorth.currency.code,
+          ),
+        );
+  }
+
+  @override
+  Future<List<NetWorthSnapshot>> getNetWorthSnapshots({int limit = 30}) async {
+    final query = _db.select(_db.netWorthSnapshotsTable)
+      ..orderBy([(t) => OrderingTerm.desc(t.capturedAt)])
+      ..limit(limit);
+    final rows = await query.get();
+    return rows.reversed
+        .map(
+          (row) => NetWorthSnapshot(
+            dayKey: row.dayKey,
+            capturedAt: DateTime.fromMillisecondsSinceEpoch(row.capturedAt),
+            netWorth: Money(row.netWorthMinorUnits, Currency.egp),
+            totalAssets: Money(row.assetsMinorUnits, Currency.egp),
+            totalLiabilities: Money(row.liabilitiesMinorUnits, Currency.egp),
+            totalCommitments: Money(row.commitmentsMinorUnits, Currency.egp),
+          ),
+        )
+        .toList(growable: false);
   }
 }

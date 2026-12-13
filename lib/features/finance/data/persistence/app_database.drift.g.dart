@@ -3676,6 +3676,558 @@ class AchievementUnlocksTableCompanion
   }
 }
 
+class $NetWorthSnapshotsTableTable extends NetWorthSnapshotsTable
+    with TableInfo<$NetWorthSnapshotsTableTable, NetWorthSnapshotsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NetWorthSnapshotsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<String> dayKey = GeneratedColumn<String>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _capturedAtMeta = const VerificationMeta(
+    'capturedAt',
+  );
+  @override
+  late final GeneratedColumn<int> capturedAt = GeneratedColumn<int>(
+    'captured_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _netWorthMinorUnitsMeta =
+      const VerificationMeta('netWorthMinorUnits');
+  @override
+  late final GeneratedColumn<int> netWorthMinorUnits = GeneratedColumn<int>(
+    'net_worth_minor_units',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _assetsMinorUnitsMeta = const VerificationMeta(
+    'assetsMinorUnits',
+  );
+  @override
+  late final GeneratedColumn<int> assetsMinorUnits = GeneratedColumn<int>(
+    'assets_minor_units',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _liabilitiesMinorUnitsMeta =
+      const VerificationMeta('liabilitiesMinorUnits');
+  @override
+  late final GeneratedColumn<int> liabilitiesMinorUnits = GeneratedColumn<int>(
+    'liabilities_minor_units',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _commitmentsMinorUnitsMeta =
+      const VerificationMeta('commitmentsMinorUnits');
+  @override
+  late final GeneratedColumn<int> commitmentsMinorUnits = GeneratedColumn<int>(
+    'commitments_minor_units',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dayKey,
+    capturedAt,
+    netWorthMinorUnits,
+    assetsMinorUnits,
+    liabilitiesMinorUnits,
+    commitmentsMinorUnits,
+    currency,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'net_worth_snapshots_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NetWorthSnapshotsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('day_key')) {
+      context.handle(
+        _dayKeyMeta,
+        dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayKeyMeta);
+    }
+    if (data.containsKey('captured_at')) {
+      context.handle(
+        _capturedAtMeta,
+        capturedAt.isAcceptableOrUnknown(data['captured_at']!, _capturedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_capturedAtMeta);
+    }
+    if (data.containsKey('net_worth_minor_units')) {
+      context.handle(
+        _netWorthMinorUnitsMeta,
+        netWorthMinorUnits.isAcceptableOrUnknown(
+          data['net_worth_minor_units']!,
+          _netWorthMinorUnitsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_netWorthMinorUnitsMeta);
+    }
+    if (data.containsKey('assets_minor_units')) {
+      context.handle(
+        _assetsMinorUnitsMeta,
+        assetsMinorUnits.isAcceptableOrUnknown(
+          data['assets_minor_units']!,
+          _assetsMinorUnitsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_assetsMinorUnitsMeta);
+    }
+    if (data.containsKey('liabilities_minor_units')) {
+      context.handle(
+        _liabilitiesMinorUnitsMeta,
+        liabilitiesMinorUnits.isAcceptableOrUnknown(
+          data['liabilities_minor_units']!,
+          _liabilitiesMinorUnitsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_liabilitiesMinorUnitsMeta);
+    }
+    if (data.containsKey('commitments_minor_units')) {
+      context.handle(
+        _commitmentsMinorUnitsMeta,
+        commitmentsMinorUnits.isAcceptableOrUnknown(
+          data['commitments_minor_units']!,
+          _commitmentsMinorUnitsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_commitmentsMinorUnitsMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NetWorthSnapshotsTableData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NetWorthSnapshotsTableData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_key'],
+      )!,
+      capturedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}captured_at'],
+      )!,
+      netWorthMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}net_worth_minor_units'],
+      )!,
+      assetsMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}assets_minor_units'],
+      )!,
+      liabilitiesMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}liabilities_minor_units'],
+      )!,
+      commitmentsMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}commitments_minor_units'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+    );
+  }
+
+  @override
+  $NetWorthSnapshotsTableTable createAlias(String alias) {
+    return $NetWorthSnapshotsTableTable(attachedDatabase, alias);
+  }
+}
+
+class NetWorthSnapshotsTableData extends DataClass
+    implements Insertable<NetWorthSnapshotsTableData> {
+  final String id;
+
+  /// Local calendar day, `yyyy-mm-dd`. Unique.
+  final String dayKey;
+  final int capturedAt;
+  final int netWorthMinorUnits;
+  final int assetsMinorUnits;
+  final int liabilitiesMinorUnits;
+  final int commitmentsMinorUnits;
+  final String currency;
+  const NetWorthSnapshotsTableData({
+    required this.id,
+    required this.dayKey,
+    required this.capturedAt,
+    required this.netWorthMinorUnits,
+    required this.assetsMinorUnits,
+    required this.liabilitiesMinorUnits,
+    required this.commitmentsMinorUnits,
+    required this.currency,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['day_key'] = Variable<String>(dayKey);
+    map['captured_at'] = Variable<int>(capturedAt);
+    map['net_worth_minor_units'] = Variable<int>(netWorthMinorUnits);
+    map['assets_minor_units'] = Variable<int>(assetsMinorUnits);
+    map['liabilities_minor_units'] = Variable<int>(liabilitiesMinorUnits);
+    map['commitments_minor_units'] = Variable<int>(commitmentsMinorUnits);
+    map['currency'] = Variable<String>(currency);
+    return map;
+  }
+
+  NetWorthSnapshotsTableCompanion toCompanion(bool nullToAbsent) {
+    return NetWorthSnapshotsTableCompanion(
+      id: Value(id),
+      dayKey: Value(dayKey),
+      capturedAt: Value(capturedAt),
+      netWorthMinorUnits: Value(netWorthMinorUnits),
+      assetsMinorUnits: Value(assetsMinorUnits),
+      liabilitiesMinorUnits: Value(liabilitiesMinorUnits),
+      commitmentsMinorUnits: Value(commitmentsMinorUnits),
+      currency: Value(currency),
+    );
+  }
+
+  factory NetWorthSnapshotsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NetWorthSnapshotsTableData(
+      id: serializer.fromJson<String>(json['id']),
+      dayKey: serializer.fromJson<String>(json['dayKey']),
+      capturedAt: serializer.fromJson<int>(json['capturedAt']),
+      netWorthMinorUnits: serializer.fromJson<int>(json['netWorthMinorUnits']),
+      assetsMinorUnits: serializer.fromJson<int>(json['assetsMinorUnits']),
+      liabilitiesMinorUnits: serializer.fromJson<int>(
+        json['liabilitiesMinorUnits'],
+      ),
+      commitmentsMinorUnits: serializer.fromJson<int>(
+        json['commitmentsMinorUnits'],
+      ),
+      currency: serializer.fromJson<String>(json['currency']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'dayKey': serializer.toJson<String>(dayKey),
+      'capturedAt': serializer.toJson<int>(capturedAt),
+      'netWorthMinorUnits': serializer.toJson<int>(netWorthMinorUnits),
+      'assetsMinorUnits': serializer.toJson<int>(assetsMinorUnits),
+      'liabilitiesMinorUnits': serializer.toJson<int>(liabilitiesMinorUnits),
+      'commitmentsMinorUnits': serializer.toJson<int>(commitmentsMinorUnits),
+      'currency': serializer.toJson<String>(currency),
+    };
+  }
+
+  NetWorthSnapshotsTableData copyWith({
+    String? id,
+    String? dayKey,
+    int? capturedAt,
+    int? netWorthMinorUnits,
+    int? assetsMinorUnits,
+    int? liabilitiesMinorUnits,
+    int? commitmentsMinorUnits,
+    String? currency,
+  }) => NetWorthSnapshotsTableData(
+    id: id ?? this.id,
+    dayKey: dayKey ?? this.dayKey,
+    capturedAt: capturedAt ?? this.capturedAt,
+    netWorthMinorUnits: netWorthMinorUnits ?? this.netWorthMinorUnits,
+    assetsMinorUnits: assetsMinorUnits ?? this.assetsMinorUnits,
+    liabilitiesMinorUnits: liabilitiesMinorUnits ?? this.liabilitiesMinorUnits,
+    commitmentsMinorUnits: commitmentsMinorUnits ?? this.commitmentsMinorUnits,
+    currency: currency ?? this.currency,
+  );
+  NetWorthSnapshotsTableData copyWithCompanion(
+    NetWorthSnapshotsTableCompanion data,
+  ) {
+    return NetWorthSnapshotsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      capturedAt: data.capturedAt.present
+          ? data.capturedAt.value
+          : this.capturedAt,
+      netWorthMinorUnits: data.netWorthMinorUnits.present
+          ? data.netWorthMinorUnits.value
+          : this.netWorthMinorUnits,
+      assetsMinorUnits: data.assetsMinorUnits.present
+          ? data.assetsMinorUnits.value
+          : this.assetsMinorUnits,
+      liabilitiesMinorUnits: data.liabilitiesMinorUnits.present
+          ? data.liabilitiesMinorUnits.value
+          : this.liabilitiesMinorUnits,
+      commitmentsMinorUnits: data.commitmentsMinorUnits.present
+          ? data.commitmentsMinorUnits.value
+          : this.commitmentsMinorUnits,
+      currency: data.currency.present ? data.currency.value : this.currency,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NetWorthSnapshotsTableData(')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('capturedAt: $capturedAt, ')
+          ..write('netWorthMinorUnits: $netWorthMinorUnits, ')
+          ..write('assetsMinorUnits: $assetsMinorUnits, ')
+          ..write('liabilitiesMinorUnits: $liabilitiesMinorUnits, ')
+          ..write('commitmentsMinorUnits: $commitmentsMinorUnits, ')
+          ..write('currency: $currency')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dayKey,
+    capturedAt,
+    netWorthMinorUnits,
+    assetsMinorUnits,
+    liabilitiesMinorUnits,
+    commitmentsMinorUnits,
+    currency,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NetWorthSnapshotsTableData &&
+          other.id == this.id &&
+          other.dayKey == this.dayKey &&
+          other.capturedAt == this.capturedAt &&
+          other.netWorthMinorUnits == this.netWorthMinorUnits &&
+          other.assetsMinorUnits == this.assetsMinorUnits &&
+          other.liabilitiesMinorUnits == this.liabilitiesMinorUnits &&
+          other.commitmentsMinorUnits == this.commitmentsMinorUnits &&
+          other.currency == this.currency);
+}
+
+class NetWorthSnapshotsTableCompanion
+    extends UpdateCompanion<NetWorthSnapshotsTableData> {
+  final Value<String> id;
+  final Value<String> dayKey;
+  final Value<int> capturedAt;
+  final Value<int> netWorthMinorUnits;
+  final Value<int> assetsMinorUnits;
+  final Value<int> liabilitiesMinorUnits;
+  final Value<int> commitmentsMinorUnits;
+  final Value<String> currency;
+  final Value<int> rowid;
+  const NetWorthSnapshotsTableCompanion({
+    this.id = const Value.absent(),
+    this.dayKey = const Value.absent(),
+    this.capturedAt = const Value.absent(),
+    this.netWorthMinorUnits = const Value.absent(),
+    this.assetsMinorUnits = const Value.absent(),
+    this.liabilitiesMinorUnits = const Value.absent(),
+    this.commitmentsMinorUnits = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NetWorthSnapshotsTableCompanion.insert({
+    required String id,
+    required String dayKey,
+    required int capturedAt,
+    required int netWorthMinorUnits,
+    required int assetsMinorUnits,
+    required int liabilitiesMinorUnits,
+    required int commitmentsMinorUnits,
+    required String currency,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       dayKey = Value(dayKey),
+       capturedAt = Value(capturedAt),
+       netWorthMinorUnits = Value(netWorthMinorUnits),
+       assetsMinorUnits = Value(assetsMinorUnits),
+       liabilitiesMinorUnits = Value(liabilitiesMinorUnits),
+       commitmentsMinorUnits = Value(commitmentsMinorUnits),
+       currency = Value(currency);
+  static Insertable<NetWorthSnapshotsTableData> custom({
+    Expression<String>? id,
+    Expression<String>? dayKey,
+    Expression<int>? capturedAt,
+    Expression<int>? netWorthMinorUnits,
+    Expression<int>? assetsMinorUnits,
+    Expression<int>? liabilitiesMinorUnits,
+    Expression<int>? commitmentsMinorUnits,
+    Expression<String>? currency,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dayKey != null) 'day_key': dayKey,
+      if (capturedAt != null) 'captured_at': capturedAt,
+      if (netWorthMinorUnits != null)
+        'net_worth_minor_units': netWorthMinorUnits,
+      if (assetsMinorUnits != null) 'assets_minor_units': assetsMinorUnits,
+      if (liabilitiesMinorUnits != null)
+        'liabilities_minor_units': liabilitiesMinorUnits,
+      if (commitmentsMinorUnits != null)
+        'commitments_minor_units': commitmentsMinorUnits,
+      if (currency != null) 'currency': currency,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NetWorthSnapshotsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? dayKey,
+    Value<int>? capturedAt,
+    Value<int>? netWorthMinorUnits,
+    Value<int>? assetsMinorUnits,
+    Value<int>? liabilitiesMinorUnits,
+    Value<int>? commitmentsMinorUnits,
+    Value<String>? currency,
+    Value<int>? rowid,
+  }) {
+    return NetWorthSnapshotsTableCompanion(
+      id: id ?? this.id,
+      dayKey: dayKey ?? this.dayKey,
+      capturedAt: capturedAt ?? this.capturedAt,
+      netWorthMinorUnits: netWorthMinorUnits ?? this.netWorthMinorUnits,
+      assetsMinorUnits: assetsMinorUnits ?? this.assetsMinorUnits,
+      liabilitiesMinorUnits:
+          liabilitiesMinorUnits ?? this.liabilitiesMinorUnits,
+      commitmentsMinorUnits:
+          commitmentsMinorUnits ?? this.commitmentsMinorUnits,
+      currency: currency ?? this.currency,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dayKey.present) {
+      map['day_key'] = Variable<String>(dayKey.value);
+    }
+    if (capturedAt.present) {
+      map['captured_at'] = Variable<int>(capturedAt.value);
+    }
+    if (netWorthMinorUnits.present) {
+      map['net_worth_minor_units'] = Variable<int>(netWorthMinorUnits.value);
+    }
+    if (assetsMinorUnits.present) {
+      map['assets_minor_units'] = Variable<int>(assetsMinorUnits.value);
+    }
+    if (liabilitiesMinorUnits.present) {
+      map['liabilities_minor_units'] = Variable<int>(
+        liabilitiesMinorUnits.value,
+      );
+    }
+    if (commitmentsMinorUnits.present) {
+      map['commitments_minor_units'] = Variable<int>(
+        commitmentsMinorUnits.value,
+      );
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NetWorthSnapshotsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('capturedAt: $capturedAt, ')
+          ..write('netWorthMinorUnits: $netWorthMinorUnits, ')
+          ..write('assetsMinorUnits: $assetsMinorUnits, ')
+          ..write('liabilitiesMinorUnits: $liabilitiesMinorUnits, ')
+          ..write('commitmentsMinorUnits: $commitmentsMinorUnits, ')
+          ..write('currency: $currency, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3691,6 +4243,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $XpEventsTableTable xpEventsTable = $XpEventsTableTable(this);
   late final $AchievementUnlocksTableTable achievementUnlocksTable =
       $AchievementUnlocksTableTable(this);
+  late final $NetWorthSnapshotsTableTable netWorthSnapshotsTable =
+      $NetWorthSnapshotsTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3703,6 +4257,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     assetValuationsTable,
     xpEventsTable,
     achievementUnlocksTable,
+    netWorthSnapshotsTable,
   ];
 }
 
@@ -5685,6 +6240,304 @@ typedef $$AchievementUnlocksTableTableProcessedTableManager =
       AchievementUnlocksTableData,
       PrefetchHooks Function()
     >;
+typedef $$NetWorthSnapshotsTableTableCreateCompanionBuilder =
+    NetWorthSnapshotsTableCompanion Function({
+      required String id,
+      required String dayKey,
+      required int capturedAt,
+      required int netWorthMinorUnits,
+      required int assetsMinorUnits,
+      required int liabilitiesMinorUnits,
+      required int commitmentsMinorUnits,
+      required String currency,
+      Value<int> rowid,
+    });
+typedef $$NetWorthSnapshotsTableTableUpdateCompanionBuilder =
+    NetWorthSnapshotsTableCompanion Function({
+      Value<String> id,
+      Value<String> dayKey,
+      Value<int> capturedAt,
+      Value<int> netWorthMinorUnits,
+      Value<int> assetsMinorUnits,
+      Value<int> liabilitiesMinorUnits,
+      Value<int> commitmentsMinorUnits,
+      Value<String> currency,
+      Value<int> rowid,
+    });
+
+class $$NetWorthSnapshotsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $NetWorthSnapshotsTableTable> {
+  $$NetWorthSnapshotsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get capturedAt => $composableBuilder(
+    column: $table.capturedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get netWorthMinorUnits => $composableBuilder(
+    column: $table.netWorthMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get assetsMinorUnits => $composableBuilder(
+    column: $table.assetsMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get liabilitiesMinorUnits => $composableBuilder(
+    column: $table.liabilitiesMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get commitmentsMinorUnits => $composableBuilder(
+    column: $table.commitmentsMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NetWorthSnapshotsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $NetWorthSnapshotsTableTable> {
+  $$NetWorthSnapshotsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get capturedAt => $composableBuilder(
+    column: $table.capturedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get netWorthMinorUnits => $composableBuilder(
+    column: $table.netWorthMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get assetsMinorUnits => $composableBuilder(
+    column: $table.assetsMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get liabilitiesMinorUnits => $composableBuilder(
+    column: $table.liabilitiesMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get commitmentsMinorUnits => $composableBuilder(
+    column: $table.commitmentsMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NetWorthSnapshotsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NetWorthSnapshotsTableTable> {
+  $$NetWorthSnapshotsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<int> get capturedAt => $composableBuilder(
+    column: $table.capturedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get netWorthMinorUnits => $composableBuilder(
+    column: $table.netWorthMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get assetsMinorUnits => $composableBuilder(
+    column: $table.assetsMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get liabilitiesMinorUnits => $composableBuilder(
+    column: $table.liabilitiesMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get commitmentsMinorUnits => $composableBuilder(
+    column: $table.commitmentsMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+}
+
+class $$NetWorthSnapshotsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NetWorthSnapshotsTableTable,
+          NetWorthSnapshotsTableData,
+          $$NetWorthSnapshotsTableTableFilterComposer,
+          $$NetWorthSnapshotsTableTableOrderingComposer,
+          $$NetWorthSnapshotsTableTableAnnotationComposer,
+          $$NetWorthSnapshotsTableTableCreateCompanionBuilder,
+          $$NetWorthSnapshotsTableTableUpdateCompanionBuilder,
+          (
+            NetWorthSnapshotsTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $NetWorthSnapshotsTableTable,
+              NetWorthSnapshotsTableData
+            >,
+          ),
+          NetWorthSnapshotsTableData,
+          PrefetchHooks Function()
+        > {
+  $$NetWorthSnapshotsTableTableTableManager(
+    _$AppDatabase db,
+    $NetWorthSnapshotsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NetWorthSnapshotsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$NetWorthSnapshotsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$NetWorthSnapshotsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> dayKey = const Value.absent(),
+                Value<int> capturedAt = const Value.absent(),
+                Value<int> netWorthMinorUnits = const Value.absent(),
+                Value<int> assetsMinorUnits = const Value.absent(),
+                Value<int> liabilitiesMinorUnits = const Value.absent(),
+                Value<int> commitmentsMinorUnits = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NetWorthSnapshotsTableCompanion(
+                id: id,
+                dayKey: dayKey,
+                capturedAt: capturedAt,
+                netWorthMinorUnits: netWorthMinorUnits,
+                assetsMinorUnits: assetsMinorUnits,
+                liabilitiesMinorUnits: liabilitiesMinorUnits,
+                commitmentsMinorUnits: commitmentsMinorUnits,
+                currency: currency,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String dayKey,
+                required int capturedAt,
+                required int netWorthMinorUnits,
+                required int assetsMinorUnits,
+                required int liabilitiesMinorUnits,
+                required int commitmentsMinorUnits,
+                required String currency,
+                Value<int> rowid = const Value.absent(),
+              }) => NetWorthSnapshotsTableCompanion.insert(
+                id: id,
+                dayKey: dayKey,
+                capturedAt: capturedAt,
+                netWorthMinorUnits: netWorthMinorUnits,
+                assetsMinorUnits: assetsMinorUnits,
+                liabilitiesMinorUnits: liabilitiesMinorUnits,
+                commitmentsMinorUnits: commitmentsMinorUnits,
+                currency: currency,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $NetWorthSnapshotsTableTable,
+                    NetWorthSnapshotsTableData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $NetWorthSnapshotsTableTable,
+                    NetWorthSnapshotsTableData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NetWorthSnapshotsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NetWorthSnapshotsTableTable,
+      NetWorthSnapshotsTableData,
+      $$NetWorthSnapshotsTableTableFilterComposer,
+      $$NetWorthSnapshotsTableTableOrderingComposer,
+      $$NetWorthSnapshotsTableTableAnnotationComposer,
+      $$NetWorthSnapshotsTableTableCreateCompanionBuilder,
+      $$NetWorthSnapshotsTableTableUpdateCompanionBuilder,
+      (
+        NetWorthSnapshotsTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $NetWorthSnapshotsTableTable,
+          NetWorthSnapshotsTableData
+        >,
+      ),
+      NetWorthSnapshotsTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5705,5 +6558,10 @@ class $AppDatabaseManager {
       $$AchievementUnlocksTableTableTableManager(
         _db,
         _db.achievementUnlocksTable,
+      );
+  $$NetWorthSnapshotsTableTableTableManager get netWorthSnapshotsTable =>
+      $$NetWorthSnapshotsTableTableTableManager(
+        _db,
+        _db.netWorthSnapshotsTable,
       );
 }

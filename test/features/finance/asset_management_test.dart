@@ -412,7 +412,10 @@ void main() {
       final db = AppDatabase(NativeDatabase(file));
       addTearDown(db.close);
 
-      expect(db.schemaVersion, 2);
+      expect(db.schemaVersion, 3);
+      // The v3 snapshot table is created by the same upgrade, and a v1
+      // database starts with no history rather than with an invented one.
+      expect(await db.select(db.netWorthSnapshotsTable).get(), isEmpty);
       final accounts = await db.select(db.accountsTable).get();
       expect(accounts, hasLength(1));
       expect(accounts.single.id, 'acc-1');
@@ -442,7 +445,7 @@ void main() {
       expect(await assets.getAssets(), hasLength(1));
 
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 2);
+      expect(version.data.values.single, 3);
     });
   });
 }

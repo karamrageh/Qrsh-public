@@ -16,13 +16,14 @@ part 'app_database.drift.g.dart';
     AssetValuationsTable,
     XpEventsTable,
     AchievementUnlocksTable,
+    NetWorthSnapshotsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.connection);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,6 +38,11 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(assetValuationsTable);
         await m.createTable(xpEventsTable);
         await m.createTable(achievementUnlocksTable);
+      }
+      // v3 is additive too: a history of what the user was worth, so a trend
+      // line can be drawn from rows rather than from an assumption.
+      if (from < 3) {
+        await m.createTable(netWorthSnapshotsTable);
       }
     },
   );
@@ -170,4 +176,28 @@ class AchievementUnlocksTable extends Table {
 
   @override
   Set<Column> get primaryKey => {achievementId};
+}
+
+/// One net worth reading per calendar day.
+///
+/// Written when the summary recomputes and on app start, keyed by [dayKey] so a
+/// day can be captured many times and still count once. The columns are the
+/// whole summary rather than the total alone, so a future screen can explain
+/// which half moved without recomputing the past from data that has since
+/// changed.
+class NetWorthSnapshotsTable extends Table {
+  TextColumn get id => text()();
+
+  /// Local calendar day, `yyyy-mm-dd`. Unique.
+  TextColumn get dayKey => text().unique()();
+
+  IntColumn get capturedAt => integer()();
+  IntColumn get netWorthMinorUnits => integer()();
+  IntColumn get assetsMinorUnits => integer()();
+  IntColumn get liabilitiesMinorUnits => integer()();
+  IntColumn get commitmentsMinorUnits => integer()();
+  TextColumn get currency => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }

@@ -9,6 +9,7 @@ import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../demo/presentation/demo_finance_data.dart';
 import '../../finance/domain/entities/asset.dart';
 import '../../finance/domain/entities/money.dart';
+import '../../finance/domain/entities/net_worth_snapshot.dart';
 import '../../finance/finance_service.dart';
 
 class WealthPage extends StatefulWidget {
@@ -54,6 +55,7 @@ class _WealthPageState extends State<WealthPage> {
             .toList(growable: false) ??
         const <Asset>[];
     final valuations = finance?.valuations ?? const <AssetValuation>[];
+    final snapshots = finance?.netWorthSnapshots ?? const <NetWorthSnapshot>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(s.wealthTitle)),
@@ -211,6 +213,34 @@ class _WealthPageState extends State<WealthPage> {
                     ),
                   ],
                   const SizedBox(height: AppDimensions.spaceLg),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  SectionHeader(title: s.trend),
+                  QrshCard(
+                    child: snapshots.length < 2
+                        ? Text(
+                            s.trendNeedsHistory,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          )
+                        : SizedBox(
+                            height: 88,
+                            child: CustomPaint(
+                              painter: _NetWorthTrendPainter(
+                                values: snapshots
+                                    .map((e) => e.netWorth.amount)
+                                    .toList(growable: false),
+                                line: Theme.of(context).colorScheme.secondary,
+                                fill: Theme.of(context).colorScheme.secondary
+                                    .withValues(alpha: 0.14),
+                              ),
+                              size: Size.infinite,
+                            ),
+                          ),
+                  ),
                   const SizedBox(height: AppDimensions.spaceLg),
                   SectionHeader(title: s.liabilities),
                   QrshCard(
@@ -848,3 +878,62 @@ String _plainScaled(int value, int digits) {
 }
 
 enum _AssetAction { edit, valuation, history, toggleArchive, delete }
+
+/// The trend line, drawn from stored rows only.
+///
+/// No axes, no gridlines, no smoothing: a plain polyline between the readings
+/// that exist. If there are fewer than two readings the screen says so instead
+/// of drawing a line over an assumption.
+class _NetWorthTrendPainter extends CustomPainter {
+  const _NetWorthTrendPainter({
+    required this.values,
+    required this.line,
+    required this.fill,
+  });
+
+  final List<int> values;
+  final Color line;
+  final Color fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final min = values.reduce((a, b) => a < b ? a : b);
+    final max = values.reduce((a, b) => a > b ? a : b);
+    final span = (max - min) == 0 ? 1 : (max - min);
+    final stepX = size.width / (values.length - 1);
+
+    final points = <Offset>[
+      for (var i = 0; i < values.length; i++)
+        Offset(
+          stepX * i,
+          size.height - ((values[i] - min) / span) * size.height,
+        ),
+    ];
+
+    final linePath = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final p in points.skip(1)) {
+      linePath.lineTo(p.dx, p.dy);
+    }
+
+    final fillPath = Path.from(linePath)
+      ..lineTo(points.last.dx, size.height)
+      ..lineTo(points.first.dx, size.height)
+      ..close();
+
+    canvas.drawPath(fillPath, Paint()..color = fill);
+    canvas.drawPath(
+      linePath,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NetWorthTrendPainter old) =>
+      old.values != values || old.line != line || old.fill != fill;
+}
