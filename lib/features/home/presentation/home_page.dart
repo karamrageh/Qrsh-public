@@ -68,6 +68,7 @@ class _HomePageState extends State<HomePage> {
         'expenses': _summary!.monthlyExpenses,
         'assets': _summary!.totalAssets,
         'liabilities': _summary!.totalLiabilities,
+        'commitments': _summary!.totalCommitments,
         'liquid': _summary!.availableLiquidFunds,
         'netCashFlow': _summary!.netCashFlow,
       };
@@ -116,7 +117,6 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 720;
             return SingleChildScrollView(
               padding: const EdgeInsets.all(AppDimensions.spaceLg),
               child: Center(
@@ -138,25 +138,22 @@ class _HomePageState extends State<HomePage> {
                         loading: loading,
                       ),
                       const SizedBox(height: AppDimensions.spaceLg),
-                      Wrap(
-                        spacing: AppDimensions.spaceMd,
-                        runSpacing: AppDimensions.spaceMd,
+                      Row(
                         children: [
-                          SizedBox(
-                            width: wide ? 210 : 160,
+                          Expanded(
                             child: FinancialIndicator(
-                              label: s.income,
-                              value: _displayValue('income').text,
+                              label: s.assets,
+                              value: _displayValue('assets').text,
                               hidden: !_valuesVisible,
                               tone: FinancialTone.positive,
                               compact: true,
                             ),
                           ),
-                          SizedBox(
-                            width: wide ? 210 : 160,
+                          const SizedBox(width: AppDimensions.spaceMd),
+                          Expanded(
                             child: FinancialIndicator(
-                              label: s.expenses,
-                              value: _displayValue('expenses').text,
+                              label: s.liabilities,
+                              value: _displayValue('liabilities').text,
                               hidden: !_valuesVisible,
                               tone: FinancialTone.negative,
                               compact: true,
@@ -165,23 +162,6 @@ class _HomePageState extends State<HomePage> {
                         ],
                       ),
                       const SizedBox(height: AppDimensions.spaceLg),
-                      SectionHeader(title: s.wealthOverview),
-                      if (hasData)
-                        _WealthPreview(
-                          strings: s,
-                          visible: _valuesVisible,
-                          wide: wide,
-                          summary: _summary,
-                          showDemo: showDemo,
-                        )
-                      else
-                        QrshCard(
-                          child: QrshEmptyState(
-                            icon: Icons.account_balance_wallet_outlined,
-                            title: s.emptyTitle,
-                            message: s.emptyBody,
-                          ),
-                        ),
                       const SizedBox(height: AppDimensions.spaceLg),
                       SectionHeader(title: s.upcomingObligations),
                       if (hasData)
@@ -190,6 +170,7 @@ class _HomePageState extends State<HomePage> {
                           visible: _valuesVisible,
                           summary: _summary,
                           showDemo: showDemo,
+                          total: _displayValue('commitments').text,
                         )
                       else
                         QrshCard(
@@ -305,7 +286,7 @@ class _NetWorthHeader extends StatelessWidget {
                 ? value
                 : '••••••',
             style: AppTypography.number(
-              size: 34,
+              size: 40,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -320,105 +301,13 @@ class _NetWorthHeader extends StatelessWidget {
   }
 }
 
-class _WealthPreview extends StatelessWidget {
-  const _WealthPreview({
-    required this.strings,
-    required this.visible,
-    required this.wide,
-    required this.summary,
-    required this.showDemo,
-  });
-
-  final AppStrings strings;
-  final bool visible;
-  final bool wide;
-  final FinanceSummary? summary;
-  final bool showDemo;
-
-  @override
-  Widget build(BuildContext context) {
-    if (showDemo) {
-      return Wrap(
-        spacing: AppDimensions.spaceMd,
-        runSpacing: AppDimensions.spaceMd,
-        children: DemoFinanceData.wealth(strings)
-            .map(
-              (item) => SizedBox(
-                width: wide ? 200 : double.infinity,
-                child: FinancialIndicator(
-                  label: item.label,
-                  value: AppFinanceFormat.currency(
-                    item.value,
-                    locale: strings.locale,
-                    symbol: strings.currency,
-                  ),
-                  hidden: !visible,
-                  compact: true,
-                ),
-              ),
-            )
-            .toList(),
-      );
-    }
-    if (summary == null) {
-      return const SizedBox.shrink();
-    }
-    final s = summary!;
-    return Wrap(
-      spacing: AppDimensions.spaceMd,
-      runSpacing: AppDimensions.spaceMd,
-      children: [
-        SizedBox(
-          width: wide ? 200 : double.infinity,
-          child: FinancialIndicator(
-            label: strings.cash,
-            value: AppFinanceFormat.money(
-              s.availableLiquidFunds,
-              locale: strings.locale,
-              symbol: strings.currency,
-            ),
-            hidden: !visible,
-            compact: true,
-          ),
-        ),
-        SizedBox(
-          width: wide ? 200 : double.infinity,
-          child: FinancialIndicator(
-            label: strings.assets,
-            value: AppFinanceFormat.money(
-              s.totalAssets,
-              locale: strings.locale,
-              symbol: strings.currency,
-            ),
-            hidden: !visible,
-            compact: true,
-          ),
-        ),
-        SizedBox(
-          width: wide ? 200 : double.infinity,
-          child: FinancialIndicator(
-            label: strings.liabilities,
-            value: AppFinanceFormat.money(
-              s.totalLiabilities,
-              locale: strings.locale,
-              symbol: strings.currency,
-            ),
-            hidden: !visible,
-            tone: FinancialTone.negative,
-            compact: true,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _ObligationsPreview extends StatelessWidget {
   const _ObligationsPreview({
     required this.strings,
     required this.visible,
     required this.summary,
     required this.showDemo,
+    required this.total,
   });
 
   final AppStrings strings;
@@ -426,48 +315,55 @@ class _ObligationsPreview extends StatelessWidget {
   final FinanceSummary? summary;
   final bool showDemo;
 
+  /// Formatted total, demo-aware. Commitments are never subtracted from net
+  /// worth, so this line is the whole of what the card adds up to.
+  final String total;
+
   @override
   Widget build(BuildContext context) {
     if (showDemo) {
       return QrshCard(
         child: Column(
-          children: DemoFinanceData.obligations(strings)
-              .map(
-                (item) => Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppDimensions.spaceSm,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${item.title} · ${item.due}',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                      Text(
-                        visible
-                            ? AppFinanceFormat.currency(
-                                item.amount,
-                                locale: strings.locale,
-                                symbol: strings.currency,
-                              )
-                            : '••••',
-                        style: AppTypography.number(
-                          size: 14,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
+          children: [
+            ...DemoFinanceData.obligations(strings).map(
+              (item) => Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppDimensions.spaceSm,
                 ),
-              )
-              .toList(),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${item.title} · ${item.due}',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                    Text(
+                      visible
+                          ? AppFinanceFormat.currency(
+                              item.amount,
+                              locale: strings.locale,
+                              symbol: strings.currency,
+                            )
+                          : '••••',
+                      style: AppTypography.number(
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _totalRow(context),
+          ],
         ),
       );
     }
-    final liabilities =
-        summary?.totalLiabilities ?? const Money(0, Currency.egp);
+    // Commitments, not liabilities. Rent next month is money promised, not
+    // money owed, and this card is the only place Home states that figure.
+    final commitments =
+        summary?.totalCommitments ?? const Money(0, Currency.egp);
     return QrshCard(
       child: Column(
         children: [
@@ -479,14 +375,14 @@ class _ObligationsPreview extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    strings.liabilities,
+                    strings.commitments,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
                 Text(
                   visible
                       ? AppFinanceFormat.money(
-                          liabilities,
+                          commitments,
                           locale: strings.locale,
                           symbol: strings.currency,
                         )
@@ -501,6 +397,37 @@ class _ObligationsPreview extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _totalRow(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Divider(color: theme.colorScheme.outlineVariant, height: 1),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppDimensions.spaceSm),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.commitments,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                visible ? total : '••••',
+                style: AppTypography.number(
+                  size: 14,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

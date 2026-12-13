@@ -194,7 +194,9 @@ void main() {
         const Locale('en'),
         'EGP',
       )['netWorth']!;
-      expect(find.text(expectedNetWorth), findsOneWidget);
+      // The hero and the assets tile carry the same figure, because nothing is
+      // subtracted from assets: rent is a commitment, not a liability.
+      expect(find.text(expectedNetWorth), findsNWidgets(2));
 
       await tester.tap(find.byIcon(Icons.visibility_off_outlined));
       await tester.pumpAndSettle();

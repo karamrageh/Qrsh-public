@@ -100,6 +100,7 @@ class AppStrings {
   String get totalAssets => t('totalAssets');
   String get assetHoldings => t('assetHoldings');
   String get liabilities => t('liabilities');
+  String get commitments => t('commitments');
   String get goals => t('goals');
   String get addAsset => t('addAsset');
   String get editAsset => t('editAsset');
@@ -398,6 +399,7 @@ const Map<String, String> _en = {
   'totalAssets': 'Total assets',
   'assetHoldings': 'Asset holdings',
   'liabilities': 'Liabilities',
+  'commitments': 'Commitments',
   'goals': 'Goals',
   'addAsset': 'Add asset',
   'editAsset': 'Edit asset',
@@ -610,6 +612,7 @@ const Map<String, String> _ar = {
   'totalAssets': 'إجمالي الأصول',
   'assetHoldings': 'الأصول المسجّلة',
   'liabilities': 'الالتزامات',
+  'commitments': 'الالتزامات القادمة',
   'goals': 'الأهداف',
   'addAsset': 'إضافة أصل',
   'editAsset': 'تعديل الأصل',

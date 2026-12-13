@@ -62,7 +62,7 @@ void main() {
     await _pumpApp(tester, _controller(locale: 'ar'));
 
     expect(_app(tester).locale, const Locale('ar'));
-    expect(find.text('نقد'), findsOneWidget);
+    expect(find.text('صافي الثروة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -72,7 +72,7 @@ void main() {
     await _pumpApp(tester, _controller(locale: 'en'));
 
     expect(_app(tester).locale, const Locale('en'));
-    expect(find.text('Cash'), findsOneWidget);
+    expect(find.text('Net worth'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -87,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_app(tester).locale, const Locale('ar'));
-    expect(find.text('نقد'), findsOneWidget);
+    expect(find.text('صافي الثروة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_app(tester).locale, const Locale('en'));
-    expect(find.text('Cash'), findsOneWidget);
+    expect(find.text('Net worth'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
