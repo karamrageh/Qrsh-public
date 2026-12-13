@@ -43,8 +43,13 @@ void main() {
     // Nothing is owed, so the branch explains rather than printing 0.00.
     expect(find.text('Nothing owed'), findsOneWidget);
 
-    // Commitments are their own block and are never folded into net worth.
-    expect(find.text('Commitments'), findsWidgets);
+    // Commitments are their own line in the debt block and are never folded
+    // into net worth. With nothing recorded there is no line to show, and no
+    // invented zero either.
+    expect(find.text('Commitments coming'), findsNothing);
+    // The section title stands; the rows inside it are absent rather than
+    // three figures of zero.
+    expect(find.text('Owed now'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

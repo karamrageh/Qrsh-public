@@ -5,7 +5,6 @@ import 'package:qrsh/features/finance/domain/entities/commitment.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     as flutter_localizations;
-import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/localization/app_localizations.dart';
 import 'package:qrsh/features/finance/domain/entities/money.dart';

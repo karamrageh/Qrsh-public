@@ -319,75 +319,66 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                   SectionHeader(title: s.trend),
                   _TrendCard(snapshots: snapshots, strings: s),
                   const SizedBox(height: AppDimensions.spaceLg),
-                  SectionHeader(title: s.liabilities),
-                  QrshCard(
-                    child: (summary?.totalLiabilities.amount ?? 0) == 0
-                        ? QrshEmptyState(
+                  SectionHeader(title: s.owedNow),
+                  Builder(
+                    builder: (context) {
+                      final owed = summary?.totalLiabilities.amount ?? 0;
+                      final coming = summary?.totalCommitments.amount ?? 0;
+                      final hasCredit = summary?.hasCreditLimit ?? false;
+                      if (owed == 0 && coming == 0 && !hasCredit) {
+                        // Nothing owed, nothing coming, no credit: the empty
+                        // state rather than three rows of 0.00.
+                        return QrshCard(
+                          child: QrshEmptyState(
                             icon: Icons.verified_outlined,
                             title: s.noLiabilities,
                             message: s.noLiabilitiesBody,
-                          )
-                        : ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.handshake_outlined),
-                            title: Text(s.liabilities),
-                            trailing: Text(
-                              AppFinanceFormat.money(
-                                summary!.totalLiabilities,
+                          ),
+                        );
+                      }
+                      return QrshCard(
+                        key: const ValueKey('wealth-liability-split'),
+                        child: Column(
+                          children: [
+                            if (owed > 0)
+                              _AmountRow(
+                                icon: Icons.handshake_outlined,
+                                label: s.owedNow,
+                                value: summary?.totalLiabilities,
+                                currency: s.currency,
                                 locale: s.locale,
-                                symbol: s.currency,
+                                tone: Theme.of(context).colorScheme.error,
                               ),
-                              style: AppTypography.number(
-                                size: 14,
-                                color: Theme.of(context).colorScheme.onSurface,
+                            if (owed > 0 && (coming > 0 || hasCredit))
+                              const Divider(),
+                            if (coming > 0)
+                              _AmountRow(
+                                icon: Icons.event_outlined,
+                                label: s.commitmentsComing,
+                                hint: s.commitmentsHint,
+                                value: summary?.totalCommitments,
+                                currency: s.currency,
+                                locale: s.locale,
+                                tone: Theme.of(context).colorScheme.onSurface,
                               ),
-                            ),
-                          ),
-                  ),
-                  const SizedBox(height: AppDimensions.spaceLg),
-                  // Three things a person can tell apart, in the order they
-                  // matter: what is owed, what is coming, and what could be
-                  // borrowed. The last is not money and says so.
-                  SectionHeader(title: s.owedNow),
-                  QrshCard(
-                    key: const ValueKey('wealth-liability-split'),
-                    child: Column(
-                      children: [
-                        _AmountRow(
-                          icon: Icons.handshake_outlined,
-                          label: s.owedNow,
-                          value: summary?.totalLiabilities,
-                          currency: s.currency,
-                          locale: s.locale,
-                          tone: Theme.of(context).colorScheme.error,
+                            if (coming > 0 && hasCredit) const Divider(),
+                            if (hasCredit)
+                              _AmountRow(
+                                key: const ValueKey('wealth-available-credit'),
+                                icon: Icons.credit_card_outlined,
+                                label: s.creditAvailable,
+                                hint: s.creditNotDebt,
+                                value: summary?.creditAvailable,
+                                currency: s.currency,
+                                locale: s.locale,
+                                tone: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                          ],
                         ),
-                        const Divider(),
-                        _AmountRow(
-                          icon: Icons.event_outlined,
-                          label: s.commitmentsComing,
-                          hint: s.commitmentsHint,
-                          value: summary?.totalCommitments,
-                          currency: s.currency,
-                          locale: s.locale,
-                          tone: Theme.of(context).colorScheme.onSurface,
-                        ),
-                        if (summary?.hasCreditLimit ?? false) ...[
-                          const Divider(),
-                          _AmountRow(
-                            key: const ValueKey('wealth-available-credit'),
-                            icon: Icons.credit_card_outlined,
-                            label: s.creditAvailable,
-                            hint: s.creditNotDebt,
-                            value: summary?.creditAvailable,
-                            currency: s.currency,
-                            locale: s.locale,
-                            tone: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                        ],
-                      ],
-                    ),
+                      );
+                    },
                   ),
                   if (showDemo) ...[
                     const SizedBox(height: AppDimensions.spaceLg),
