@@ -164,6 +164,30 @@ abstract final class FinanceLedger {
     return (income: income, expenses: expenses);
   }
 
+  /// Income and expense totals between two dates, [from] inclusive and [to]
+  /// exclusive. Used by the period selector, which asks for a span rather than
+  /// a calendar month.
+  static ({Money income, Money expenses}) flowBetween(
+    List<Transaction> transactions,
+    DateTime from,
+    DateTime to,
+  ) {
+    var income = const Money(0, Currency.egp);
+    var expenses = const Money(0, Currency.egp);
+    for (final t in transactions) {
+      if (t.date.isBefore(from) || !t.date.isBefore(to)) continue;
+      if (t.type.isIncome) {
+        income = _addSameCurrency(income, Money(t.signedAmount, t.currency));
+      } else if (t.type.isExpense) {
+        expenses = _addSameCurrency(
+          expenses,
+          Money(-t.signedAmount, t.currency),
+        );
+      }
+    }
+    return (income: income, expenses: expenses);
+  }
+
   /// Net cash flow = monthly income - monthly expenses.
   static Money netCashFlow(List<Transaction> transactions, DateTime month) {
     final flow = monthlyFlow(transactions, month);

@@ -12,6 +12,7 @@ import '../../finance/domain/entities/account.dart';
 import '../../finance/domain/entities/commitment.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
+import '../../finance/domain/ledger/finance_ledger.dart';
 import '../../finance/finance_service.dart';
 import '../../finance/presentation/finance_figures.dart';
 import '../../shell/presentation/quick_add_sheet.dart';
@@ -27,7 +28,34 @@ class MoneyPage extends ConsumerStatefulWidget {
   ConsumerState<MoneyPage> createState() => _MoneyPageState();
 }
 
+/// The span the money figures are counted over. The balance is always now; the
+/// flows below it are for whichever span is selected.
+enum MoneyPeriod { thisMonth, lastMonth, threeMonths, thisYear }
+
 class _MoneyPageState extends ConsumerState<MoneyPage> {
+  MoneyPeriod _period = MoneyPeriod.thisMonth;
+
+  /// The span a period covers: [from] inclusive, [to] exclusive.
+  (DateTime, DateTime) _spanOf(MoneyPeriod period, DateTime now) {
+    final monthStart = DateTime(now.year, now.month);
+    return switch (period) {
+      MoneyPeriod.thisMonth => (monthStart, DateTime(now.year, now.month + 1)),
+      MoneyPeriod.lastMonth => (DateTime(now.year, now.month - 1), monthStart),
+      MoneyPeriod.threeMonths => (
+        DateTime(now.year, now.month - 2),
+        DateTime(now.year, now.month + 1),
+      ),
+      MoneyPeriod.thisYear => (DateTime(now.year), DateTime(now.year + 1)),
+    };
+  }
+
+  String _periodLabel(AppStrings s, MoneyPeriod period) => switch (period) {
+    MoneyPeriod.thisMonth => s.periodThisMonth,
+    MoneyPeriod.lastMonth => s.periodLastMonth,
+    MoneyPeriod.threeMonths => s.periodThreeMonths,
+    MoneyPeriod.thisYear => s.periodThisYear,
+  };
+
   /// The commitment dialog's fields. Owned here rather than created inside the
   /// dialog because the dialog's exit animation still reads them after
   /// `showDialog` returns, and disposing them there pulled the text out from
@@ -68,6 +96,12 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
     final transactions = _finance?.transactions ?? const [];
     final walletBalances = _finance?.accountBalances ?? const {};
     final commitments = _finance?.commitments ?? const <Commitment>[];
+    final (spanFrom, spanTo) = _spanOf(_period, DateTime.now());
+    final flow = FinanceLedger.flowBetween(transactions, spanFrom, spanTo);
+    final netFlow = flow.income - flow.expenses;
+    final periodTransactions = transactions
+        .where((t) => !t.date.isBefore(spanFrom) && t.date.isBefore(spanTo))
+        .toList(growable: false);
 
     return Scaffold(
       appBar: AppBar(title: Text(s.moneyTitle)),
@@ -136,6 +170,79 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                               ? _figures(s).value(FigureKeys.availableBalance)
                               : '',
                           hidden: false,
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        Wrap(
+                          spacing: AppDimensions.spaceSm,
+                          children: [
+                            for (final period in MoneyPeriod.values)
+                              ChoiceChip(
+                                key: ValueKey('money-period-${period.name}'),
+                                label: Text(_periodLabel(s, period)),
+                                selected: _period == period,
+                                onSelected: (_) =>
+                                    setState(() => _period = period),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        QrshCard(
+                          key: const ValueKey('money-period-flow'),
+                          child: periodTransactions.isEmpty
+                              ? QrshEmptyState(
+                                  icon: Icons.receipt_long_outlined,
+                                  title: s.noActivity,
+                                  message: s.periodCaption,
+                                )
+                              : Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _FlowRow(
+                                      label: s.income,
+                                      value: AppFinanceFormat.money(
+                                        flow.income,
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                      tone: FinancialTone.positive,
+                                    ),
+                                    const Divider(),
+                                    _FlowRow(
+                                      label: s.expenses,
+                                      value: AppFinanceFormat.money(
+                                        flow.expenses,
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                      tone: FinancialTone.negative,
+                                    ),
+                                    const Divider(),
+                                    _FlowRow(
+                                      label: s.netFlow,
+                                      value: AppFinanceFormat.money(
+                                        netFlow,
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                      tone: FinancialTone.neutral,
+                                    ),
+                                    const SizedBox(
+                                      height: AppDimensions.spaceXs,
+                                    ),
+                                    Text(
+                                      s.periodCaption,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                         ),
                         const SizedBox(height: AppDimensions.spaceLg),
                         SectionHeader(title: s.accounts),
@@ -320,7 +427,7 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                         else
                           QrshCard(
                             child: Column(
-                              children: transactions
+                              children: periodTransactions
                                   .take(10)
                                   .map(
                                     (t) => ListTile(
@@ -901,6 +1008,34 @@ class _NetWorthStrip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FlowRow extends StatelessWidget {
+  const _FlowRow({
+    required this.label,
+    required this.value,
+    required this.tone,
+  });
+
+  final String label;
+  final String value;
+  final FinancialTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = switch (tone) {
+      FinancialTone.positive => theme.colorScheme.tertiary,
+      FinancialTone.negative => theme.colorScheme.error,
+      FinancialTone.neutral => theme.colorScheme.onSurface,
+    };
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+        Text(value, style: AppTypography.number(size: 16, color: color)),
+      ],
     );
   }
 }

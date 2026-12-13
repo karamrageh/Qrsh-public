@@ -173,6 +173,12 @@ class AppStrings {
   String get commitments => t('commitments');
   String get availableAfterCommitments => t('availableAfterCommitments');
   String get trend => t('trend');
+  String get periodThisMonth => t('periodThisMonth');
+  String get periodLastMonth => t('periodLastMonth');
+  String get periodThreeMonths => t('periodThreeMonths');
+  String get periodThisYear => t('periodThisYear');
+  String get netFlow => t('netFlow');
+  String get periodCaption => t('periodCaption');
   String get trendRange30 => t('trendRange30');
   String get trendRange90 => t('trendRange90');
   String get trendRangeYear => t('trendRangeYear');
@@ -593,6 +599,12 @@ const Map<String, String> _en = {
   'commitments': 'Commitments',
   'availableAfterCommitments': 'Available after commitments',
   'trend': 'Trend',
+  'periodThisMonth': 'This month',
+  'periodLastMonth': 'Last month',
+  'periodThreeMonths': '3 months',
+  'periodThisYear': 'This year',
+  'netFlow': 'Net',
+  'periodCaption': 'Counted from the movements recorded in this span.',
   'trendRange30': '30 days',
   'trendRange90': '90 days',
   'trendRangeYear': 'A year',

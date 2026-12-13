@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
+import 'package:qrsh/features/finance/domain/entities/account.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/money/presentation/money_page.dart';
 import 'package:qrsh/core/localization/app_strings.dart';
@@ -112,4 +113,51 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('the period selector counts the movements in the chosen span', (
+    WidgetTester tester,
+  ) async {
+    final settings = _settings();
+    await settings.load();
+    final finance = _finance(settings);
+    await finance.initialize();
+    final account = await finance.createAccount(
+      name: 'Cash',
+      type: AccountType.cash,
+    );
+    await finance.addIncome(
+      accountId: account.id,
+      categoryId: 'cat-income',
+      amountMinorUnits: 100000,
+    );
+    await finance.addIncome(
+      accountId: account.id,
+      categoryId: 'cat-income',
+      amountMinorUnits: 250000,
+      date: DateTime(DateTime.now().year, DateTime.now().month - 1, 15),
+    );
+
+    await tester.pumpWidget(
+      withProviders(
+        MaterialApp(home: const MoneyPage()),
+        settings: settings,
+        finance: finance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // This month: 1,000.00 of income, counted from the movements recorded in
+    // the span rather than from a monthly figure that ignores the selection.
+    expect(find.textContaining('1,000.00'), findsWidgets);
+    expect(find.textContaining('2,500.00'), findsNothing);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('money-period-lastMonth')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('money-period-lastMonth')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('2,500.00'), findsWidgets);
+  });
 }
