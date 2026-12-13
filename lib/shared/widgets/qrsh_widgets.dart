@@ -72,7 +72,9 @@ class QrshSecondaryButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null disables the button, the same contract as [QrshPrimaryButton].
+  final VoidCallback? onPressed;
   final IconData? icon;
 
   @override

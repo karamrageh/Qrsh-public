@@ -6,6 +6,7 @@ import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/money/presentation/money_page.dart';
+import 'package:qrsh/core/localization/app_strings.dart';
 import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
 
 import '../../support/providers.dart';
@@ -57,6 +58,32 @@ void main() {
     await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byType(QuickAddSheet), findsOneWidget);
+  });
+
+  testWidgets('Money opens the same sheet on the transfer operation', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, demo: false);
+
+    final transfer = find.byKey(const ValueKey('money-transfer-action'));
+    expect(transfer, findsOneWidget);
+
+    await tester.tap(transfer);
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickAddSheet), findsOneWidget);
+  });
+
+  testWidgets('Money states the one number and both of its halves', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, demo: false);
+
+    final s = const AppStrings(Locale('en'));
+    // Nothing recorded: no net worth figure and no invented zero, so the
+    // halves are absent too rather than showing 0.00 against 0.00.
+    expect(find.text(s.netWorth), findsOneWidget);
+    expect(find.text(s.assets), findsNothing);
+    expect(find.text(s.liabilities), findsNothing);
   });
 
   testWidgets('Money states net worth above the first account row', (

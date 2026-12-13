@@ -78,6 +78,34 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                               : '',
                           onTap: widget.onOpenWealth,
                         ),
+                        if (!loading &&
+                            (_figures(s).hasBasis || _figures(s).isDemo)) ...[
+                          const SizedBox(height: AppDimensions.spaceSm),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FinancialIndicator(
+                                  label: s.assets,
+                                  value: _figures(s).value(FigureKeys.assets),
+                                  hidden: false,
+                                  tone: FinancialTone.positive,
+                                  compact: true,
+                                ),
+                              ),
+                              const SizedBox(width: AppDimensions.spaceMd),
+                              Expanded(
+                                child: FinancialIndicator(
+                                  label: s.liabilities,
+                                  value: _figures(s)
+                                      .value(FigureKeys.liabilities),
+                                  hidden: false,
+                                  tone: FinancialTone.negative,
+                                  compact: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: AppDimensions.spaceLg),
                         Text(
                           s.moneySubtitle,
@@ -259,10 +287,33 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                 AppDimensions.spaceLg,
                 AppDimensions.spaceMd,
               ),
-              child: QrshPrimaryButton(
-                key: const ValueKey('money-add-action'),
-                label: s.addMoney,
-                onPressed: _finance == null ? null : _openAddSheet,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 56,
+                      child: QrshSecondaryButton(
+                        key: const ValueKey('money-transfer-action'),
+                        label: s.transfer,
+                        icon: Icons.swap_horiz,
+                        onPressed: _finance == null
+                            ? null
+                            : () => _openAddSheet(transfer: true),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppDimensions.spaceMd),
+                  Expanded(
+                    child: SizedBox(
+                      height: 56,
+                      child: QrshPrimaryButton(
+                        key: const ValueKey('money-add-action'),
+                        label: s.addMoney,
+                        onPressed: _finance == null ? null : _openAddSheet,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -271,11 +322,11 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
     );
   }
 
-  void _openAddSheet() {
+  void _openAddSheet({bool transfer = false}) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const QuickAddSheet(),
+      builder: (_) => QuickAddSheet(startWithTransfer: transfer),
     );
   }
 

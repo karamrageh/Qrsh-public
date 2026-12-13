@@ -19,7 +19,11 @@ import '../../../app/providers.dart';
 /// repayment and fees. All values are captured as integer minor currency units
 /// and persisted through [FinanceService]. No financial action is a preview.
 class QuickAddSheet extends ConsumerStatefulWidget {
-  const QuickAddSheet({super.key});
+  const QuickAddSheet({super.key, this.startWithTransfer = false});
+
+  /// Opens on the transfer operation. The money screen's Transfer action is
+  /// the same sheet, one tap further in, rather than a second form.
+  final bool startWithTransfer;
 
   @override
   ConsumerState<QuickAddSheet> createState() => _QuickAddSheetState();
@@ -28,7 +32,9 @@ class QuickAddSheet extends ConsumerStatefulWidget {
 class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   FinanceService? get _finance => ref.watch(financeProvider);
 
-  _OperationType _operation = _OperationType.expense;
+  late _OperationType _operation = widget.startWithTransfer
+      ? _OperationType.transfer
+      : _OperationType.expense;
   String _accountId = '';
   String _counterpartAccountId = '';
   String _categoryId = '';

@@ -49,7 +49,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Cash'), findsNWidgets(2)); // name and its type label
 
-      await tester.tap(find.byKey(const ValueKey('account-menu-a1')));
+      // The screen grew a halves row above the accounts; the menu is still
+      // there, it just needs scrolling into view on the test viewport.
+      final menu = find.byKey(const ValueKey('account-menu-a1'));
+      await tester.ensureVisible(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(menu);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Archive account'));
       await tester.pumpAndSettle();
@@ -92,7 +97,12 @@ void main() {
       await tester.pumpWidget(_app(f));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('account-menu-a1')));
+      // The screen grew a halves row above the accounts; the menu is still
+      // there, it just needs scrolling into view on the test viewport.
+      final menu = find.byKey(const ValueKey('account-menu-a1'));
+      await tester.ensureVisible(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(menu);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
