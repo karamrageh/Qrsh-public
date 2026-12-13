@@ -47,7 +47,7 @@ void main() {
 
       await tester.pumpWidget(_app(f));
       await tester.pumpAndSettle();
-      expect(find.text('Cash'), findsOneWidget);
+      expect(find.text('Cash'), findsNWidgets(2)); // name and its type label
 
       await tester.tap(find.byKey(const ValueKey('account-menu-a1')));
       await tester.pumpAndSettle();
@@ -56,7 +56,26 @@ void main() {
 
       expect(f.service.accounts.single.archived, isTrue);
       expect(find.text('Archived accounts'), findsWidgets);
-      expect(find.text('Cash'), findsOneWidget);
+      // The row still says which part of the tree the balance belongs to.
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('account-kind-a1'))).data,
+        'Archived accounts · Cash',
+      );
+    });
+
+    testWidgets('every account row states which part of the tree it is', (
+      WidgetTester tester,
+    ) async {
+      await f.seedAccount(id: 'a1');
+      await f.service.initialize();
+
+      await tester.pumpWidget(_app(f));
+      await tester.pumpAndSettle();
+
+      final kind = tester.widget<Text>(
+        find.byKey(const ValueKey('account-kind-a1')),
+      );
+      expect(kind.data, 'Cash');
     });
 
     testWidgets('delete is blocked by history and offers archive', (

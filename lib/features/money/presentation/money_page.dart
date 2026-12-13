@@ -263,7 +263,15 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
             : Icons.account_balance_outlined,
       ),
       title: Text(account.name),
-      subtitle: account.archived ? Text(s.archivedAccounts) : null,
+      // Which part of the tree this balance belongs to, on the row. A balance
+      // with no classification is the orphan total the foundation rule
+      // forbids, and the user should not have to open the account to learn it.
+      subtitle: Text(
+        account.archived
+            ? '${s.archivedAccounts} · ${s.accountTypeLabel(account.type)}'
+            : s.accountTypeLabel(account.type),
+        key: ValueKey('account-kind-${account.id}'),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
