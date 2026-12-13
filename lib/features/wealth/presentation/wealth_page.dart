@@ -17,7 +17,9 @@ import '../../finance/domain/ledger/net_worth_change.dart';
 import '../../finance/domain/ledger/net_worth_trend.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
+import '../../../core/routing/qrsh_page_route.dart';
 import '../../finance/presentation/finance_figures.dart';
+import '../../installments/presentation/installment_page.dart';
 
 class WealthPage extends ConsumerStatefulWidget {
   const WealthPage({super.key});
@@ -379,6 +381,21 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                         ),
                       );
                     },
+                  ),
+                  const SizedBox(height: AppDimensions.spaceMd),
+                  QrshCard(
+                    child: ListTile(
+                      key: const ValueKey('compare-installments'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.compare_arrows_outlined),
+                      title: Text(s.installmentTitle),
+                      subtitle: Text(s.installmentSubtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => QrshPageRoute.push<void>(
+                        context,
+                        const InstallmentPage(),
+                      ),
+                    ),
                   ),
                   if (showDemo) ...[
                     const SizedBox(height: AppDimensions.spaceLg),

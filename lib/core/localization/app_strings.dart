@@ -143,7 +143,7 @@ class AppStrings {
   String get noLiabilityAccounts => t('noLiabilityAccounts');
   String get borrowing => t('borrowing');
   String get repayment => t('repayment');
-  String get fee => t('fee');
+  String get installmentFee => t('installmentFee');
   String get invalidAmount => t('invalidAmount');
   String get saving => t('saving');
   String get operationFailed => t('operationFailed');
@@ -185,6 +185,23 @@ class AppStrings {
   String get creditLimit => t('creditLimit');
   String get creditNotDebt => t('creditNotDebt');
   String get creditUsedHint => t('creditUsedHint');
+  String get installmentTitle => t('installmentTitle');
+  String get installmentSubtitle => t('installmentSubtitle');
+  String get installmentOfferA => t('installmentOfferA');
+  String get installmentOfferB => t('installmentOfferB');
+  String get principal => t('principal');
+  String get termMonths => t('termMonths');
+  String get annualRate => t('annualRate');
+  String get fee => t('fee');
+  String get flatRate => t('flatRate');
+  String get decliningRate => t('decliningRate');
+  String get installmentAmount => t('installmentAmount');
+  String get totalPaid => t('totalPaid');
+  String get costAbovePrincipal => t('costAbovePrincipal');
+  String get effectiveAnnualRate => t('effectiveAnnualRate');
+  String get installmentDisclaimer => t('installmentDisclaimer');
+  String get cheaperOffer => t('cheaperOffer');
+  String get sameCost => t('sameCost');
   String get periodCaption => t('periodCaption');
   String get trendRange30 => t('trendRange30');
   String get trendRange90 => t('trendRange90');
@@ -618,6 +635,23 @@ const Map<String, String> _en = {
   'creditLimit': 'Limit',
   'creditNotDebt': 'Not a debt until you use it.',
   'creditUsedHint': 'What you owe on this account.',
+  'installmentTitle': 'Compare installments',
+  'installmentSubtitle': 'Two offers, compared on what they really cost.',
+  'installmentOfferA': 'Offer A',
+  'installmentOfferB': 'Offer B',
+  'principal': 'Amount',
+  'termMonths': 'Months',
+  'annualRate': 'Rate %',
+  'installmentFee': 'Fees',
+  'flatRate': 'Flat',
+  'decliningRate': 'Declining',
+  'installmentAmount': 'Installment',
+  'totalPaid': 'Total paid',
+  'costAbovePrincipal': 'Cost above the amount',
+  'effectiveAnnualRate': 'Effective annual rate',
+  'installmentDisclaimer': 'Calculated from what you entered. Not a quote, and it cannot include fees you have not entered.',
+  'cheaperOffer': 'cheaper on the effective rate',
+  'sameCost': 'Both cost about the same a year.',
 
   'periodCaption': 'Counted from the movements recorded in this span.',
   'trendRange30': '30 days',
