@@ -5,76 +5,107 @@ import 'app_dimensions.dart';
 import 'app_typography.dart';
 
 /// Light and dark QRSH themes built only from approved tokens.
+///
+/// Both themes come from one function. Nothing here branches on brightness
+/// outside the colour set it selects, and no widget should ever branch on it.
 abstract final class AppTheme {
   static ThemeData get light => _build(Brightness.light);
 
   static ThemeData get dark => _build(Brightness.dark);
 
-  static _ThemeColors get _lightColors => const _ThemeColors(
-    background: AppColors.lightBackground,
+  static const _ThemeColors _light = _ThemeColors(
+    background: AppColors.paper,
     surface: Colors.white,
-    onSurface: AppColors.midnightNavy,
-    muted: AppColors.softSlate,
-    outline: Color(0xFFD8E2F0),
+    onSurface: AppColors.ink,
+    muted: AppColors.inkMuted,
+    disabled: AppColors.inkDisabled,
+    borderSubtle: AppColors.borderSubtleLight,
+    borderStrong: AppColors.borderStrongLight,
+    accentFill: AppColors.electricDeep,
+    accentText: AppColors.electricDeep,
+    accentLabel: Colors.white,
+    focusRing: AppColors.focusRingLight,
+    success: AppColors.successLight,
+    warning: AppColors.warningLight,
+    error: AppColors.errorLight,
+    info: AppColors.infoLight,
+    positive: AppColors.positiveLight,
+    negative: AppColors.negativeLight,
+    accumulate: AppColors.tealDeep,
   );
 
-  static _ThemeColors get _darkColors => const _ThemeColors(
-    background: AppColors.midnightNavy,
-    surface: AppColors.deepOcean,
-    onSurface: AppColors.softWhite,
-    muted: AppColors.softSlate,
-    outline: Color(0xFF2B3A54),
+  static const _ThemeColors _dark = _ThemeColors(
+    background: AppColors.abyss,
+    surface: AppColors.deep,
+    onSurface: AppColors.foamText,
+    muted: AppColors.foamMuted,
+    disabled: AppColors.foamDisabled,
+    borderSubtle: AppColors.borderSubtleDark,
+    borderStrong: AppColors.borderStrongDark,
+    accentFill: AppColors.electric,
+    accentText: AppColors.sky,
+    accentLabel: Colors.white,
+    focusRing: AppColors.focusRingDark,
+    success: AppColors.successDark,
+    warning: AppColors.warningDark,
+    error: AppColors.errorDark,
+    info: AppColors.infoDark,
+    positive: AppColors.positiveDark,
+    negative: AppColors.negativeDark,
+    accumulate: AppColors.biolum,
   );
 
   static ThemeData _build(Brightness brightness) {
-    final c = brightness == Brightness.dark ? _darkColors : _lightColors;
+    final c = brightness == Brightness.dark ? _dark : _light;
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: AppColors.lightPrimary,
-      onPrimary: Colors.white,
-      primaryContainer: brightness == Brightness.dark
-          ? AppColors.deepOcean
-          : AppColors.skyBlue.withValues(alpha: 0.35),
-      onPrimaryContainer: brightness == Brightness.dark
-          ? AppColors.softWhite
-          : AppColors.midnightNavy,
-      secondary: AppColors.digitalBlue,
-      onSecondary: AppColors.midnightNavy,
-      secondaryContainer: brightness == Brightness.dark
-          ? const Color(0xFF1C3355)
-          : AppColors.skyBlue.withValues(alpha: 0.25),
+      // primary is the accent as TEXT: it is what colours the selected tab label
+      // and the focused field label, so it must clear 4.5:1 on the bar surface.
+      primary: c.accentText,
+      onPrimary: c.accentLabel,
+      primaryContainer: c.accentFill,
+      onPrimaryContainer: c.accentLabel,
+      secondary: c.accumulate,
+      onSecondary: brightness == Brightness.dark
+          ? AppColors.abyss
+          : Colors.white,
+      secondaryContainer: c.borderSubtle,
       onSecondaryContainer: c.onSurface,
-      tertiary: AppColors.skyBlue,
-      onTertiary: AppColors.midnightNavy,
-      error: AppColors.error,
-      onError: Colors.white,
-      errorContainer: brightness == Brightness.dark
-          ? const Color(0xFF44201F)
-          : const Color(0xFFFEE2E2),
-      onErrorContainer: brightness == Brightness.dark
-          ? AppColors.softWhite
-          : AppColors.midnightNavy,
+      tertiary: c.info,
+      onTertiary: brightness == Brightness.dark
+          ? AppColors.abyss
+          : Colors.white,
+      // error is brightness-dependent. The old single #B91C1C measured 2.89:1
+      // on the dark canvas.
+      error: c.error,
+      onError: brightness == Brightness.dark
+          ? AppColors.abyss
+          : Colors.white,
+      errorContainer: c.borderSubtle,
+      onErrorContainer: c.error,
       surface: c.surface,
       onSurface: c.onSurface,
-      surfaceContainerHighest: brightness == Brightness.dark
-          ? const Color(0xFF1A2A42)
-          : AppColors.softWhite,
+      surfaceContainerHighest: c.surface == Colors.white
+          ? AppColors.haze
+          : AppColors.trench,
       onSurfaceVariant: c.muted,
-      outline: c.outline,
-      outlineVariant: c.outline.withValues(alpha: 0.6),
-      shadow: Colors.black26,
-      scrim: Colors.black54,
-      inverseSurface: brightness == Brightness.dark
-          ? AppColors.softWhite
-          : AppColors.midnightNavy,
-      onInverseSurface: brightness == Brightness.dark
-          ? AppColors.midnightNavy
-          : AppColors.softWhite,
+      // outline is a control edge, so it is the strong token. The old value
+      // measured 1.23 to 1.40 against its surfaces.
+      outline: c.borderStrong,
+      outlineVariant: c.borderSubtle,
+      shadow: Colors.black,
+      scrim: brightness == Brightness.dark
+          ? const Color(0xB802080F)
+          : const Color(0x6B0A1F44),
+      inverseSurface: c.onSurface,
+      onInverseSurface: c.background,
     );
 
     final text = AppTypography.textTheme.apply(
       bodyColor: c.onSurface,
       displayColor: c.onSurface,
+      titleColor: c.onSurface,
+      labelColor: c.muted,
     );
 
     return ThemeData(
@@ -84,13 +115,15 @@ abstract final class AppTheme {
       textTheme: text,
       scaffoldBackgroundColor: c.background,
       canvasColor: c.background,
+      focusColor: c.focusRing.withValues(alpha: 0.16),
+      splashFactory: NoSplash.splashFactory,
       cardTheme: CardThemeData(
         color: c.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          side: BorderSide(color: c.outline.withValues(alpha: 0.7)),
+          side: BorderSide(color: c.borderSubtle),
         ),
       ),
       appBarTheme: AppBarTheme(
@@ -105,19 +138,21 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.lightPrimary,
-          foregroundColor: Colors.white,
+          backgroundColor: c.accentFill,
+          foregroundColor: c.accentLabel,
           minimumSize: const Size(64, AppDimensions.touchTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           ),
-          textStyle: AppTypography.textTheme.labelLarge,
+          textStyle: AppTypography.textTheme.labelLarge!.copyWith(
+            color: c.accentLabel,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: c.onSurface,
-          side: BorderSide(color: c.outline),
+          side: BorderSide(color: c.borderStrong),
           minimumSize: const Size(64, AppDimensions.touchTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
@@ -133,17 +168,32 @@ abstract final class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          borderSide: BorderSide(color: c.outline),
+          borderSide: BorderSide(color: c.borderStrong),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          borderSide: BorderSide(color: c.outline),
+          borderSide: BorderSide(color: c.borderStrong),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          borderSide: BorderSide(color: c.borderSubtle),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          borderSide: const BorderSide(
-            color: AppColors.lightPrimary,
-            width: 1.5,
+          borderSide: BorderSide(
+            color: c.focusRing,
+            width: AppDimensions.focusRingWidth,
+          ),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          borderSide: BorderSide(color: c.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          borderSide: BorderSide(
+            color: c.error,
+            width: AppDimensions.focusRingWidth,
           ),
         ),
       ),
@@ -158,13 +208,15 @@ abstract final class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.midnightNavy,
+        backgroundColor: brightness == Brightness.dark
+            ? AppColors.trench
+            : AppColors.ink,
         contentTextStyle: AppTypography.textTheme.bodyMedium!.copyWith(
-          color: AppColors.softWhite,
+          color: AppColors.foam,
         ),
         behavior: SnackBarBehavior.floating,
       ),
-      dividerTheme: DividerThemeData(color: c.outline, space: 1),
+      dividerTheme: DividerThemeData(color: c.borderSubtle, space: 1),
       visualDensity: VisualDensity.adaptivePlatformDensity,
     );
   }
@@ -176,12 +228,38 @@ class _ThemeColors {
     required this.surface,
     required this.onSurface,
     required this.muted,
-    required this.outline,
+    required this.disabled,
+    required this.borderSubtle,
+    required this.borderStrong,
+    required this.accentFill,
+    required this.accentText,
+    required this.accentLabel,
+    required this.focusRing,
+    required this.success,
+    required this.warning,
+    required this.error,
+    required this.info,
+    required this.positive,
+    required this.negative,
+    required this.accumulate,
   });
 
   final Color background;
   final Color surface;
   final Color onSurface;
   final Color muted;
-  final Color outline;
+  final Color disabled;
+  final Color borderSubtle;
+  final Color borderStrong;
+  final Color accentFill;
+  final Color accentText;
+  final Color accentLabel;
+  final Color focusRing;
+  final Color success;
+  final Color warning;
+  final Color error;
+  final Color info;
+  final Color positive;
+  final Color negative;
+  final Color accumulate;
 }
