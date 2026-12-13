@@ -65,4 +65,28 @@ void main() {
     // The other offer is untouched and still shows the flat cost.
     expect(rates.last, greaterThan(18));
   });
+
+  testWidgets('the verdict names the cheaper offer from the numbers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    // Both offers are identical at first, so the verdict says so rather than
+    // picking a winner.
+    expect(find.text('Both cost about the same a year.'), findsOneWidget);
+
+    // Make the second offer dearer by charging a fee, and the verdict names
+    // the first as cheaper, in points and in money.
+    await tester.ensureVisible(find.byKey(const ValueKey('Offer B-fee')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('Offer B-fee')), '600');
+    await tester.pumpAndSettle();
+
+    final verdict = find.byKey(const ValueKey('installment-verdict'));
+    expect(verdict, findsOneWidget);
+    final text = tester.widget<Text>(verdict).data!;
+    expect(text, contains('Offer A'));
+    expect(text, contains('cheaper'));
+  });
 }

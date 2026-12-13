@@ -21,6 +21,40 @@ class InstallmentPage extends StatefulWidget {
 }
 
 class _InstallmentPageState extends State<InstallmentPage> {
+  InstallmentCost? _costA;
+  InstallmentCost? _costB;
+
+  /// The verdict, computed from both offers rather than asserted: the cheaper
+  /// one is whichever has the lower effective annual rate, and the difference
+  /// is stated in points and in money over the term.
+  Widget? _verdict(AppStrings s, ThemeData theme) {
+    final a = _costA;
+    final b = _costB;
+    if (a == null || b == null) return null;
+    final difference = (a.effectiveAnnualPercent - b.effectiveAnnualPercent)
+        .abs();
+    if (difference < 0.5) {
+      return Text(s.sameCost, style: theme.textTheme.bodyMedium);
+    }
+    final cheaperA = a.effectiveAnnualPercent < b.effectiveAnnualPercent;
+    final cheaper = cheaperA ? a : b;
+    final dearer = cheaperA ? b : a;
+    final saving = dearer.totalPaidMinorUnits - cheaper.totalPaidMinorUnits;
+    return Text(
+      s.verdictCheaper(
+        cheaperA ? s.installmentOfferA : s.installmentOfferB,
+        difference.toStringAsFixed(1),
+        AppFinanceFormat.money(
+          Money(saving, Currency.egp),
+          locale: s.locale,
+          symbol: s.currency,
+        ),
+      ),
+      key: const ValueKey('installment-verdict'),
+      style: theme.textTheme.bodyMedium,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
@@ -47,14 +81,20 @@ class _InstallmentPageState extends State<InstallmentPage> {
                     key: const ValueKey('offer-a'),
                     title: s.installmentOfferA,
                     strings: s,
+                    onCost: (cost) => setState(() => _costA = cost),
                   ),
                   const SizedBox(height: AppDimensions.spaceMd),
                   _OfferCard(
                     key: const ValueKey('offer-b'),
                     title: s.installmentOfferB,
                     strings: s,
+                    onCost: (cost) => setState(() => _costB = cost),
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
+                  if (_verdict(s, theme) case final verdict?) ...[
+                    verdict,
+                    const SizedBox(height: AppDimensions.spaceMd),
+                  ],
                   Text(
                     s.installmentDisclaimer,
                     key: const ValueKey('installment-disclaimer'),
@@ -73,10 +113,16 @@ class _InstallmentPageState extends State<InstallmentPage> {
 }
 
 class _OfferCard extends StatefulWidget {
-  const _OfferCard({super.key, required this.title, required this.strings});
+  const _OfferCard({
+    super.key,
+    required this.title,
+    required this.strings,
+    required this.onCost,
+  });
 
   final String title;
   final AppStrings strings;
+  final ValueChanged<InstallmentCost?> onCost;
 
   @override
   State<_OfferCard> createState() => _OfferCardState();
@@ -88,6 +134,17 @@ class _OfferCardState extends State<_OfferCard> {
   final TextEditingController _rate = TextEditingController(text: '10');
   final TextEditingController _fee = TextEditingController(text: '0');
   RateType _type = RateType.flat;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onCost(_cost));
+  }
+
+  void _recalculate() {
+    setState(() {});
+    widget.onCost(_cost);
+  }
 
   @override
   void dispose() {
@@ -140,7 +197,7 @@ class _OfferCardState extends State<_OfferCard> {
                   key: ValueKey('${widget.title}-principal'),
                   controller: _principal,
                   keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _recalculate(),
                   decoration: InputDecoration(labelText: s.principal),
                 ),
               ),
@@ -150,7 +207,7 @@ class _OfferCardState extends State<_OfferCard> {
                   key: ValueKey('${widget.title}-term'),
                   controller: _term,
                   keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _recalculate(),
                   decoration: InputDecoration(labelText: s.termMonths),
                 ),
               ),
@@ -166,7 +223,7 @@ class _OfferCardState extends State<_OfferCard> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _recalculate(),
                   decoration: InputDecoration(labelText: s.annualRate),
                 ),
               ),
@@ -176,7 +233,7 @@ class _OfferCardState extends State<_OfferCard> {
                   key: ValueKey('${widget.title}-fee'),
                   controller: _fee,
                   keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _recalculate(),
                   decoration: InputDecoration(labelText: s.installmentFee),
                 ),
               ),
@@ -193,7 +250,10 @@ class _OfferCardState extends State<_OfferCard> {
                     type == RateType.flat ? s.flatRate : s.decliningRate,
                   ),
                   selected: _type == type,
-                  onSelected: (_) => setState(() => _type = type),
+                  onSelected: (_) {
+                    setState(() => _type = type);
+                    widget.onCost(_cost);
+                  },
                 ),
             ],
           ),

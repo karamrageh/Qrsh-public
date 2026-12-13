@@ -202,6 +202,9 @@ class AppStrings {
   String get installmentDisclaimer => t('installmentDisclaimer');
   String get cheaperOffer => t('cheaperOffer');
   String get sameCost => t('sameCost');
+  String verdictCheaper(String offer, String points, String saving) => isArabic
+      ? '$offer أرخص بـ $points نقطة في الفايدة الفعلية، وتوفر $saving على المدى.'
+      : '$offer is $points points cheaper on the effective rate, saving $saving over the term.';
   String get periodCaption => t('periodCaption');
   String get trendRange30 => t('trendRange30');
   String get trendRange90 => t('trendRange90');
