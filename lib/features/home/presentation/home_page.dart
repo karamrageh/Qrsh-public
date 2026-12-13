@@ -13,7 +13,7 @@ import '../../finance/domain/entities/transaction.dart';
 import '../../finance/domain/ledger/finance_ledger.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
-import '../../finance/presentation/net_worth_display.dart';
+import '../../finance/presentation/finance_figures.dart';
 
 /// Home dashboard shell. Values come from the live [FinanceService] when
 /// available; otherwise the clearly-labelled demonstration data is shown.
@@ -37,47 +37,13 @@ class _HomePageState extends ConsumerState<HomePage> {
   AppSettingsController get _settings => ref.watch(settingsProvider);
   FinanceSummary? get _summary => _finance?.summary;
 
-  /// Resolves the value to display: real summary when available, demo values
-  /// when demo mode is on, or a zero placeholder otherwise.
-  ({String text, bool isDemo, bool hasBasis}) _displayValue(String demoKey) {
-    final s = AppLocalizations.of(context);
-    if (demoKey == 'netWorth') {
-      return resolveNetWorthDisplay(
-        demoData: _settings.demoData,
-        finance: _finance,
-        strings: s,
-      );
-    }
-    if (_settings.demoData) {
-      final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
-      return (text: demo[demoKey] ?? '0', isDemo: true, hasBasis: true);
-    }
-    if (_summary != null) {
-      final map = {
-        'netWorth': _summary!.netWorth,
-        'income': _summary!.monthlyIncome,
-        'expenses': _summary!.monthlyExpenses,
-        'assets': _summary!.totalAssets,
-        'liabilities': _summary!.totalLiabilities,
-        'commitments': _summary!.totalCommitments,
-        'liquid': _summary!.availableLiquidFunds,
-        'netCashFlow': _summary!.netCashFlow,
-      };
-      final money = map[demoKey];
-      if (money != null) {
-        return (
-          text: AppFinanceFormat.money(
-            money,
-            locale: s.locale,
-            symbol: s.currency,
-          ),
-          isDemo: false,
-          hasBasis: true,
-        );
-      }
-    }
-    return (text: '0', isDemo: false, hasBasis: false);
-  }
+  /// The figures this screen shows, from the one place that decides between
+  /// live and demonstration values.
+  FinanceFigures _figures(AppStrings s) => resolveFinanceFigures(
+    demoData: _settings.demoData,
+    finance: _finance,
+    strings: s,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -125,24 +91,21 @@ class _HomePageState extends ConsumerState<HomePage> {
                         visible: _valuesVisible,
                         onToggle: () =>
                             setState(() => _valuesVisible = !_valuesVisible),
-                        value:
-                            _displayValue('netWorth').hasBasis ||
-                                _displayValue('netWorth').isDemo
-                            ? _displayValue('netWorth').text
+                        value: _figures(s).hasBasis || _figures(s).isDemo
+                            ? _figures(s).value(FigureKeys.netWorth)
                             : s.nothingRecordedYet,
-                        isDemo: _displayValue('netWorth').isDemo,
+                        isDemo: _figures(s).isDemo,
                         onDemoTap: widget.onOpenSettings,
                         loading: loading,
                       ),
                       const SizedBox(height: AppDimensions.spaceLg),
-                      if (_displayValue('netWorth').hasBasis ||
-                          _displayValue('netWorth').isDemo)
+                      if (_figures(s).hasBasis || _figures(s).isDemo)
                         Row(
                           children: [
                             Expanded(
                               child: FinancialIndicator(
                                 label: s.assets,
-                                value: _displayValue('assets').text,
+                                value: _figures(s).value(FigureKeys.assets),
                                 hidden: !_valuesVisible,
                                 tone: FinancialTone.positive,
                                 compact: true,
@@ -152,7 +115,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                             Expanded(
                               child: FinancialIndicator(
                                 label: s.liabilities,
-                                value: _displayValue('liabilities').text,
+                                value: _figures(s)
+                                    .value(FigureKeys.liabilities),
                                 hidden: !_valuesVisible,
                                 tone: FinancialTone.negative,
                                 compact: true,
@@ -169,7 +133,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                           visible: _valuesVisible,
                           summary: _summary,
                           showDemo: showDemo,
-                          total: _displayValue('commitments').text,
+                          total: _figures(s).value(FigureKeys.commitments),
                         )
                       else
                         QrshCard(

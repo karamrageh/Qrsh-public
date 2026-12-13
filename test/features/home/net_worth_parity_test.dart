@@ -7,8 +7,9 @@ import 'package:qrsh/core/localization/app_localizations.dart';
 import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
-import 'package:qrsh/features/finance/presentation/net_worth_display.dart';
+import 'package:qrsh/features/finance/presentation/finance_figures.dart';
 import 'package:qrsh/features/home/presentation/home_page.dart';
+import 'package:qrsh/features/money/presentation/money_page.dart';
 import 'package:qrsh/features/wealth/presentation/wealth_page.dart';
 
 import '../finance/support/finance_test_fixture.dart';
@@ -41,6 +42,10 @@ Widget _home(AppSettingsController settings, FinanceService finance) {
     settings: settings,
     finance: finance,
   );
+}
+
+Widget _money(AppSettingsController settings, FinanceService finance) {
+  return withProviders(const MoneyPage(), settings: settings, finance: finance);
 }
 
 Widget _wealth(AppSettingsController settings, FinanceService finance) {
@@ -88,6 +93,46 @@ void main() {
       expect(onHome, contains('1,234'));
     });
 
+    testWidgets('Home, Money and Wealth agree on the same figure', (
+      WidgetTester tester,
+    ) async {
+      final fixture = FinanceTestFixture.create();
+      final settings = AppSettingsController(
+        storage: InMemorySettingsStorage({
+          AppSettingsController.demoKey: 'false',
+          AppSettingsController.localeKey: 'en',
+        }),
+      );
+      await settings.load();
+      addTearDown(() async {
+        await fixture.dispose();
+        settings.dispose();
+      });
+      await fixture.seedAccount(
+        id: 'acc-cash',
+        name: 'Cash',
+        openingMinorUnits: 765432,
+      );
+      await fixture.service.initialize();
+
+      final onHome = await _renderedNetWorth(
+        tester,
+        _home(settings, fixture.service),
+      );
+      final onMoney = await _renderedNetWorth(
+        tester,
+        _money(settings, fixture.service),
+      );
+      final onWealth = await _renderedNetWorth(
+        tester,
+        _wealth(settings, fixture.service),
+      );
+
+      expect(onMoney, onHome);
+      expect(onWealth, onHome);
+      expect(onHome, contains('7,654'));
+    });
+
     testWidgets('Home and Wealth agree with demonstration data on', (
       WidgetTester tester,
     ) async {
@@ -123,6 +168,44 @@ void main() {
       // figure and Wealth showed the live one.
       expect(onHome, onWealth);
       expect(onHome, isNot(contains('1,234')));
+    });
+
+    testWidgets('with nothing recorded no screen invents a zero', (
+      WidgetTester tester,
+    ) async {
+      final fixture = FinanceTestFixture.create();
+      final settings = AppSettingsController(
+        storage: InMemorySettingsStorage({
+          AppSettingsController.demoKey: 'false',
+          AppSettingsController.localeKey: 'en',
+        }),
+      );
+      await settings.load();
+      await fixture.service.initialize();
+      addTearDown(() async {
+        await fixture.dispose();
+        settings.dispose();
+      });
+
+      final onHome = await _renderedNetWorth(
+        tester,
+        _home(settings, fixture.service),
+      );
+      final onWealth = await _renderedNetWorth(
+        tester,
+        _wealth(settings, fixture.service),
+      );
+      final onMoney = await _renderedNetWorth(
+        tester,
+        _money(settings, fixture.service),
+      );
+
+      // Home and Wealth say so in words; Money's strip shows a dash. None of
+      // them prints a zero the user never entered.
+      expect(onHome, 'Nothing recorded yet');
+      expect(onWealth, 'Nothing recorded yet');
+      expect(onMoney, '—');
+      expect(onHome, isNot(contains('0.00')));
     });
 
     testWidgets('demonstration data is never the same as the live figure', (

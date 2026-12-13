@@ -13,7 +13,7 @@ import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/net_worth_snapshot.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
-import '../../finance/presentation/net_worth_display.dart';
+import '../../finance/presentation/finance_figures.dart';
 
 class WealthPage extends ConsumerStatefulWidget {
   const WealthPage({super.key});
@@ -41,8 +41,8 @@ class _WealthPageState extends ConsumerState<WealthPage> {
         const <Asset>[];
     final valuations = finance?.valuations ?? const <AssetValuation>[];
     final snapshots = finance?.netWorthSnapshots ?? const <NetWorthSnapshot>[];
-    // The same figure, from the same place, as Home shows.
-    final netWorth = resolveNetWorthDisplay(
+    // The same figures, from the same place, as every other screen shows.
+    final figures = resolveFinanceFigures(
       demoData: _settings.demoData,
       finance: finance,
       strings: s,
@@ -78,8 +78,8 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                         Text(
                           loading
                               ? s.hidden
-                              : netWorth.hasBasis || netWorth.isDemo
-                              ? netWorth.text
+                              : figures.hasBasis || figures.isDemo
+                              ? figures.value(FigureKeys.netWorth)
                               : s.nothingRecordedYet,
                           key: netWorthValueKey,
                           style: AppTypography.number(
@@ -87,7 +87,7 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
-                        if (netWorth.hasBasis || netWorth.isDemo) ...[
+                        if (figures.hasBasis || figures.isDemo) ...[
                           const SizedBox(height: AppDimensions.spaceSm),
                           Row(
                             children: [

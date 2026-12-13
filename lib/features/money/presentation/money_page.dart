@@ -12,6 +12,7 @@ import '../../finance/domain/entities/account.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/finance_service.dart';
+import '../../finance/presentation/finance_figures.dart';
 import '../../../app/providers.dart';
 
 class MoneyPage extends ConsumerStatefulWidget {
@@ -28,51 +29,14 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
   FinanceService? get _finance => ref.watch(financeProvider);
   AppSettingsController get _settings => ref.watch(settingsProvider);
 
-  /// True when there is genuinely nothing to report. An empty database is not
-  /// a balance of zero, and showing 0.00 for it is a number the user never
-  /// entered.
-  bool get _hasNothingToReport {
-    if (_settings.demoData) return false;
-    final finance = _finance;
-    if (finance == null) return true;
-    return finance.accounts.isEmpty && finance.transactions.isEmpty;
-  }
-
-  /// Net worth for the strip. Demo-aware, and never invented: when there is
-  /// nothing to report the strip renders a dash rather than a zero that looks
-  /// like a real balance.
-  String _netWorthText(AppStrings s) {
-    if (_hasNothingToReport) return '';
-    if (_settings.demoData) {
-      final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
-      return demo['netWorth'] ?? '';
-    }
-    final summary = _finance?.summary;
-    if (summary == null) return '';
-    return AppFinanceFormat.money(
-      summary.netWorth,
-      locale: s.locale,
-      symbol: s.currency,
-    );
-  }
-
-  String _totalBalanceText(AppStrings s) {
-    if (_hasNothingToReport) return '';
-    final showDemo = _settings.demoData;
-    if (showDemo) {
-      final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
-      return demo['totalBalance'] ?? '';
-    }
-    final summary = _finance?.summary;
-    if (summary != null) {
-      return AppFinanceFormat.money(
-        summary.availableLiquidFunds,
-        locale: s.locale,
-        symbol: s.currency,
-      );
-    }
-    return '0';
-  }
+  /// The figures this screen shows, from the one place that decides between
+  /// live and demonstration values. An empty database has no figures at all:
+  /// a zero the user never entered is a number that lies about their money.
+  FinanceFigures _figures(AppStrings s) => resolveFinanceFigures(
+    demoData: _settings.demoData,
+    finance: _finance,
+    strings: s,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +67,11 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                 children: [
                   _NetWorthStrip(
                     label: s.netWorth,
-                    value: loading ? s.hidden : _netWorthText(s),
+                    value: loading
+                        ? s.hidden
+                        : _figures(s).hasBasis || _figures(s).isDemo
+                        ? _figures(s).value(FigureKeys.netWorth)
+                        : '',
                     onTap: widget.onOpenWealth,
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
@@ -114,7 +82,11 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                   const SizedBox(height: AppDimensions.spaceLg),
                   FinancialIndicator(
                     label: s.availableBalance,
-                    value: loading ? s.hidden : _totalBalanceText(s),
+                    value: loading
+                        ? s.hidden
+                        : _figures(s).hasBasis || _figures(s).isDemo
+                        ? _figures(s).value(FigureKeys.availableBalance)
+                        : '',
                     hidden: false,
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
@@ -602,6 +574,7 @@ class _NetWorthStrip extends StatelessWidget {
                     const SizedBox(height: AppDimensions.spaceXs),
                     Text(
                       hasValue ? value : '—',
+                      key: netWorthValueKey,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.number(
