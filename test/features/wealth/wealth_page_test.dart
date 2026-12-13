@@ -80,6 +80,26 @@ void main() {
       expect(find.textContaining('50 gram'), findsOneWidget);
     });
 
+    testWidgets('a failure to save stays in the dialog, not in a snackbar', (
+      WidgetTester tester,
+    ) async {
+      await f.service.initialize();
+      await tester.pumpWidget(_app(f));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add asset'));
+      await tester.pumpAndSettle();
+
+      // Nothing filled in: the dialog has to say what is missing, where the
+      // user is looking, and stay open with what they typed.
+      await tester.tap(find.byKey(const ValueKey('asset-save-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('asset-form-error')), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byKey(const ValueKey('asset-name-field')), findsOneWidget);
+    });
+
     testWidgets('records a valuation and updates current value', (
       WidgetTester tester,
     ) async {

@@ -457,6 +457,8 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
     text: widget.account.name,
   );
   late AccountType _selectedType = widget.account.type;
+  String? _nameError;
+  String? _saveError;
 
   @override
   void dispose() {
@@ -468,10 +470,13 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
     final s = widget.strings;
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.accountNameRequired)));
+      setState(() => _nameError = s.accountNameRequired);
       return;
     }
+    setState(() {
+      _nameError = null;
+      _saveError = null;
+    });
     try {
       await widget.finance.updateAccount(
         id: widget.account.id,
@@ -481,15 +486,10 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
       if (mounted) Navigator.pop(context, true);
     } on ArgumentError catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.message ?? s.operationFailed)));
+        setState(() => _saveError = e.message ?? s.operationFailed);
       }
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.operationFailed)));
-      }
+      if (mounted) setState(() => _saveError = s.operationFailed);
     }
   }
 
@@ -506,8 +506,12 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
             TextField(
               controller: _nameCtrl,
               autofocus: true,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
               decoration: InputDecoration(
                 labelText: s.accountName,
+                errorText: _nameError,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                 ),
@@ -531,6 +535,7 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
         ),
       ),
       actions: [
+        if (_saveError != null) QrshInlineError(message: _saveError!),
         TextButton(
           onPressed: () => Navigator.pop(context, false),
           child: Text(s.close),

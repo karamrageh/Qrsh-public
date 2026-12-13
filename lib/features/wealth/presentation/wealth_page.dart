@@ -531,6 +531,7 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
   late final TextEditingController _notesCtrl;
   late AssetType _type;
   late DateTime _purchaseDate;
+  String? _error;
 
   @override
   void initState() {
@@ -561,10 +562,8 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
     super.dispose();
   }
 
-  void _snack(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
+  /// A failure the user has to fix, shown in the dialog above its buttons.
+  void _fail(String message) => setState(() => _error = message);
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -582,12 +581,12 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
     final s = AppLocalizations.of(context);
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      _snack(s.assetNameRequired);
+      _fail(s.assetNameRequired);
       return;
     }
     final unit = _unitCtrl.text.trim();
     if (unit.isEmpty) {
-      _snack(s.assetUnitRequired);
+      _fail(s.assetUnitRequired);
       return;
     }
     final quantity = AppFinanceFormat.parseScaled(
@@ -595,7 +594,7 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
       decimalDigits: Asset.quantityDecimalDigits,
     );
     if (quantity == null || quantity <= 0) {
-      _snack(s.invalidAssetQuantity);
+      _fail(s.invalidAssetQuantity);
       return;
     }
     try {
@@ -603,7 +602,7 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
       if (asset == null) {
         final cost = AppFinanceFormat.parseMinorUnits(_costCtrl.text);
         if (cost == null) {
-          _snack(s.invalidPurchaseCost);
+          _fail(s.invalidPurchaseCost);
           return;
         }
         await widget.finance.createAsset(
@@ -627,9 +626,9 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
       }
       if (mounted) Navigator.pop(context, true);
     } on ArgumentError catch (e) {
-      if (mounted) _snack(e.message ?? s.operationFailed);
+      if (mounted) _fail(e.message ?? s.operationFailed);
     } catch (_) {
-      if (mounted) _snack(s.operationFailed);
+      if (mounted) _fail(s.operationFailed);
     }
   }
 
@@ -708,6 +707,13 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
               maxLines: 2,
               decoration: _decoration(s.notes),
             ),
+            if (_error != null) ...[
+              const SizedBox(height: AppDimensions.spaceSm),
+              QrshInlineError(
+                key: const ValueKey('asset-form-error'),
+                message: _error!,
+              ),
+            ],
           ],
         ),
       ),
@@ -740,6 +746,7 @@ class _ValuationDialogState extends State<_ValuationDialog> {
   final TextEditingController _valueCtrl = TextEditingController();
   final TextEditingController _notesCtrl = TextEditingController();
   DateTime _valuedAt = DateTime.now();
+  String? _error;
 
   @override
   void dispose() {
@@ -748,10 +755,7 @@ class _ValuationDialogState extends State<_ValuationDialog> {
     super.dispose();
   }
 
-  void _snack(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
+  void _fail(String message) => setState(() => _error = message);
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -769,7 +773,7 @@ class _ValuationDialogState extends State<_ValuationDialog> {
     final s = AppLocalizations.of(context);
     final value = AppFinanceFormat.parseMinorUnits(_valueCtrl.text);
     if (value == null) {
-      _snack(s.invalidValuationValue);
+      _fail(s.invalidValuationValue);
       return;
     }
     try {
@@ -781,9 +785,9 @@ class _ValuationDialogState extends State<_ValuationDialog> {
       );
       if (mounted) Navigator.pop(context, true);
     } on ArgumentError catch (e) {
-      if (mounted) _snack(e.message ?? s.operationFailed);
+      if (mounted) _fail(e.message ?? s.operationFailed);
     } catch (_) {
-      if (mounted) _snack(s.operationFailed);
+      if (mounted) _fail(s.operationFailed);
     }
   }
 
@@ -831,6 +835,13 @@ class _ValuationDialogState extends State<_ValuationDialog> {
               maxLines: 2,
               decoration: _decoration(s.notes),
             ),
+            if (_error != null) ...[
+              const SizedBox(height: AppDimensions.spaceSm),
+              QrshInlineError(
+                key: const ValueKey('valuation-form-error'),
+                message: _error!,
+              ),
+            ],
           ],
         ),
       ),

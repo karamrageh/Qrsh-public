@@ -311,3 +311,42 @@ class QrshWordmark extends StatelessWidget {
     );
   }
 }
+
+/// A failure the user has to act on, shown where the action is.
+///
+/// A snackbar is for something that happened and needs no answer: "account
+/// deleted". A failure needs to stay on screen while the user reads it and
+/// fixes the cause, so it renders in place, above the button that caused it.
+class QrshInlineError extends StatelessWidget {
+  const QrshInlineError({super.key, required this.message, this.icon});
+
+  final String message;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppDimensions.spaceSm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon ?? Icons.error_outline,
+            size: AppDimensions.iconSm,
+            color: theme.colorScheme.error,
+          ),
+          const SizedBox(width: AppDimensions.spaceXs),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
