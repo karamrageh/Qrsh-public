@@ -123,13 +123,20 @@ void main() {
     }
   });
 
+  test('the Journey tab is labelled Journey in both languages', () {
+    // The founder overruled the earlier "Learn" label: the destination is the
+    // user's progress, and the tab says so in both languages.
+    expect(const AppStrings(Locale('en')).journeyTab, 'Journey');
+    expect(const AppStrings(Locale('ar')).journeyTab, 'رحلة');
+  });
+
   testWidgets('all navigation destinations render in Arabic', (
     WidgetTester tester,
   ) async {
     await _pumpApp(tester, _controller(locale: 'ar'));
 
     final s = const AppStrings(Locale('ar'));
-    for (final label in [s.money, s.wealth, s.learn, s.home]) {
+    for (final label in [s.money, s.wealth, s.journeyTab, s.home]) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

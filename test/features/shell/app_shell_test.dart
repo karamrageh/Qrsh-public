@@ -36,7 +36,7 @@ double _leftOf(WidgetTester tester, String label) =>
     tester.getTopLeft(find.text(label).last).dx;
 
 void main() {
-  testWidgets('the five slots are Home, Money, Add, Learn, Wealth in order', (
+  testWidgets('the five slots are Home, Money, Add, Journey, Wealth in order', (
     tester,
   ) async {
     await _pumpShell(tester);
@@ -44,15 +44,15 @@ void main() {
     final home = _leftOf(tester, 'Home');
     final money = _leftOf(tester, 'Money');
     final add = _leftOf(tester, 'Add');
-    final learn = _leftOf(tester, 'Learn');
+    final journey = _leftOf(tester, 'Journey');
     final wealth = _leftOf(tester, 'Wealth');
 
     // Left to right in a left-to-right locale. A tab bar that renders all five
     // but in the wrong order is the failure this catches.
     expect(home, lessThan(money));
     expect(money, lessThan(add));
-    expect(add, lessThan(learn));
-    expect(learn, lessThan(wealth));
+    expect(add, lessThan(journey));
+    expect(journey, lessThan(wealth));
   });
 
   testWidgets('the Add control opens the sheet and changes no destination', (
@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<IndexedStack>(stack).index, 1);
 
-    await tester.tap(find.text('Learn'));
+    await tester.tap(find.text('Journey'));
     await tester.pumpAndSettle();
     expect(tester.widget<IndexedStack>(stack).index, 2);
 

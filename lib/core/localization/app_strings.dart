@@ -37,7 +37,10 @@ class AppStrings {
   String get quickAdd => t('quickAdd');
   String get wealth => t('wealth');
   String get journey => t('journey');
-  String get learn => t('learn');
+
+  /// The tab label for the Journey destination. It reads Journey, not
+  /// Learn: the destination is the user's progress, not a course.
+  String get journeyTab => t('journeyTab');
   String get addTab => t('addTab');
   String get profile => t('profile');
   String get settings => t('settings');
@@ -363,7 +366,7 @@ const Map<String, String> _en = {
   'quickAdd': 'Quick Add',
   'wealth': 'Wealth',
   'journey': 'Journey',
-  'learn': 'Learn',
+  'journeyTab': 'Journey',
   'addTab': 'Add',
   'profile': 'Profile',
   'settings': 'Settings',
@@ -608,7 +611,7 @@ const Map<String, String> _ar = {
   'quickAdd': 'إضافة سريعة',
   'wealth': 'الثروة',
   'journey': 'الرحلة',
-  'learn': 'التعلّم',
+  'journeyTab': 'رحلة',
   'addTab': 'إضافة',
   'profile': 'الملف',
   'settings': 'الإعدادات',

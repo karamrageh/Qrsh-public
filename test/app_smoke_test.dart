@@ -42,7 +42,7 @@ void main() {
       expect(find.text('Money'), findsWidgets);
       expect(find.text('Add'), findsWidgets);
       expect(find.text('Wealth'), findsWidgets);
-      expect(find.text('Learn'), findsWidgets);
+      expect(find.text('Journey'), findsWidgets);
 
       final MaterialApp app = tester.widget(find.byType(MaterialApp));
       expect(app.theme?.colorScheme.primary, AppColors.lightPrimary);

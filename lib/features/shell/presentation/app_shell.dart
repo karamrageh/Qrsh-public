@@ -136,7 +136,7 @@ class _AppShellState extends State<AppShell> {
         homeLabel: s.home,
         moneyLabel: s.money,
         addLabel: s.addTab,
-        learnLabel: s.learn,
+        journeyLabel: s.journeyTab,
         wealthLabel: s.wealth,
         onDestination: (slot) => setState(() => _slot = slot),
         onAdd: _openQuickAdd,
@@ -151,7 +151,7 @@ class _BottomBar extends StatelessWidget {
     required this.homeLabel,
     required this.moneyLabel,
     required this.addLabel,
-    required this.learnLabel,
+    required this.journeyLabel,
     required this.wealthLabel,
     required this.onDestination,
     required this.onAdd,
@@ -161,7 +161,7 @@ class _BottomBar extends StatelessWidget {
   final String homeLabel;
   final String moneyLabel;
   final String addLabel;
-  final String learnLabel;
+  final String journeyLabel;
   final String wealthLabel;
   final ValueChanged<int> onDestination;
   final VoidCallback onAdd;
@@ -200,7 +200,7 @@ class _BottomBar extends StatelessWidget {
               _NavButton(
                 icon: Icons.school_outlined,
                 activeIcon: Icons.school,
-                label: learnLabel,
+                label: journeyLabel,
                 selected: slot == _AppShellState._learnSlot,
                 onTap: () => onDestination(_AppShellState._learnSlot),
               ),
