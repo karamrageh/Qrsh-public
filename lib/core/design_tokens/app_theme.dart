@@ -78,9 +78,7 @@ abstract final class AppTheme {
       // error is brightness-dependent. The old single #B91C1C measured 2.89:1
       // on the dark canvas.
       error: c.error,
-      onError: brightness == Brightness.dark
-          ? AppColors.abyss
-          : Colors.white,
+      onError: brightness == Brightness.dark ? AppColors.abyss : Colors.white,
       errorContainer: c.borderSubtle,
       onErrorContainer: c.error,
       surface: c.surface,
@@ -101,11 +99,18 @@ abstract final class AppTheme {
       onInverseSurface: c.background,
     );
 
-    final text = AppTypography.textTheme.apply(
+    final base = AppTypography.textTheme.apply(
       bodyColor: c.onSurface,
       displayColor: c.onSurface,
-      titleColor: c.onSurface,
-      labelColor: c.muted,
+    );
+    // TextTheme.apply in this Flutter version has no title or label colour
+    // argument, so those two groups are set explicitly. Without this, titles
+    // would inherit whatever the ambient text style happens to be.
+    final text = base.copyWith(
+      titleLarge: base.titleLarge?.copyWith(color: c.onSurface),
+      titleMedium: base.titleMedium?.copyWith(color: c.onSurface),
+      labelLarge: base.labelLarge?.copyWith(color: c.onSurface),
+      labelMedium: base.labelMedium?.copyWith(color: c.muted),
     );
 
     return ThemeData(

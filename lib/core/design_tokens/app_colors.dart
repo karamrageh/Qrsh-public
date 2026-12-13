@@ -36,7 +36,9 @@ abstract final class AppColors {
   // Light theme text is solid, never alpha, so two translucent layers can never
   // compound into an unreadable value.
   static const Color ink = Color(0xFF0A1F44); // 15.11 on paper
-  static const Color inkMuted = Color(0xFF5E7386); // 4.92 on white, 4.57 on paper
+  static const Color inkMuted = Color(
+    0xFF5E7386,
+  ); // 4.92 on white, 4.57 on paper
   static const Color inkDisabled = Color(0xFF7E8E9C);
 
   static const Color foamText = Color(0xFFEAF6FF); // 17.21 on abyss
@@ -49,8 +51,12 @@ abstract final class AppColors {
   static const Color borderSubtleDark = Color(0x13EAF6FF); // foam at 7.5%
 
   /// Every interactive boundary: field edges, card edges on press, tab frames.
-  static const Color borderStrongLight = Color(0xFF738A9F); // 3.58 white / 3.33 paper
-  static const Color borderStrongDark = Color(0x5CEAF6FF); // foam 36%: 3.11 abyss / 3.05 deep
+  static const Color borderStrongLight = Color(
+    0xFF738A9F,
+  ); // 3.58 white / 3.33 paper
+  static const Color borderStrongDark = Color(
+    0x5CEAF6FF,
+  ); // foam 36%: 3.11 abyss / 3.05 deep
 
   static const Color focusRingLight = Color(0xFF1554D8);
   static const Color focusRingDark = Color(0xFF5CC8FF);
@@ -61,7 +67,9 @@ abstract final class AppColors {
   static const Color warningLight = Color(0xFF9A6200); // 5.10 on white
   static const Color warningDark = Color(0xFFFFB020); // 10.33 on abyss
   static const Color errorLight = Color(0xFFC0392B); // 5.44 on white
-  static const Color errorDark = Color(0xFFFF6B5A); // 6.75 on abyss, 5.81 on deep
+  static const Color errorDark = Color(
+    0xFFFF6B5A,
+  ); // 6.75 on abyss, 5.81 on deep
   static const Color infoLight = Color(0xFF0B63B8);
   static const Color infoDark = Color(0xFF5CC8FF);
 
