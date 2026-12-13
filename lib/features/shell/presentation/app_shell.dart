@@ -76,7 +76,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   List<Widget> _buildPages() {
     return [
-      HomePage(onOpenProfile: _openProfile, onOpenSettings: _openSettings),
+      HomePage(
+        onOpenProfile: _openProfile,
+        onOpenSettings: _openSettings,
+        onOpenWealth: _goToWealth,
+      ),
       MoneyPage(
         onOpenTransactions: _openTransactions,
         onOpenWealth: _goToWealth,

@@ -59,6 +59,18 @@ void main() {
     expect(journey, lessThan(wealth));
   });
 
+  testWidgets('the net worth figure is the route to Wealth', (tester) async {
+    await _pumpShell(tester);
+
+    final hero = find.byKey(const ValueKey('home-hero-route'));
+    expect(hero, findsOneWidget);
+    await tester.tap(hero);
+    await tester.pumpAndSettle();
+
+    // The Wealth destination is showing: its own subtitle is on screen.
+    expect(find.textContaining('Wealth'), findsWidgets);
+  });
+
   testWidgets('the Add control opens the sheet and changes no destination', (
     tester,
   ) async {

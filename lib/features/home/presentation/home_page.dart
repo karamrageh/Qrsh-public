@@ -22,10 +22,15 @@ class HomePage extends ConsumerStatefulWidget {
     super.key,
     required this.onOpenProfile,
     required this.onOpenSettings,
+    this.onOpenWealth,
   });
 
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
+
+  /// Where the hero figure leads: the screen that explains it. The number is
+  /// the route to its own detail, as the specification puts it.
+  final VoidCallback? onOpenWealth;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -96,6 +101,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                             : s.nothingRecordedYet,
                         isDemo: _figures(s).isDemo,
                         onDemoTap: widget.onOpenSettings,
+                        onTap: widget.onOpenWealth,
                         loading: loading,
                       ),
                       const SizedBox(height: AppDimensions.spaceLg),
@@ -211,6 +217,7 @@ class _NetWorthHeader extends StatelessWidget {
     required this.value,
     required this.isDemo,
     this.onDemoTap,
+    this.onTap,
     this.loading = false,
   });
 
@@ -225,11 +232,14 @@ class _NetWorthHeader extends StatelessWidget {
   /// off. A banner that only says "sample values" leaves the user looking for
   /// the control that changes it.
   final VoidCallback? onDemoTap;
+
+  /// The whole card is the route to the figure's own screen.
+  final VoidCallback? onTap;
   final bool loading;
 
   @override
   Widget build(BuildContext context) {
-    return QrshCard(
+    final card = QrshCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -296,6 +306,13 @@ class _NetWorthHeader extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (onTap == null) return card;
+    return InkWell(
+      key: const ValueKey('home-hero-route'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+      child: card,
     );
   }
 }
