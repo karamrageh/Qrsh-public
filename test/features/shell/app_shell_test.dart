@@ -5,6 +5,7 @@ import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
+import 'package:qrsh/core/design_tokens/design_tokens.dart';
 import 'package:qrsh/features/shell/presentation/app_shell.dart';
 
 import '../../support/providers.dart';
@@ -57,6 +58,30 @@ void main() {
     expect(money, lessThan(add));
     expect(add, lessThan(journey));
     expect(journey, lessThan(wealth));
+  });
+
+  testWidgets('the bar grows with its labels instead of clipping them', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpShell(tester);
+
+    // Two-line labels at a doubled text scale: the bar is taller than its
+    // minimum and nothing overflowed.
+    final barHeight = tester
+        .getSize(
+          find
+              .ancestor(
+                of: find.text('Add'),
+                matching: find.byType(ConstrainedBox),
+              )
+              .last,
+        )
+        .height;
+    expect(barHeight, greaterThanOrEqualTo(AppDimensions.navHeight));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the net worth figure is the route to Wealth', (tester) async {

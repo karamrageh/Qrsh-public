@@ -166,8 +166,12 @@ class _BottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: AppDimensions.navHeight,
+        // The bar's height is a minimum, not a fixed size. The Add label needs
+        // two lines in Arabic, and a fixed height clips it on a narrow screen;
+        // the bar grows with the rendered label instead, and the Scaffold lays
+        // the page out above whatever height the bar ends up with.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppDimensions.navHeight),
           child: Row(
             children: [
               _NavButton(
