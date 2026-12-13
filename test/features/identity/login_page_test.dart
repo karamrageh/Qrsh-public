@@ -33,6 +33,14 @@ Widget _host(Widget child) {
   );
 }
 
+/// Taps something that may sit below the fold on the test viewport.
+Future<void> _tapKey(WidgetTester tester, String key) async {
+  final target = find.byKey(ValueKey(key));
+  await tester.ensureVisible(target);
+  await tester.pump();
+  await tester.tap(target);
+}
+
 Future<void> _pumpLogin(WidgetTester tester, IdentityService identity) async {
   final settings = await _settings();
   await identity.load();
@@ -53,6 +61,13 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Sign in with a code on your phone'), findsOneWidget);
     expect(find.text('No account yet?'), findsOneWidget);
+    // One quiet line, so nobody believes a passcode encrypts the file.
+    expect(
+      find.text(
+        'The passcode locks the app. It does not encrypt the file on this phone.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('English'), findsOneWidget);
     expect(find.text('العربية'), findsOneWidget);
   });
@@ -71,7 +86,7 @@ void main() {
       find.byKey(const ValueKey('login-password')),
       'not the password',
     );
-    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await _tapKey(tester, 'login-submit');
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('login-error')), findsOneWidget);
@@ -94,7 +109,7 @@ void main() {
       find.byKey(const ValueKey('login-password')),
       testPassword,
     );
-    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await _tapKey(tester, 'login-submit');
     await tester.pumpAndSettle();
 
     expect(identity.unlocked, isTrue);
@@ -114,7 +129,7 @@ void main() {
       find.byKey(const ValueKey('login-password')),
       'short',
     );
-    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await _tapKey(tester, 'login-submit');
     await tester.pumpAndSettle();
 
     expect(find.text('Use at least 8 characters.'), findsOneWidget);
@@ -124,7 +139,7 @@ void main() {
       find.byKey(const ValueKey('login-password')),
       'a long passcode',
     );
-    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await _tapKey(tester, 'login-submit');
     await tester.pumpAndSettle();
 
     expect(identity.hasAccount, isTrue);

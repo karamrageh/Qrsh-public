@@ -230,7 +230,15 @@ class _LoginPageState extends State<LoginPage> {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: AppDimensions.spaceXl),
+                          const SizedBox(height: AppDimensions.spaceSm),
+                          Text(
+                            s.authPasscodeScope,
+                            key: const ValueKey('login-passcode-scope'),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: AppDimensions.spaceLg),
                           AuthFieldLabel(text: s.authIdentifierLabel),
                           TextField(
                             key: const ValueKey('login-identifier'),

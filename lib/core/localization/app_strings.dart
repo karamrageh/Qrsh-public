@@ -100,6 +100,7 @@ class AppStrings {
   String get authCancel => t('authCancel');
   String get authLockApp => t('authLockApp');
   String get authLockBody => t('authLockBody');
+  String get authPasscodeScope => t('authPasscodeScope');
   String get otpTitle => t('otpTitle');
   String get otpSentTo => t('otpSentTo');
   String get otpEnterCode => t('otpEnterCode');
@@ -441,6 +442,8 @@ const Map<String, String> _en = {
   'authLockApp': 'Lock the app',
   'authLockBody':
       'The passcode is checked on this phone. Your records stay on it.',
+  'authPasscodeScope':
+      'The passcode locks the app. It does not encrypt the file on this phone.',
   'otpTitle': 'Sign in with a code',
   'otpSentTo': 'Sent to',
   'otpEnterCode': 'Enter the 4-digit code',
@@ -753,6 +756,7 @@ const Map<String, String> _ar = {
   'authCancel': 'إلغاء',
   'authLockApp': 'اقفل التطبيق',
   'authLockBody': 'كلمة السر بتتأكد على الجهاز، وبياناتك بتفضل عليه.',
+  'authPasscodeScope': 'كلمة السر بتقفل التطبيق. مش بتشفّر الملف على الجهاز.',
   'otpTitle': 'الدخول بكود',
   'otpSentTo': 'أرسلناه على',
   'otpEnterCode': 'اكتب الكود المكوّن من 4 أرقام',
@@ -770,7 +774,7 @@ const Map<String, String> _ar = {
   'otpExpired': 'الكود انتهت صلاحيته. اطلب كود جديد.',
   'otpBack': 'رجوع',
   'otpCodeField': 'كود الدخول',
-  'appName': 'كورش',
+  'appName': 'قرش',
   'getStarted': 'ابدأ الآن',
   'onboardingTitle': 'أموالك، بوضوح',
   'onboardingBody': 'مكان هادئ لفهم أموالك ومتابعة تقدّمك واتخاذ القرار بثقة.',
@@ -955,10 +959,10 @@ const Map<String, String> _ar = {
   'stage5': 'الاستقلال المالي',
   'currentStage': 'مرحلة المعاينة',
   'profileTitle': 'الملف الشخصي',
-  'profileSubtitle': 'هويتك في كورش',
+  'profileSubtitle': 'هويتك في قرش',
   'memberSince': 'عضو معاينة منذ ٢٠٢٦',
   'settingsTitle': 'الإعدادات',
-  'settingsSubtitle': 'اجعل كورش يناسبك',
+  'settingsSubtitle': 'اجعل قرش يناسبك',
   'appearance': 'المظهر',
   'languageAndRegion': 'اللغة والمنطقة',
   'previewMode': 'وضع المعاينة',
