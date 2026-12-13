@@ -286,18 +286,13 @@ class QrshWordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: compact ? 28 : 36,
-          height: compact ? 28 : 36,
-          decoration: BoxDecoration(
-            color: AppColors.lightPrimary,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
-          ),
-          child: const Icon(
-            Icons.qr_code_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
+        Image.asset(
+          'assets/images/qrsh_mark.png',
+          key: const ValueKey('qrsh-mark'),
+          width: compact ? 28 : 40,
+          height: compact ? 28 : 40,
+          filterQuality: FilterQuality.high,
+          semanticLabel: 'QRSH',
         ),
         SizedBox(width: compact ? 8 : 12),
         Text(

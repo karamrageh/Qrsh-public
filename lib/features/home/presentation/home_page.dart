@@ -63,6 +63,16 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     return Scaffold(
       appBar: AppBar(
+        // The mark, in the header, on the screen the user opens first.
+        leading: Padding(
+          padding: const EdgeInsets.all(AppDimensions.spaceSm),
+          child: Image.asset(
+            'assets/images/qrsh_mark.png',
+            key: const ValueKey('app-header-mark'),
+            filterQuality: FilterQuality.high,
+            semanticLabel: 'QRSH',
+          ),
+        ),
         title: Text(s.greeting),
         actions: [
           IconButton(
