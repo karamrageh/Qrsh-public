@@ -33,6 +33,10 @@ class FinanceSummary {
     required this.monthlyExpenses,
     required this.netCashFlow,
     this.totalCommitments = const Money(0, Currency.egp),
+    this.creditLimit = const Money(0, Currency.egp),
+    this.creditUsed = const Money(0, Currency.egp),
+    this.creditAvailable = const Money(0, Currency.egp),
+    this.hasCreditLimit = false,
   });
 
   final Money totalAssets;
@@ -50,6 +54,21 @@ class FinanceSummary {
   /// the user owns. It reduces [availableAfterCommitments] instead.
   final Money totalCommitments;
 
+  /// The borrowing ceiling across accounts that have one. Not money: it never
+  /// enters a balance, net worth, or what is available to spend.
+  final Money creditLimit;
+
+  /// How much of that ceiling is already borrowed.
+  final Money creditUsed;
+
+  /// What could still be borrowed. Stated as borrowing capacity, never as a
+  /// balance, and never added to the user's money.
+  final Money creditAvailable;
+
+  /// Whether any account actually has a limit, so a screen can tell "no
+  /// credit accounts" from "a credit account with no limit set".
+  final bool hasCreditLimit;
+
   /// Liquid funds with this month's known commitments set aside.
   ///
   /// This is the figure a user checks before spending. [netWorth] answers what
@@ -63,9 +82,14 @@ abstract final class FinanceLedger {
   /// Balance of a single account: opening balance + signed transaction deltas.
   static Money balanceOf(Account account, List<Transaction> transactions) {
     var total = account.openingBalance;
+    // A balance is stated in the account's own direction: an asset account
+    // holds what it holds, and a liability account owes what it owes. A
+    // transaction's sign is the direction money moved, so on a liability
+    // account a purchase (a negative delta) increases the amount owed.
+    final direction = account.kind == AccountKind.liability ? -1 : 1;
     for (final t in transactions) {
       if (t.accountId == account.id) {
-        total = total + Money(t.signedAmount, account.currency);
+        total = total + Money(direction * t.signedAmount, account.currency);
       }
     }
     return total;
@@ -99,7 +123,16 @@ abstract final class FinanceLedger {
     return total;
   }
 
-  /// Sum every liability balance.
+  /// What is owed, as a positive amount.
+  ///
+  /// A purchase on a credit account is a negative delta, so the account's
+  /// balance is negative and the amount owed is its magnitude. Summing the
+  /// signed balances instead would subtract a debt from liabilities and make
+  /// net worth rise every time someone spent on a card.
+  ///
+  /// A liability account holding a positive balance (an overpayment) is not
+  /// counted as an asset here: it is money the issuer holds, and calling it an
+  /// asset would inflate the balance sheet on a technicality.
   static Money totalLiabilities(
     List<Account> accounts,
     List<Transaction> transactions,
@@ -107,10 +140,47 @@ abstract final class FinanceLedger {
     var total = const Money(0, Currency.egp);
     for (final b in balances(accounts, transactions)) {
       if (b.account.kind == AccountKind.liability && !b.account.archived) {
-        total = _addSameCurrency(total, b.balance);
+        final owed = b.balance.amount;
+        if (owed <= 0) continue;
+        total = _addSameCurrency(total, Money(owed, b.balance.currency));
       }
     }
     return total;
+  }
+
+  /// Limit, used and available across the accounts that carry a limit.
+  ///
+  /// Used is the amount owed on those accounts, so it matches the liability
+  /// figure rather than being computed from a second rule.
+  static ({
+    Money limit,
+    Money used,
+    Money available,
+    bool hasLimit,
+  })
+  creditPosition(List<Account> accounts, List<Transaction> transactions) {
+    var limit = const Money(0, Currency.egp);
+    var used = const Money(0, Currency.egp);
+    var hasLimit = false;
+    for (final b in balances(accounts, transactions)) {
+      final ceiling = b.account.creditLimit;
+      if (b.account.archived || ceiling == null) continue;
+      hasLimit = true;
+      limit = _addSameCurrency(limit, ceiling);
+      final owed = b.balance.amount;
+      if (owed > 0) {
+        used = _addSameCurrency(used, Money(owed, b.balance.currency));
+      }
+    }
+    final available = limit - used;
+    return (
+      limit: limit,
+      used: used,
+      available: available.amount < 0
+          ? const Money(0, Currency.egp)
+          : available,
+      hasLimit: hasLimit,
+    );
   }
 
   /// Assets minus liabilities.
@@ -212,10 +282,15 @@ abstract final class FinanceLedger {
     final assetHoldings = AssetLedger.totalValue(assets, valuations);
     final combinedAssets = accountAssets + assetHoldings;
     final liabilities = totalLiabilities(accounts, transactions);
+    final credit = creditPosition(accounts, transactions);
     final flow = monthlyFlow(transactions, month);
     return FinanceSummary(
       totalAssets: combinedAssets,
       totalLiabilities: liabilities,
+      creditLimit: credit.limit,
+      creditUsed: credit.used,
+      creditAvailable: credit.available,
+      hasCreditLimit: credit.hasLimit,
       netWorth: combinedAssets - liabilities,
       availableLiquidFunds: availableLiquidFunds(accounts, transactions),
       monthlyIncome: flow.income,

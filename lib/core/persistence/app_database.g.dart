@@ -67,6 +67,16 @@ class $AccountsTableTable extends AccountsTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _creditLimitMinorUnitsMeta =
+      const VerificationMeta('creditLimitMinorUnits');
+  @override
+  late final GeneratedColumn<int> creditLimitMinorUnits = GeneratedColumn<int>(
+    'credit_limit_minor_units',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _archivedMeta = const VerificationMeta(
     'archived',
   );
@@ -108,6 +118,7 @@ class $AccountsTableTable extends AccountsTable
     kind,
     currency,
     openingMinorUnits,
+    creditLimitMinorUnits,
     archived,
     createdAt,
     updatedAt,
@@ -172,6 +183,15 @@ class $AccountsTableTable extends AccountsTable
     } else if (isInserting) {
       context.missing(_openingMinorUnitsMeta);
     }
+    if (data.containsKey('credit_limit_minor_units')) {
+      context.handle(
+        _creditLimitMinorUnitsMeta,
+        creditLimitMinorUnits.isAcceptableOrUnknown(
+          data['credit_limit_minor_units']!,
+          _creditLimitMinorUnitsMeta,
+        ),
+      );
+    }
     if (data.containsKey('archived')) {
       context.handle(
         _archivedMeta,
@@ -229,6 +249,10 @@ class $AccountsTableTable extends AccountsTable
         DriftSqlType.int,
         data['${effectivePrefix}opening_minor_units'],
       )!,
+      creditLimitMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}credit_limit_minor_units'],
+      ),
       archived: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}archived'],
@@ -258,6 +282,10 @@ class AccountsTableData extends DataClass
   final String kind;
   final String currency;
   final int openingMinorUnits;
+
+  /// The borrowing ceiling on a credit or loan account. Null on accounts that
+  /// have none, which is most of them.
+  final int? creditLimitMinorUnits;
   final int archived;
   final int createdAt;
   final int updatedAt;
@@ -268,6 +296,7 @@ class AccountsTableData extends DataClass
     required this.kind,
     required this.currency,
     required this.openingMinorUnits,
+    this.creditLimitMinorUnits,
     required this.archived,
     required this.createdAt,
     required this.updatedAt,
@@ -281,6 +310,9 @@ class AccountsTableData extends DataClass
     map['kind'] = Variable<String>(kind);
     map['currency'] = Variable<String>(currency);
     map['opening_minor_units'] = Variable<int>(openingMinorUnits);
+    if (!nullToAbsent || creditLimitMinorUnits != null) {
+      map['credit_limit_minor_units'] = Variable<int>(creditLimitMinorUnits);
+    }
     map['archived'] = Variable<int>(archived);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -295,6 +327,9 @@ class AccountsTableData extends DataClass
       kind: Value(kind),
       currency: Value(currency),
       openingMinorUnits: Value(openingMinorUnits),
+      creditLimitMinorUnits: creditLimitMinorUnits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(creditLimitMinorUnits),
       archived: Value(archived),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -313,6 +348,9 @@ class AccountsTableData extends DataClass
       kind: serializer.fromJson<String>(json['kind']),
       currency: serializer.fromJson<String>(json['currency']),
       openingMinorUnits: serializer.fromJson<int>(json['openingMinorUnits']),
+      creditLimitMinorUnits: serializer.fromJson<int?>(
+        json['creditLimitMinorUnits'],
+      ),
       archived: serializer.fromJson<int>(json['archived']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
@@ -328,6 +366,7 @@ class AccountsTableData extends DataClass
       'kind': serializer.toJson<String>(kind),
       'currency': serializer.toJson<String>(currency),
       'openingMinorUnits': serializer.toJson<int>(openingMinorUnits),
+      'creditLimitMinorUnits': serializer.toJson<int?>(creditLimitMinorUnits),
       'archived': serializer.toJson<int>(archived),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
@@ -341,6 +380,7 @@ class AccountsTableData extends DataClass
     String? kind,
     String? currency,
     int? openingMinorUnits,
+    Value<int?> creditLimitMinorUnits = const Value.absent(),
     int? archived,
     int? createdAt,
     int? updatedAt,
@@ -351,6 +391,9 @@ class AccountsTableData extends DataClass
     kind: kind ?? this.kind,
     currency: currency ?? this.currency,
     openingMinorUnits: openingMinorUnits ?? this.openingMinorUnits,
+    creditLimitMinorUnits: creditLimitMinorUnits.present
+        ? creditLimitMinorUnits.value
+        : this.creditLimitMinorUnits,
     archived: archived ?? this.archived,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -365,6 +408,9 @@ class AccountsTableData extends DataClass
       openingMinorUnits: data.openingMinorUnits.present
           ? data.openingMinorUnits.value
           : this.openingMinorUnits,
+      creditLimitMinorUnits: data.creditLimitMinorUnits.present
+          ? data.creditLimitMinorUnits.value
+          : this.creditLimitMinorUnits,
       archived: data.archived.present ? data.archived.value : this.archived,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -380,6 +426,7 @@ class AccountsTableData extends DataClass
           ..write('kind: $kind, ')
           ..write('currency: $currency, ')
           ..write('openingMinorUnits: $openingMinorUnits, ')
+          ..write('creditLimitMinorUnits: $creditLimitMinorUnits, ')
           ..write('archived: $archived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -395,6 +442,7 @@ class AccountsTableData extends DataClass
     kind,
     currency,
     openingMinorUnits,
+    creditLimitMinorUnits,
     archived,
     createdAt,
     updatedAt,
@@ -409,6 +457,7 @@ class AccountsTableData extends DataClass
           other.kind == this.kind &&
           other.currency == this.currency &&
           other.openingMinorUnits == this.openingMinorUnits &&
+          other.creditLimitMinorUnits == this.creditLimitMinorUnits &&
           other.archived == this.archived &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -421,6 +470,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
   final Value<String> kind;
   final Value<String> currency;
   final Value<int> openingMinorUnits;
+  final Value<int?> creditLimitMinorUnits;
   final Value<int> archived;
   final Value<int> createdAt;
   final Value<int> updatedAt;
@@ -432,6 +482,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
     this.kind = const Value.absent(),
     this.currency = const Value.absent(),
     this.openingMinorUnits = const Value.absent(),
+    this.creditLimitMinorUnits = const Value.absent(),
     this.archived = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -444,6 +495,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
     required String kind,
     required String currency,
     required int openingMinorUnits,
+    this.creditLimitMinorUnits = const Value.absent(),
     required int archived,
     required int createdAt,
     required int updatedAt,
@@ -464,6 +516,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
     Expression<String>? kind,
     Expression<String>? currency,
     Expression<int>? openingMinorUnits,
+    Expression<int>? creditLimitMinorUnits,
     Expression<int>? archived,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
@@ -476,6 +529,8 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
       if (kind != null) 'kind': kind,
       if (currency != null) 'currency': currency,
       if (openingMinorUnits != null) 'opening_minor_units': openingMinorUnits,
+      if (creditLimitMinorUnits != null)
+        'credit_limit_minor_units': creditLimitMinorUnits,
       if (archived != null) 'archived': archived,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -490,6 +545,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
     Value<String>? kind,
     Value<String>? currency,
     Value<int>? openingMinorUnits,
+    Value<int?>? creditLimitMinorUnits,
     Value<int>? archived,
     Value<int>? createdAt,
     Value<int>? updatedAt,
@@ -502,6 +558,8 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
       kind: kind ?? this.kind,
       currency: currency ?? this.currency,
       openingMinorUnits: openingMinorUnits ?? this.openingMinorUnits,
+      creditLimitMinorUnits:
+          creditLimitMinorUnits ?? this.creditLimitMinorUnits,
       archived: archived ?? this.archived,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -530,6 +588,11 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
     if (openingMinorUnits.present) {
       map['opening_minor_units'] = Variable<int>(openingMinorUnits.value);
     }
+    if (creditLimitMinorUnits.present) {
+      map['credit_limit_minor_units'] = Variable<int>(
+        creditLimitMinorUnits.value,
+      );
+    }
     if (archived.present) {
       map['archived'] = Variable<int>(archived.value);
     }
@@ -554,6 +617,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountsTableData> {
           ..write('kind: $kind, ')
           ..write('currency: $currency, ')
           ..write('openingMinorUnits: $openingMinorUnits, ')
+          ..write('creditLimitMinorUnits: $creditLimitMinorUnits, ')
           ..write('archived: $archived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -5369,6 +5433,7 @@ typedef $$AccountsTableTableCreateCompanionBuilder =
       required String kind,
       required String currency,
       required int openingMinorUnits,
+      Value<int?> creditLimitMinorUnits,
       required int archived,
       required int createdAt,
       required int updatedAt,
@@ -5382,6 +5447,7 @@ typedef $$AccountsTableTableUpdateCompanionBuilder =
       Value<String> kind,
       Value<String> currency,
       Value<int> openingMinorUnits,
+      Value<int?> creditLimitMinorUnits,
       Value<int> archived,
       Value<int> createdAt,
       Value<int> updatedAt,
@@ -5424,6 +5490,11 @@ class $$AccountsTableTableFilterComposer
 
   ColumnFilters<int> get openingMinorUnits => $composableBuilder(
     column: $table.openingMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get creditLimitMinorUnits => $composableBuilder(
+    column: $table.creditLimitMinorUnits,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5482,6 +5553,11 @@ class $$AccountsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get creditLimitMinorUnits => $composableBuilder(
+    column: $table.creditLimitMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get archived => $composableBuilder(
     column: $table.archived,
     builder: (column) => ColumnOrderings(column),
@@ -5524,6 +5600,11 @@ class $$AccountsTableTableAnnotationComposer
 
   GeneratedColumn<int> get openingMinorUnits => $composableBuilder(
     column: $table.openingMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get creditLimitMinorUnits => $composableBuilder(
+    column: $table.creditLimitMinorUnits,
     builder: (column) => column,
   );
 
@@ -5578,6 +5659,7 @@ class $$AccountsTableTableTableManager
                 Value<String> kind = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<int> openingMinorUnits = const Value.absent(),
+                Value<int?> creditLimitMinorUnits = const Value.absent(),
                 Value<int> archived = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
@@ -5589,6 +5671,7 @@ class $$AccountsTableTableTableManager
                 kind: kind,
                 currency: currency,
                 openingMinorUnits: openingMinorUnits,
+                creditLimitMinorUnits: creditLimitMinorUnits,
                 archived: archived,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -5602,6 +5685,7 @@ class $$AccountsTableTableTableManager
                 required String kind,
                 required String currency,
                 required int openingMinorUnits,
+                Value<int?> creditLimitMinorUnits = const Value.absent(),
                 required int archived,
                 required int createdAt,
                 required int updatedAt,
@@ -5613,6 +5697,7 @@ class $$AccountsTableTableTableManager
                 kind: kind,
                 currency: currency,
                 openingMinorUnits: openingMinorUnits,
+                creditLimitMinorUnits: creditLimitMinorUnits,
                 archived: archived,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

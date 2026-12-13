@@ -370,7 +370,8 @@ class FinanceService extends ChangeNotifier {
     required AccountType type,
     Currency currency = Currency.egp,
     Money openingBalance = const Money(0, Currency.egp),
-    AccountKind kind = AccountKind.asset,
+    AccountKind? kind,
+    Money? creditLimit,
   }) async {
     final account = await _createAccount.call(
       name: name,
@@ -378,6 +379,7 @@ class FinanceService extends ChangeNotifier {
       kind: kind,
       currency: currency,
       openingBalance: openingBalance,
+      creditLimit: creditLimit,
     );
     await _award(XpEventKeys.firstAccount);
     await _refresh();

@@ -22,6 +22,9 @@ abstract final class FinanceMappers {
       kind: row.kind == 'liability' ? AccountKind.liability : AccountKind.asset,
       currency: currency,
       openingBalance: Money(row.openingMinorUnits, currency),
+      creditLimit: row.creditLimitMinorUnits == null
+          ? null
+          : Money(row.creditLimitMinorUnits!, currency),
       archived: row.archived == 1,
       createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row.updatedAt),
@@ -36,6 +39,7 @@ abstract final class FinanceMappers {
       kind: account.kind == AccountKind.liability ? 'liability' : 'asset',
       currency: account.currency.code,
       openingMinorUnits: account.openingBalance.amount,
+      creditLimitMinorUnits: Value(account.creditLimit?.amount),
       archived: account.archived ? 1 : 0,
       createdAt: account.createdAt.millisecondsSinceEpoch,
       updatedAt: account.updatedAt.millisecondsSinceEpoch,

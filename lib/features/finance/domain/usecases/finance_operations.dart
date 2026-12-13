@@ -286,9 +286,10 @@ class CreateAccount {
   Future<Account> call({
     required String name,
     required AccountType type,
-    AccountKind kind = AccountKind.asset,
+    AccountKind? kind,
     Currency currency = Currency.egp,
     Money openingBalance = const Money(0, Currency.egp),
+    Money? creditLimit,
     DateTime? date,
   }) async {
     if (name.trim().isEmpty) {
@@ -298,7 +299,10 @@ class CreateAccount {
       id: newId(),
       name: name,
       type: type,
-      kind: kind,
+      // The type decides the kind unless the caller says otherwise: a credit
+      // card created as an asset account is a debt hiding in assets.
+      kind: kind ?? type.kind,
+      creditLimit: creditLimit,
       currency: currency,
       openingBalance: openingBalance,
       createdAt: date ?? DateTime.now(),

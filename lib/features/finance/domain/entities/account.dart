@@ -19,6 +19,12 @@ enum AccountType {
   custom,
   liability;
 
+  /// The kind of balance this type carries. A credit card, a loan and an
+  /// instalment plan are all money owed; everything else is money held.
+  AccountKind get kind => this == AccountType.liability
+      ? AccountKind.liability
+      : AccountKind.asset;
+
   static AccountType fromString(String value) => switch (value) {
     'cash' => AccountType.cash,
     'bank' => AccountType.bank,
@@ -45,6 +51,7 @@ class Account {
     this.kind = AccountKind.asset,
     this.currency = Currency.egp,
     this.openingBalance = const Money(0, Currency.egp),
+    this.creditLimit,
     this.archived = false,
     required this.createdAt,
     DateTime? updatedAt,
@@ -56,6 +63,11 @@ class Account {
   final AccountKind kind;
   final Currency currency;
   final Money openingBalance;
+
+  /// The borrowing limit, on the kinds of account that have one. A limit is not
+  /// money: it never enters a balance, net worth, or what is available to
+  /// spend. It is only the ceiling on what could be borrowed.
+  final Money? creditLimit;
   final bool archived;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -66,6 +78,7 @@ class Account {
     AccountKind? kind,
     Currency? currency,
     Money? openingBalance,
+    Money? creditLimit,
     bool? archived,
     DateTime? updatedAt,
   }) {
@@ -76,6 +89,7 @@ class Account {
       kind: kind ?? this.kind,
       currency: currency ?? this.currency,
       openingBalance: openingBalance ?? this.openingBalance,
+      creditLimit: creditLimit ?? this.creditLimit,
       archived: archived ?? this.archived,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

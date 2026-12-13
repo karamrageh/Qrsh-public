@@ -25,7 +25,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.connection);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,6 +56,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await m.createTable(commitmentsTable);
       }
+      // v6 is additive: a credit limit on the accounts that have one. It is a
+      // ceiling on borrowing, never a balance.
+      if (from < 6) {
+        await m.addColumn(accountsTable, accountsTable.creditLimitMinorUnits);
+      }
     },
   );
 }
@@ -72,6 +77,10 @@ class AccountsTable extends Table {
   TextColumn get kind => text()();
   TextColumn get currency => text()();
   IntColumn get openingMinorUnits => integer()();
+
+  /// The borrowing ceiling on a credit or loan account. Null on accounts that
+  /// have none, which is most of them.
+  IntColumn get creditLimitMinorUnits => integer().nullable()();
   IntColumn get archived => integer().named('archived')();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
