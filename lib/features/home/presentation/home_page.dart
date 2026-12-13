@@ -287,16 +287,24 @@ class _NetWorthHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppDimensions.spaceSm),
-          Text(
-            loading
-                ? strings.hidden
-                : visible
-                ? value
-                : '••••••',
-            key: netWorthValueKey,
-            style: AppTypography.number(
-              size: 40,
-              color: Theme.of(context).colorScheme.onSurface,
+          // The figure is one line, always. A long amount shrinks to fit
+          // rather than wrapping: "EGP128,430.0" over "0" reads as two
+          // different numbers.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              loading
+                  ? strings.hidden
+                  : visible
+                  ? value
+                  : '••••••',
+              key: netWorthValueKey,
+              maxLines: 1,
+              style: AppTypography.number(
+                size: 40,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(height: AppDimensions.spaceSm),

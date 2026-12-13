@@ -664,14 +664,17 @@ class _NetWorthStrip extends StatelessWidget {
                   children: [
                     Text(label, style: theme.textTheme.labelMedium),
                     const SizedBox(height: AppDimensions.spaceXs),
-                    Text(
-                      hasValue ? value : '—',
-                      key: netWorthValueKey,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.number(
-                        size: 26,
-                        color: theme.colorScheme.onSurface,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        hasValue ? value : '—',
+                        key: netWorthValueKey,
+                        maxLines: 1,
+                        style: AppTypography.number(
+                          size: 26,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                     ),
                   ],
