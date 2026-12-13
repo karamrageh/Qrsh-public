@@ -218,6 +218,7 @@ class QrshEmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.dense = false,
   });
 
   final IconData icon;
@@ -226,18 +227,33 @@ class QrshEmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Tighter spacing and a smaller mark, for an empty state that sits inside a
+  /// card rather than filling a page. A card cannot absorb a page-sized empty
+  /// state without pushing its own text out of view.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(AppDimensions.spaceXl),
+      padding: EdgeInsets.all(
+        dense ? AppDimensions.spaceLg : AppDimensions.spaceXl,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 44, color: theme.colorScheme.primary),
-          const SizedBox(height: AppDimensions.spaceMd),
-          Text(title, style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppDimensions.spaceSm),
+          Icon(icon, size: dense ? 32 : 44, color: theme.colorScheme.primary),
+          SizedBox(
+            height: dense ? AppDimensions.spaceSm : AppDimensions.spaceMd,
+          ),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(
+            height: dense ? AppDimensions.spaceXs : AppDimensions.spaceSm,
+          ),
           Text(
             message,
             style: theme.textTheme.bodyMedium,

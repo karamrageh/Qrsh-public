@@ -110,6 +110,9 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
           children: [
             Expanded(
               child: SingleChildScrollView(
+                // The sheet scrolls under a pinned action row; the viewport
+                // owns what is visible, so nothing below it may paint.
+                clipBehavior: Clip.hardEdge,
                 padding: const EdgeInsets.all(AppDimensions.spaceLg),
                 child: Center(
                   child: ConstrainedBox(
@@ -121,6 +124,7 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                       children: [
                         _NetWorthStrip(
                           label: s.netWorth,
+                          actionLabel: s.viewWealth,
                           value: loading
                               ? s.hidden
                               : _figures(s).hasBasis || _figures(s).isDemo
@@ -156,20 +160,40 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                             ],
                           ),
                         ],
+                        // What can be spent now, stated quietly: net worth
+                        // answers what the user owns, this answers what is
+                        // free to use. It is one line, not a second card,
+                        // because two full-width figures above the period
+                        // selector pushed the rest of the sheet out of view.
+                        if (!loading &&
+                            (_figures(s).hasBasis || _figures(s).isDemo)) ...[
+                          const SizedBox(height: AppDimensions.spaceMd),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  s.availableBalance,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium,
+                                ),
+                              ),
+                              Text(
+                                _figures(s).value(FigureKeys.availableBalance),
+                                style: AppTypography.number(
+                                  size: 17,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: AppDimensions.spaceLg),
                         Text(
                           s.moneySubtitle,
                           style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: AppDimensions.spaceLg),
-                        FinancialIndicator(
-                          label: s.availableBalance,
-                          value: loading
-                              ? s.hidden
-                              : _figures(s).hasBasis || _figures(s).isDemo
-                              ? _figures(s).value(FigureKeys.availableBalance)
-                              : '',
-                          hidden: false,
                         ),
                         const SizedBox(height: AppDimensions.spaceMd),
                         Wrap(
@@ -191,8 +215,9 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                           child: periodTransactions.isEmpty
                               ? QrshEmptyState(
                                   icon: Icons.receipt_long_outlined,
-                                  title: s.noActivity,
-                                  message: s.periodCaption,
+                                  title: s.periodEmptyTitle,
+                                  message: s.periodEmptyBody,
+                                  dense: true,
                                 )
                               : Column(
                                   crossAxisAlignment:
@@ -464,40 +489,53 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
               ),
             ),
             // One primary action, pinned above the tab bar, so the sheet is
-            // the only way money is added and it is always in reach.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.spaceLg,
-                0,
-                AppDimensions.spaceLg,
-                AppDimensions.spaceMd,
+            // the only way money is added and it is always in reach. It is
+            // opaque and separated by a hairline: the sheet scrolls beneath
+            // it, and a card passing behind a transparent bar reads as a
+            // layout that has broken.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 56,
-                      child: QrshSecondaryButton(
-                        key: const ValueKey('money-transfer-action'),
-                        label: s.transfer,
-                        onPressed: _finance == null
-                            ? null
-                            : () => _openAddSheet(transfer: true),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimensions.spaceLg,
+                  AppDimensions.spaceMd,
+                  AppDimensions.spaceLg,
+                  AppDimensions.spaceMd,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 56,
+                        child: QrshSecondaryButton(
+                          key: const ValueKey('money-transfer-action'),
+                          label: s.transfer,
+                          onPressed: _finance == null
+                              ? null
+                              : () => _openAddSheet(transfer: true),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppDimensions.spaceMd),
-                  Expanded(
-                    child: SizedBox(
-                      height: 56,
-                      child: QrshPrimaryButton(
-                        key: const ValueKey('money-add-action'),
-                        label: s.addMoney,
-                        onPressed: _finance == null ? null : _openAddSheet,
+                    const SizedBox(width: AppDimensions.spaceMd),
+                    Expanded(
+                      child: SizedBox(
+                        height: 56,
+                        child: QrshPrimaryButton(
+                          key: const ValueKey('money-add-action'),
+                          label: s.addMoney,
+                          onPressed: _finance == null ? null : _openAddSheet,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -999,10 +1037,16 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
 /// the user is worth. It is a strip rather than a hero because Home owns the
 /// hero, but it is first, and it leads to Wealth.
 class _NetWorthStrip extends StatelessWidget {
-  const _NetWorthStrip({required this.label, required this.value, this.onTap});
+  const _NetWorthStrip({
+    required this.label,
+    required this.value,
+    required this.actionLabel,
+    this.onTap,
+  });
 
   final String label;
   final String value;
+  final String actionLabel;
   final VoidCallback? onTap;
 
   @override
@@ -1040,12 +1084,22 @@ class _NetWorthStrip extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onTap != null)
+              // A chevron alone says "something is here" without saying what.
+              // The action is named, and the whole card is its target.
+              if (onTap != null) ...[
+                const SizedBox(width: AppDimensions.spaceSm),
+                Text(
+                  actionLabel,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
                 Icon(
                   Icons.chevron_right,
                   size: AppDimensions.iconSm,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: theme.colorScheme.primary,
                 ),
+              ],
             ],
           ),
         ),

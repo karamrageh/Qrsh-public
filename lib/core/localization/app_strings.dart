@@ -47,6 +47,9 @@ class AppStrings {
   String get settings => t('settings');
   String get greeting => t('greeting');
   String get netWorth => t('netWorth');
+  String get viewWealth => t('viewWealth');
+  String get periodEmptyTitle => t('periodEmptyTitle');
+  String get periodEmptyBody => t('periodEmptyBody');
   String get netWorthHint => t('netWorthHint');
   String get hidden => t('hidden');
   String get income => t('income');
@@ -558,6 +561,9 @@ const Map<String, String> _en = {
   'settings': 'Settings',
   'greeting': 'Good morning',
   'netWorth': 'Net worth',
+  'viewWealth': 'View wealth',
+  'periodEmptyTitle': 'No movements in this period',
+  'periodEmptyBody': 'Record any income or expense and it shows up here, with the net counted from what you recorded.',
   'netWorthHint': 'Your net worth updates as you add accounts and assets.',
   'hidden': '••••••',
   'income': 'Income',
@@ -843,6 +849,53 @@ const Map<String, String> _en = {
 };
 
 const Map<String, String> _ar = {
+  'periodThisMonth': 'الشهر ده',
+  'periodLastMonth': 'الشهر اللي فات',
+  'periodThreeMonths': '3 شهور',
+  'periodThisYear': 'السنة دي',
+  'netFlow': 'الصافي',
+  'periodCaption': 'محسوبة من الحركات المسجّلة في الفترة دي.',
+  'owedNow': 'مستحق الآن',
+  'commitmentsComing': 'التزامات جاية',
+  'creditAvailable': 'ائتمان متاح',
+  'creditUsed': 'المستخدم',
+  'creditLimit': 'الحد',
+  'creditNotDebt': 'مش دين إلا لما تستخدمه.',
+  'creditUsedHint': 'اللي عليك في الحساب ده.',
+  'installmentTitle': 'قارن التقسيط',
+  'installmentSubtitle': 'عرضين، مقارنة بالتكلفة الحقيقية.',
+  'installmentOfferA': 'العرض الأول',
+  'installmentOfferB': 'العرض التاني',
+  'principal': 'المبلغ',
+  'termMonths': 'الشهور',
+  'annualRate': 'الفايدة %',
+  'installmentFee': 'المصاريف',
+  'flatRate': 'ثابتة',
+  'decliningRate': 'متناقصة',
+  'installmentAmount': 'القسط',
+  'totalPaid': 'الإجمالي المدفوع',
+  'costAbovePrincipal': 'التكلفة فوق المبلغ',
+  'effectiveAnnualRate': 'الفايدة السنوية الفعلية',
+  'installmentDisclaimer':
+      'محسوبة من اللي كتبته. مش عرض رسمي، ومش بتشمل مصاريف ماكتبتهاش.',
+  'cheaperOffer': 'أرخص بالفايدة الفعلية',
+  'sameCost': 'الاتنين تقريباً نفس التكلفة في السنة.',
+  'gameyaTitle': 'الجمعية',
+  'gameyaSubtitle': 'تكلفة كل دور في الجمعية.',
+  'gameyaContribution': 'المساهمة في الدور',
+  'gameyaMembers': 'الأعضاء',
+  'gameyaFee': 'مصاريف إدارية',
+  'gameyaPosition': 'الدور',
+  'gameyaBorrowerLender': 'الدور الأول بيستلف من اللي بعده، والدور الأخير بيقرّض اللي قبله. الأرقام هي اللي تحدد الأغلى.',
+  'gameyaNoRate': 'مفيش فايدة سنوية واحدة توصف الدور ده.',
+  'gameyaDisclaimer':
+      'محسوبة من اللي كتبته، بما في ذلك وقت تحصيل المصاريف. مش عرض رسمي.',
+  'trendRange30': '30 يوماً',
+  'trendRange90': '90 يوماً',
+  'trendRangeYear': 'سنة',
+  'trendRangeAll': 'الكل',
+  'trendNoReadings': 'لا يوجد شيء مسجّل في هذه الفترة.',
+  'trendOneReading': 'قراءة واحدة حتى الآن. الخط يحتاج قراءتين.',
   'authAppName': 'قرش',
   'authSignInTitle': 'أهلًا برجوعك',
   'authSignInSubtitle': 'سجّل دخولك وكمّل من حيث وقفت.',
@@ -927,6 +980,10 @@ const Map<String, String> _ar = {
   'settings': 'الإعدادات',
   'greeting': 'صباح الخير',
   'netWorth': 'صافي الثروة',
+  'viewWealth': 'عرض الثروة',
+  'periodEmptyTitle': 'مفيش حركات في الفترة دي',
+  'periodEmptyBody':
+      'سجّل أي دخل أو مصروف وهيبان هنا، والصافي بيتحسب من اللي سجلته.',
   'netWorthHint': 'يُحدَّث صافي ثروتك عند إضافة الحسابات والأصول.',
   'hidden': '••••••',
   'income': 'الدخل',

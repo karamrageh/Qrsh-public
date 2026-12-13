@@ -259,7 +259,7 @@ class _SettingsRow extends StatelessWidget {
             ),
       trailing:
           trailing ??
-          (value == null
+          (value == null || onTap == null
               ? null
               : Row(
                   mainAxisSize: MainAxisSize.min,
