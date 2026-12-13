@@ -92,11 +92,14 @@ class _AppShellState extends State<AppShell> {
         settings: widget.settings,
         finance: widget.finance,
         onOpenTransactions: widget.finance != null ? _openTransactions : null,
+        onOpenWealth: _goToWealth,
       ),
       JourneyPage(settings: widget.settings, finance: widget.finance),
       WealthPage(settings: widget.settings, finance: widget.finance),
     ];
   }
+
+  void _goToWealth() => setState(() => _slot = _wealthSlot);
 
   void _openQuickAdd() {
     showModalBottomSheet<void>(

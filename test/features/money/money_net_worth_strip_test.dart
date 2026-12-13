@@ -1,0 +1,74 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qrsh/core/settings/app_settings_controller.dart';
+import 'package:qrsh/core/settings/settings_storage.dart';
+import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/features/finance/finance_service.dart';
+import 'package:qrsh/features/money/presentation/money_page.dart';
+
+AppSettingsController _settings({bool demo = false}) => AppSettingsController(
+  storage: InMemorySettingsStorage({
+    AppSettingsController.onboardingKey: 'true',
+    AppSettingsController.demoKey: demo ? 'true' : 'false',
+  }),
+);
+
+FinanceService _finance(AppSettingsController settings) {
+  final finance = FinanceService(
+    database: AppDatabase(NativeDatabase.memory()),
+    settings: settings,
+  );
+  addTearDown(finance.close);
+  return finance;
+}
+
+Future<void> _pump(
+  WidgetTester tester, {
+  required bool demo,
+  VoidCallback? onOpenWealth,
+}) async {
+  final settings = _settings(demo: demo);
+  await settings.load();
+  final finance = _finance(settings);
+  await finance.initialize();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: MoneyPage(
+        settings: settings,
+        finance: finance,
+        onOpenWealth: onOpenWealth,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('Money states net worth above the first account row', (
+    tester,
+  ) async {
+    var tapped = false;
+    await _pump(tester, demo: true, onOpenWealth: () => tapped = true);
+
+    expect(find.text('Net worth'), findsOneWidget);
+
+    // The strip leads to Wealth.
+    await tester.tap(find.text('Net worth'));
+    await tester.pumpAndSettle();
+    expect(tapped, isTrue);
+  });
+
+  testWidgets(
+    'an empty account shows the empty state, not an invented balance',
+    (tester) async {
+      await _pump(tester, demo: false);
+
+      expect(find.text('No accounts yet'), findsOneWidget);
+      // No fabricated zero-balance figure anywhere on the screen.
+      expect(find.text('EGP0.00'), findsNothing);
+      expect(find.text('0.00'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

@@ -18,11 +18,13 @@ class MoneyPage extends StatefulWidget {
     required this.settings,
     this.finance,
     this.onOpenTransactions,
+    this.onOpenWealth,
   });
 
   final AppSettingsController settings;
   final FinanceService? finance;
   final VoidCallback? onOpenTransactions;
+  final VoidCallback? onOpenWealth;
 
   @override
   State<MoneyPage> createState() => _MoneyPageState();
@@ -47,11 +49,40 @@ class _MoneyPageState extends State<MoneyPage> {
     if (mounted) setState(() {});
   }
 
+  /// True when there is genuinely nothing to report. An empty database is not
+  /// a balance of zero, and showing 0.00 for it is a number the user never
+  /// entered.
+  bool get _hasNothingToReport {
+    if (widget.settings.demoData) return false;
+    final finance = _finance;
+    if (finance == null) return true;
+    return finance.accounts.isEmpty && finance.transactions.isEmpty;
+  }
+
+  /// Net worth for the strip. Demo-aware, and never invented: when there is
+  /// nothing to report the strip renders a dash rather than a zero that looks
+  /// like a real balance.
+  String _netWorthText(AppStrings s) {
+    if (_hasNothingToReport) return '';
+    if (widget.settings.demoData) {
+      final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
+      return demo['netWorth'] ?? '';
+    }
+    final summary = _finance?.summary;
+    if (summary == null) return '';
+    return AppFinanceFormat.money(
+      summary.netWorth,
+      locale: s.locale,
+      symbol: s.currency,
+    );
+  }
+
   String _totalBalanceText(AppStrings s) {
+    if (_hasNothingToReport) return '';
     final showDemo = widget.settings.demoData;
     if (showDemo) {
       final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
-      return demo['totalBalance'] ?? '0';
+      return demo['totalBalance'] ?? '';
     }
     final summary = _finance?.summary;
     if (summary != null) {
@@ -91,6 +122,12 @@ class _MoneyPageState extends State<MoneyPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _NetWorthStrip(
+                    label: s.netWorth,
+                    value: loading ? s.hidden : _netWorthText(s),
+                    onTap: widget.onOpenWealth,
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
                   Text(
                     s.moneySubtitle,
                     style: Theme.of(context).textTheme.bodyMedium,
@@ -549,6 +586,63 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
         ),
         FilledButton(onPressed: _save, child: Text(s.save)),
       ],
+    );
+  }
+}
+
+/// The one honest number, above everything else on the Money screen.
+///
+/// Money used to be the only screen named after money that never showed what
+/// the user is worth. It is a strip rather than a hero because Home owns the
+/// hero, but it is first, and it leads to Wealth.
+class _NetWorthStrip extends StatelessWidget {
+  const _NetWorthStrip({required this.label, required this.value, this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasValue = value.isNotEmpty;
+    return Semantics(
+      button: onTap != null,
+      label: '$label $value',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+        child: QrshCard(
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: theme.textTheme.labelMedium),
+                    const SizedBox(height: AppDimensions.spaceXs),
+                    Text(
+                      hasValue ? value : '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.number(
+                        size: 26,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right,
+                  size: AppDimensions.iconSm,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
