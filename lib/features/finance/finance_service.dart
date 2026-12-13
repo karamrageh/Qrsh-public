@@ -13,6 +13,7 @@ import 'domain/entities/commitment.dart';
 import 'domain/entities/category.dart';
 import 'domain/entities/money.dart';
 import 'domain/entities/net_worth_snapshot.dart';
+import 'domain/finance_errors.dart';
 import 'domain/entities/transaction.dart';
 import 'domain/ledger/finance_ledger.dart';
 import 'domain/repositories/asset_repository.dart';
@@ -439,6 +440,20 @@ class FinanceService extends ChangeNotifier {
       .toList(growable: false);
 
   // -- Operations ---------------------------------------------------------------
+
+  /// Refuses a write against an account that no longer exists.
+  ///
+  /// The ledger records what happened to real accounts. A transaction pointing
+  /// at a deleted one would sit in the totals with nothing behind it, so the
+  /// write is refused instead of persisted.
+  Future<void> _requireAccounts(List<String> accountIds) async {
+    for (final id in accountIds) {
+      if (await _repo.findAccount(id) == null) {
+        throw AccountNotFoundException(id);
+      }
+    }
+  }
+
   Future<void> addIncome({
     required String accountId,
     required String categoryId,
@@ -446,6 +461,7 @@ class FinanceService extends ChangeNotifier {
     DateTime? date,
     String notes = '',
   }) async {
+    await _requireAccounts([accountId]);
     await _addIncome.call(
       accountId: accountId,
       categoryId: categoryId,
@@ -464,6 +480,7 @@ class FinanceService extends ChangeNotifier {
     DateTime? date,
     String notes = '',
   }) async {
+    await _requireAccounts([accountId]);
     await _addExpense.call(
       accountId: accountId,
       categoryId: categoryId,
@@ -482,6 +499,7 @@ class FinanceService extends ChangeNotifier {
     DateTime? date,
     String notes = '',
   }) async {
+    await _requireAccounts([accountId]);
     await _addFee.call(
       accountId: accountId,
       categoryId: categoryId,
@@ -499,6 +517,7 @@ class FinanceService extends ChangeNotifier {
     DateTime? date,
     String notes = '',
   }) async {
+    await _requireAccounts([fromAccountId, toAccountId]);
     await _addTransfer.call(
       fromAccountId: fromAccountId,
       toAccountId: toAccountId,
@@ -517,6 +536,7 @@ class FinanceService extends ChangeNotifier {
     DateTime? date,
     String notes = '',
   }) async {
+    await _requireAccounts([assetAccountId, liabilityAccountId]);
     await _addBorrowing.call(
       assetAccountId: assetAccountId,
       liabilityAccountId: liabilityAccountId,
@@ -535,6 +555,7 @@ class FinanceService extends ChangeNotifier {
     DateTime? date,
     String notes = '',
   }) async {
+    await _requireAccounts([assetAccountId, liabilityAccountId]);
     await _addRepayment.call(
       assetAccountId: assetAccountId,
       liabilityAccountId: liabilityAccountId,

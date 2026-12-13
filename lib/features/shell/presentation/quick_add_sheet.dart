@@ -7,6 +7,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../finance/domain/entities/account.dart';
 import '../../finance/domain/entities/money.dart';
+import '../../finance/domain/finance_errors.dart';
 import '../../finance/finance_service.dart';
 
 /// Functional Quick Add action sheet.
@@ -167,6 +168,10 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       }
       if (mounted) {
         Navigator.of(context).pop();
+      }
+    } on AccountNotFoundException {
+      if (mounted) {
+        setState(() => _submitError = s.accountNoLongerExists);
       }
     } on ArgumentError catch (e) {
       if (mounted) {

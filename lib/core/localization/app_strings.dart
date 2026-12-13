@@ -281,6 +281,7 @@ class AppStrings {
   String get selectAccountRequired => t('selectAccountRequired');
   String get selectCategoryRequired => t('selectCategoryRequired');
   String get noCategoriesToRecord => t('noCategoriesToRecord');
+  String get accountNoLongerExists => t('accountNoLongerExists');
   String get selectCounterpartRequired => t('selectCounterpartRequired');
   String get differentCounterpartRequired => t('differentCounterpartRequired');
   String get catIncome => t('catIncome');
@@ -563,6 +564,7 @@ const Map<String, String> _en = {
   'selectAccountRequired': 'Create or select an account first',
   'selectCategoryRequired': 'Select a category',
   'noCategoriesToRecord': 'Create a category before recording',
+  'accountNoLongerExists': 'That account no longer exists',
   'selectCounterpartRequired': 'Select a counterpart account first',
   'differentCounterpartRequired': 'Source and counterpart accounts must differ',
   'catIncome': 'Income',
@@ -800,6 +802,7 @@ const Map<String, String> _ar = {
   'selectAccountRequired': 'أنشئ حساباً أو اختر حساباً أولاً',
   'selectCategoryRequired': 'اختر فئة',
   'noCategoriesToRecord': 'أنشئ فئة قبل التسجيل',
+  'accountNoLongerExists': 'هذا الحساب لم يعد موجوداً',
   'selectCounterpartRequired': 'اختر الحساب المقابل أولاً',
   'differentCounterpartRequired': 'يجب أن يختلف الحساب عن الحساب المقابل',
   'catIncome': 'الدخل',

@@ -231,6 +231,30 @@ void main() {
       expect(await fixture.repository.getTransactions(), hasLength(1));
     });
 
+    testWidgets('names the problem when the account is gone', (
+      WidgetTester tester,
+    ) async {
+      final fixture = await _fixtureWithAccount();
+      addTearDown(fixture.dispose);
+
+      await _openSheet(tester, fixture);
+      await tester.tap(find.text('Cash'));
+      await tester.pump();
+      await tester.tap(find.text('Expense'));
+      await tester.pump();
+      await _enterAmount(tester, '250');
+
+      // Deleted from another surface while the sheet sat open.
+      await fixture.service.deleteAccount('acc-cash');
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('That account no longer exists'), findsOneWidget);
+      expect(find.byType(QuickAddSheet), findsOneWidget);
+      expect(await fixture.repository.getTransactions(), isEmpty);
+    });
+
     testWidgets('surfaces a failed save inline and keeps the sheet open', (
       WidgetTester tester,
     ) async {
