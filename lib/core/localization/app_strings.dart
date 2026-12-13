@@ -23,6 +23,15 @@ class AppStrings {
   String get onboardingTitle => t('onboardingTitle');
   String get onboardingBody => t('onboardingBody');
   String get onboardingPreview => t('onboardingPreview');
+  String get skip => t('skip');
+  String get next => t('next');
+  String get onboarding1Title => t('onboarding1Title');
+  String get onboarding1Body => t('onboarding1Body');
+  String get onboarding2Title => t('onboarding2Title');
+  String get onboarding2Body => t('onboarding2Body');
+  String get onboarding3Title => t('onboarding3Title');
+  String get onboarding3Body => t('onboarding3Body');
+  String get addFirstAccount => t('addFirstAccount');
   String get home => t('home');
   String get money => t('money');
   String get quickAdd => t('quickAdd');
@@ -323,6 +332,21 @@ const Map<String, String> _en = {
   'onboardingTitle': 'Your money, made clear',
   'onboardingBody': 'A calm place to understand your finances, track progress and act with confidence.',
   'onboardingPreview': 'Preview experience · no account required',
+  'skip': 'Skip',
+  'next': 'Next',
+  'onboarding1Title': 'One number you can trust',
+  'onboarding1Body':
+      'Net worth is what you own minus what you owe. Rent and bills are not '
+      'debts, so they never quietly shrink it.',
+  'onboarding2Title': 'Everything in one place',
+  'onboarding2Body':
+      'Cash, savings and what you own sit together, and every figure says '
+      'which part of the picture it belongs to.',
+  'onboarding3Title': 'Start with what you have',
+  'onboarding3Body':
+      'Add one account and the picture starts. Nothing is sent anywhere, and '
+      'no account or phone number is needed.',
+  'addFirstAccount': 'Add my first account',
   'home': 'Home',
   'money': 'Money',
   'quickAdd': 'Quick Add',
@@ -541,6 +565,20 @@ const Map<String, String> _ar = {
   'onboardingTitle': 'أموالك، بوضوح',
   'onboardingBody': 'مكان هادئ لفهم أموالك ومتابعة تقدّمك واتخاذ القرار بثقة.',
   'onboardingPreview': 'تجربة عرض تجريبية · لا تحتاج حساباً',
+  'skip': 'تخطٍ',
+  'next': 'التالي',
+  'onboarding1Title': 'رقم واحد تثق به',
+  'onboarding1Body':
+      'صافي الثروة هو ما تملكه ناقص ما عليك. الإيجار والفواتير ليست ديوناً، '
+      'لذلك لا تُخفّض ثروتك بصمت.',
+  'onboarding2Title': 'كل شيء في مكان واحد',
+  'onboarding2Body':
+      'النقد والمدخرات وما تملكه معاً، وكل رقم يوضّح الجزء الذي ينتمي إليه.',
+  'onboarding3Title': 'ابدأ بما لديك',
+  'onboarding3Body':
+      'أضف حساباً واحداً وتبدأ الصورة. لا يُرسل شيء إلى أي مكان، ولا حاجة '
+      'لحساب أو رقم هاتف.',
+  'addFirstAccount': 'أضف أول حساب',
   'home': 'الرئيسية',
   'money': 'الأموال',
   'quickAdd': 'إضافة سريعة',

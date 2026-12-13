@@ -13,6 +13,7 @@ import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/profile/presentation/profile_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/shell/presentation/app_shell.dart';
+import '../features/splash/presentation/splash_page.dart';
 import '../shared/widgets/qrsh_widgets.dart';
 
 const bool _isWeb = bool.fromEnvironment('dart.library.js_interop');
@@ -38,6 +39,14 @@ class _QrshAppState extends State<QrshApp> {
   late final bool _ownsController;
   late final bool _ownsFinance;
 
+  /// False until settings and the finance service have both finished loading.
+  /// The splash covers exactly that window.
+  bool _ready = false;
+
+  /// Set when onboarding finishes, so the shell opens the add sheet and the
+  /// last onboarding step delivers what it promised.
+  bool _startWithAdd = false;
+
   @override
   void initState() {
     super.initState();
@@ -45,12 +54,15 @@ class _QrshAppState extends State<QrshApp> {
     _settings = widget.settingsController ?? AppSettingsController();
     _ownsFinance = widget.financeService == null;
     _finance = widget.financeService ?? FinanceService(settings: _settings);
-    unawaited(
-      _settings.load().then((_) {
-        unawaited(_finance.initialize());
-        if (_isWeb) _applyWebPreviewOverrides();
-      }),
-    );
+    unawaited(_bootstrap());
+  }
+
+  Future<void> _bootstrap() async {
+    await _settings.load();
+    if (_isWeb) _applyWebPreviewOverrides();
+    await _finance.initialize();
+    if (!mounted) return;
+    setState(() => _ready = true);
   }
 
   /// Web-only query parameters are used for screenshot generation and manual
@@ -110,8 +122,15 @@ class _QrshAppState extends State<QrshApp> {
         );
       default:
         return _settings.onboardingComplete
-            ? AppShell(settings: _settings, finance: _finance)
-            : OnboardingPage(settings: _settings);
+            ? AppShell(
+                settings: _settings,
+                finance: _finance,
+                autoOpenQuickAdd: _startWithAdd,
+              )
+            : OnboardingPage(
+                settings: _settings,
+                onFinish: () => setState(() => _startWithAdd = true),
+              );
     }
   }
 
@@ -147,7 +166,7 @@ class _QrshAppState extends State<QrshApp> {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: _settings.themeMode,
-          home: _homeForPreview(),
+          home: _ready ? _homeForPreview() : const SplashPage(),
         );
       },
     );
