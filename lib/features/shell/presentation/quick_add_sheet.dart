@@ -6,6 +6,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../finance/domain/entities/account.dart';
+import '../../finance/domain/entities/category.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/finance_errors.dart';
 import '../../finance/finance_service.dart';
@@ -56,11 +57,29 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       }).toList() ??
       const [];
 
+  /// Categories the current operation can be filed under.
+  ///
+  /// A category belongs to one kind of movement, so offering every category
+  /// for every operation let an expense be filed as income. Transfers,
+  /// borrowing and repayment do not carry a category at all, so they get none.
   List<({String id, String label})> get _categories =>
-      widget.finance?.categories.map((c) {
-        return (id: c.id, label: c.name);
-      }).toList() ??
+      widget.finance?.categories
+          .where((c) => c.type == _categoryTypeForOperation)
+          .map((c) => (id: c.id, label: c.name))
+          .toList() ??
       const [];
+
+  CategoryType? get _categoryTypeForOperation => switch (_operation) {
+    _OperationType.expense => CategoryType.expense,
+    _OperationType.income => CategoryType.income,
+    _OperationType.fee => CategoryType.fee,
+    _OperationType.transfer ||
+    _OperationType.borrowing ||
+    _OperationType.repayment => null,
+  };
+
+  /// Whether this operation is filed under a category at all.
+  bool get _needsCategory => _categoryTypeForOperation != null;
 
   bool get _needsCounterpart =>
       _operation == _OperationType.transfer ||
@@ -83,7 +102,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       // When the account has no categories at all, the empty state below the
       // field already explains it; a "select a category" error on top of that
       // would be asking for something that does not exist.
-      _categoryError = _categoryId.isEmpty && _categories.isNotEmpty
+      _categoryError = _needsCategory && _categoryId.isEmpty
           ? s.selectCategoryRequired
           : null;
       _amountError = null;
@@ -91,11 +110,12 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     });
     // With no categories at all there is nothing to record against. Say so next
     // to the button the user just pressed rather than ignoring the tap.
-    if (_categories.isEmpty) {
+    if (_needsCategory && _categories.isEmpty) {
       setState(() => _submitError = s.noCategoriesToRecord);
       return;
     }
-    if (_accountId.isEmpty || _categoryId.isEmpty) return;
+    if (_accountId.isEmpty) return;
+    if (_needsCategory && _categoryId.isEmpty) return;
 
     // Guard: counterpart must be selected and differ from primary account.
     if (_needsCounterpart) {
@@ -238,8 +258,10 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                         const SizedBox(height: AppDimensions.spaceSm),
                         _counterpartField(s),
                       ],
-                      const SizedBox(height: AppDimensions.spaceSm),
-                      _categoryField(s),
+                      if (_needsCategory) ...[
+                        const SizedBox(height: AppDimensions.spaceSm),
+                        _categoryField(s),
+                      ],
                       const SizedBox(height: AppDimensions.spaceSm),
                       TextField(
                         key: const ValueKey('quick-add-amount'),
@@ -374,15 +396,33 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
           label: Text(o.label),
           avatar: Icon(o.icon, size: AppDimensions.iconSm),
           selected: selected,
-          onSelected: (_) => setState(() => _operation = o.type),
+          onSelected: (_) => setState(() {
+            _operation = o.type;
+            // A category from the previous operation does not belong to this
+            // one, and silently keeping it would file the entry wrongly.
+            if (!_categories.any((c) => c.id == _categoryId)) {
+              _categoryId = '';
+            }
+            _categoryError = null;
+            _submitError = null;
+          }),
         );
       }).toList(),
     );
   }
 
+  /// The account label names the direction of the movement: money leaves for
+  /// an expense and arrives for income, and the same word for both made the
+  /// user guess which way the entry would go.
+  String _accountLabel(AppStrings s) => switch (_operation) {
+    _OperationType.expense => s.paidFrom,
+    _OperationType.income => s.receivedInto,
+    _ => s.account,
+  };
+
   Widget _accountField(AppStrings s) {
     return _field(
-      label: s.account,
+      label: _accountLabel(s),
       error: _accountError,
       children: [
         ..._accounts.map(

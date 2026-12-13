@@ -249,10 +249,10 @@ void main() {
         await tester.pumpAndSettle();
 
         final s = const AppStrings(Locale('ar'));
-        expect(find.text(s.catIncome), findsOneWidget);
+        // The sheet opens on expense, so it offers the expense category and
+        // not the categories that belong to other kinds of movement.
         expect(find.text(s.catExpense), findsOneWidget);
-        expect(find.text(s.catTransfer), findsWidgets);
-        expect(find.text(s.catFee), findsWidgets);
+        expect(find.text(s.catIncome), findsNothing);
         expect(find.text(s.createAccount), findsOneWidget);
       },
     );

@@ -90,6 +90,8 @@ class AppStrings {
   String get saving => t('saving');
   String get operationFailed => t('operationFailed');
   String get account => t('account');
+  String get paidFrom => t('paidFrom');
+  String get receivedInto => t('receivedInto');
   String get moneyTitle => t('moneyTitle');
   String get moneySubtitle => t('moneySubtitle');
   String get totalBalance => t('totalBalance');
@@ -411,6 +413,8 @@ const Map<String, String> _en = {
   'saving': 'Saving…',
   'operationFailed': 'Operation failed, please try again',
   'account': 'Account',
+  'paidFrom': 'Paid from',
+  'receivedInto': 'Received into',
   'moneyTitle': 'Money',
   'moneySubtitle': 'Cash flow at a glance',
   'totalBalance': 'Total balance',
@@ -651,6 +655,8 @@ const Map<String, String> _ar = {
   'saving': 'جارٍ الحفظ…',
   'operationFailed': 'فشلت العملية، حاول مرة أخرى',
   'account': 'الحساب',
+  'paidFrom': 'مدفوع من',
+  'receivedInto': 'مستلم في',
   'moneyTitle': 'الأموال',
   'moneySubtitle': 'نظرة سريعة على التدفقات',
   'totalBalance': 'الرصيد الإجمالي',
