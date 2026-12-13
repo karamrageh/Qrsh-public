@@ -7,6 +7,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
+import '../../credit/presentation/credit_page.dart';
 import '../../demo/presentation/demo_finance_data.dart';
 import '../../finance/domain/entities/account.dart';
 import '../../finance/domain/entities/commitment.dart';
@@ -15,7 +16,10 @@ import '../../finance/domain/entities/transaction.dart';
 import '../../finance/domain/ledger/finance_ledger.dart';
 import '../../finance/finance_service.dart';
 import '../../finance/presentation/finance_figures.dart';
+import '../../installments/presentation/gameya_page.dart';
+import '../../installments/presentation/installment_page.dart';
 import '../../shell/presentation/quick_add_sheet.dart';
+import '../../../core/routing/qrsh_page_route.dart';
 import '../../../app/providers.dart';
 
 class MoneyPage extends ConsumerStatefulWidget {
@@ -76,6 +80,56 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
   /// The figures this screen shows, from the one place that decides between
   /// live and demonstration values. An empty database has no figures at all:
   /// a zero the user never entered is a number that lies about their money.
+  /// The next instalment the user has recorded, as one line for the tools
+  /// row: what it costs and when it falls due. Nothing is invented when the
+  /// user has recorded none.
+  String? _nextInstalment(AppStrings s) {
+    final instalments =
+        (_finance?.commitments ?? const <Commitment>[])
+            .where((c) => c.kind == CommitmentKind.instalment)
+            .toList()
+          ..sort((a, b) {
+            final ad = a.dueDate;
+            final bd = b.dueDate;
+            if (ad == null && bd == null) return 0;
+            if (ad == null) return 1;
+            if (bd == null) return -1;
+            return ad.compareTo(bd);
+          });
+    if (instalments.isEmpty) return null;
+    final next = instalments.first;
+    final amount = AppFinanceFormat.money(
+      next.amount,
+      locale: s.locale,
+      symbol: s.currency,
+    );
+    final due = next.dueDate;
+    return s.nextInstallment(
+      amount,
+      due == null ? '—' : AppFinanceFormat.date(due, locale: s.locale),
+    );
+  }
+
+  /// What is used of the borrowing ceiling, stated as capacity rather than as
+  /// a balance. Null when no account carries a limit, so the row can explain
+  /// what the screen is for instead of showing a zero that means nothing.
+  String? _creditUsedOfLimit(AppStrings s) {
+    final summary = _finance?.summary;
+    if (summary == null || !summary.hasCreditLimit) return null;
+    return s.creditUsedOf(
+      AppFinanceFormat.money(
+        summary.creditUsed,
+        locale: s.locale,
+        symbol: s.currency,
+      ),
+      AppFinanceFormat.money(
+        summary.creditLimit,
+        locale: s.locale,
+        symbol: s.currency,
+      ),
+    );
+  }
+
   FinanceFigures _figures(AppStrings s) => resolveFinanceFigures(
     demoData: _settings.demoData,
     finance: _finance,
@@ -190,84 +244,102 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                             ],
                           ),
                         ],
-                        const SizedBox(height: AppDimensions.spaceLg),
-                        Text(
-                          s.moneySubtitle,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
                         const SizedBox(height: AppDimensions.spaceMd),
                         Wrap(
                           spacing: AppDimensions.spaceSm,
+                          runSpacing: AppDimensions.spaceSm,
                           children: [
                             for (final period in MoneyPeriod.values)
-                              ChoiceChip(
+                              QrshChip(
                                 key: ValueKey('money-period-${period.name}'),
-                                label: Text(_periodLabel(s, period)),
+                                label: _periodLabel(s, period),
                                 selected: _period == period,
-                                onSelected: (_) =>
-                                    setState(() => _period = period),
+                                onTap: () => setState(() => _period = period),
                               ),
                           ],
                         ),
                         const SizedBox(height: AppDimensions.spaceMd),
-                        QrshCard(
-                          key: const ValueKey('money-period-flow'),
-                          child: periodTransactions.isEmpty
-                              ? QrshEmptyState(
-                                  icon: Icons.receipt_long_outlined,
-                                  title: s.periodEmptyTitle,
-                                  message: s.periodEmptyBody,
-                                  dense: true,
-                                )
-                              : Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    _FlowRow(
-                                      label: s.income,
-                                      value: AppFinanceFormat.money(
-                                        flow.income,
-                                        locale: s.locale,
-                                        symbol: s.currency,
-                                      ),
-                                      tone: FinancialTone.positive,
-                                    ),
-                                    const Divider(),
-                                    _FlowRow(
-                                      label: s.expenses,
-                                      value: AppFinanceFormat.money(
-                                        flow.expenses,
-                                        locale: s.locale,
-                                        symbol: s.currency,
-                                      ),
-                                      tone: FinancialTone.negative,
-                                    ),
-                                    const Divider(),
-                                    _FlowRow(
-                                      label: s.netFlow,
-                                      value: AppFinanceFormat.money(
-                                        netFlow,
-                                        locale: s.locale,
-                                        symbol: s.currency,
-                                      ),
-                                      tone: FinancialTone.neutral,
-                                    ),
-                                    const SizedBox(
-                                      height: AppDimensions.spaceXs,
-                                    ),
-                                    Text(
-                                      s.periodCaption,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
+                        // The period's own figures, or one line saying there
+                        // are none. An empty card in this slot was the region
+                        // he screenshotted: it said nothing and pushed the
+                        // rest of the sheet off the screen.
+                        if (periodTransactions.isEmpty)
+                          Text(
+                            s.periodNoMovements,
+                            key: const ValueKey('money-period-empty'),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
+                          )
+                        else
+                          QrshCard(
+                            key: const ValueKey('money-period-flow'),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _FlowRow(
+                                  label: s.income,
+                                  value: AppFinanceFormat.money(
+                                    flow.income,
+                                    locale: s.locale,
+                                    symbol: s.currency,
+                                  ),
+                                  tone: FinancialTone.positive,
+                                ),
+                                const Divider(),
+                                _FlowRow(
+                                  label: s.expenses,
+                                  value: AppFinanceFormat.money(
+                                    flow.expenses,
+                                    locale: s.locale,
+                                    symbol: s.currency,
+                                  ),
+                                  tone: FinancialTone.negative,
+                                ),
+                                const Divider(),
+                                _FlowRow(
+                                  label: s.netFlow,
+                                  value: AppFinanceFormat.money(
+                                    netFlow,
+                                    locale: s.locale,
+                                    symbol: s.currency,
+                                  ),
+                                  tone: FinancialTone.neutral,
+                                ),
+                                const SizedBox(height: AppDimensions.spaceXs),
+                                Text(
+                                  s.periodCaption,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: AppDimensions.spaceLg),
+                        SectionHeader(title: s.toolsSection),
+                        _ToolsCard(
+                          strings: s,
+                          nextInstalment: _nextInstalment(s),
+                          creditUsedOfLimit: _creditUsedOfLimit(s),
+                          onOpenInstalments: () => QrshPageRoute.push<void>(
+                            context,
+                            const InstallmentPage(),
+                          ),
+                          onOpenGameya: () => QrshPageRoute.push<void>(
+                            context,
+                            const GameyaPage(),
+                          ),
+                          onOpenCredit: () => QrshPageRoute.push<void>(
+                            context,
+                            const CreditPage(),
+                          ),
                         ),
                         const SizedBox(height: AppDimensions.spaceLg),
                         SectionHeader(title: s.accounts),
@@ -1076,7 +1148,7 @@ class _NetWorthStrip extends StatelessWidget {
                         key: netWorthValueKey,
                         maxLines: 1,
                         style: AppTypography.number(
-                          size: 26,
+                          size: 32,
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
@@ -1132,6 +1204,146 @@ class _FlowRow extends StatelessWidget {
         Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
         Text(value, style: AppTypography.number(size: 16, color: color)),
       ],
+    );
+  }
+}
+
+/// One card, three rows: the money tools the model already computes and that
+/// had no way in from any screen.
+///
+/// A row carries a real figure when there is one, and otherwise says what the
+/// user would do there. It is never greyed out: an unreachable tool and an
+/// empty tool are both dead ends.
+class _ToolsCard extends StatelessWidget {
+  const _ToolsCard({
+    required this.strings,
+    required this.nextInstalment,
+    required this.creditUsedOfLimit,
+    required this.onOpenInstalments,
+    required this.onOpenGameya,
+    required this.onOpenCredit,
+  });
+
+  final AppStrings strings;
+  final String? nextInstalment;
+  final String? creditUsedOfLimit;
+  final VoidCallback onOpenInstalments;
+  final VoidCallback onOpenGameya;
+  final VoidCallback onOpenCredit;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[
+      _ToolRow(
+        key: const ValueKey('tool-instalments'),
+        icon: Icons.calendar_month_outlined,
+        title: strings.toolInstallments,
+        meta: nextInstalment ?? strings.toolInstallmentsHint,
+        hasData: nextInstalment != null,
+        onTap: onOpenInstalments,
+      ),
+      _ToolRow(
+        key: const ValueKey('tool-gameya'),
+        icon: Icons.groups_outlined,
+        title: strings.toolGameya,
+        meta: strings.toolGameyaHint,
+        hasData: false,
+        onTap: onOpenGameya,
+      ),
+      _ToolRow(
+        key: const ValueKey('tool-credit'),
+        icon: Icons.credit_card_outlined,
+        title: strings.toolCredit,
+        meta: creditUsedOfLimit ?? strings.toolCreditHint,
+        hasData: creditUsedOfLimit != null,
+        onTap: onOpenCredit,
+      ),
+    ];
+    return QrshCard(
+      key: const ValueKey('money-tools'),
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 56),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A row in the tools card: icon tile, title, one line of meta, chevron.
+class _ToolRow extends StatelessWidget {
+  const _ToolRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.meta,
+    required this.hasData,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String meta;
+  final bool hasData;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: '$title. $meta',
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.spaceMd,
+            vertical: AppDimensions.spaceMs,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: AppDimensions.iconTile,
+                height: AppDimensions.iconTile,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: AppDimensions.iconSm),
+              ),
+              const SizedBox(width: AppDimensions.spaceMs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: hasData
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: AppDimensions.iconSm,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

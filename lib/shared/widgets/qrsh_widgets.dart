@@ -407,3 +407,59 @@ class QrshMoneyText extends StatelessWidget {
     );
   }
 }
+
+/// A filter chip, per the design system: 34 high, full radius, a 1 px border,
+/// and a selected state that is a tinted fill rather than a solid one.
+///
+/// A solid selected chip competes with the screen's primary button for the
+/// same colour and the same weight, which is how a filter starts reading as a
+/// call to action.
+class QrshChip extends StatelessWidget {
+  const QrshChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.spaceMd,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.16) : null,
+            borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+            border: Border.all(
+              color: selected
+                  ? accent.withValues(alpha: 0.55)
+                  : theme.colorScheme.outline,
+            ),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: selected
+                  ? theme.colorScheme.onSurface
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

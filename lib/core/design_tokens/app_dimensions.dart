@@ -21,6 +21,13 @@ abstract final class AppDimensions {
   static const double radiusLg = 20;
   static const double sheetRadius = 28;
 
+  /// Chips and pills are fully rounded: 34 high with a 17 radius reads as a
+  /// capsule at any text scale.
+  static const double radiusFull = 999;
+
+  /// The icon tile inside a list row.
+  static const double iconTile = 40;
+
   // -- Strokes --------------------------------------------------------------
   static const double borderHairline = 1;
 

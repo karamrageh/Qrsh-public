@@ -403,6 +403,8 @@ class FinanceService extends ChangeNotifier {
     required String id,
     required String name,
     required AccountType type,
+    Money? creditLimit,
+    bool clearCreditLimit = false,
   }) async {
     final existing = await _repo.findAccount(id);
     if (existing == null) {
@@ -412,14 +414,35 @@ class FinanceService extends ChangeNotifier {
     if (trimmed.isEmpty) {
       throw ArgumentError('Account name must not be empty');
     }
-    final updated = existing.copyWith(
-      name: trimmed,
-      type: type,
-      kind: type == AccountType.liability
-          ? AccountKind.liability
-          : existing.kind,
-      updatedAt: DateTime.now(),
-    );
+    final kind = type == AccountType.liability
+        ? AccountKind.liability
+        : existing.kind;
+    // A limit is a ceiling on borrowing, so it only means anything on a
+    // liability account; clearing it is explicit because a null argument is
+    // otherwise indistinguishable from "leave it alone".
+    final nextLimit = type == AccountType.liability
+        ? (clearCreditLimit ? null : creditLimit ?? existing.creditLimit)
+        : null;
+    final updated = clearCreditLimit || nextLimit == null
+        ? Account(
+            id: existing.id,
+            name: trimmed,
+            type: type,
+            kind: kind,
+            currency: existing.currency,
+            openingBalance: existing.openingBalance,
+            creditLimit: nextLimit,
+            archived: existing.archived,
+            createdAt: existing.createdAt,
+            updatedAt: DateTime.now(),
+          )
+        : existing.copyWith(
+            name: trimmed,
+            type: type,
+            kind: kind,
+            creditLimit: nextLimit,
+            updatedAt: DateTime.now(),
+          );
     await _repo.updateAccount(updated);
     await _refresh();
     return updated;

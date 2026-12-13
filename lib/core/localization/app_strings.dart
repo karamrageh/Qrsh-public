@@ -48,6 +48,23 @@ class AppStrings {
   String get greeting => t('greeting');
   String get netWorth => t('netWorth');
   String get viewWealth => t('viewWealth');
+  String get toolsSection => t('toolsSection');
+  String get toolInstallments => t('toolInstallments');
+  String get toolGameya => t('toolGameya');
+  String get toolCredit => t('toolCredit');
+  String get toolInstallmentsHint => t('toolInstallmentsHint');
+  String get toolGameyaHint => t('toolGameyaHint');
+  String get toolCreditHint => t('toolCreditHint');
+  String get periodNoMovements => t('periodNoMovements');
+  String get creditTitle => t('creditTitle');
+  String get creditIntro => t('creditIntro');
+  String get creditEmptyTitle => t('creditEmptyTitle');
+  String get creditEmptyBody => t('creditEmptyBody');
+  String get creditSetLimit => t('creditSetLimit');
+  String get creditLimitField => t('creditLimitField');
+  String get creditLimitInvalid => t('creditLimitInvalid');
+  String get creditNoLimitSet => t('creditNoLimitSet');
+  String get clearLimitAction => t('clearLimitAction');
   String get periodEmptyTitle => t('periodEmptyTitle');
   String get periodEmptyBody => t('periodEmptyBody');
   String get netWorthHint => t('netWorthHint');
@@ -214,6 +231,16 @@ class AppStrings {
   String get gameyaBorrowerLender => t('gameyaBorrowerLender');
   String get gameyaNoRate => t('gameyaNoRate');
   String get gameyaDisclaimer => t('gameyaDisclaimer');
+
+  /// "The next instalment: 1,200.00 EGP · 12 January" - the figure the row
+  /// needs, in the language the screen is in.
+  String nextInstallment(String amount, String date) =>
+      isArabic ? 'القسط الجاي: $amount · $date' : 'Next: $amount · $date';
+
+  /// Used of limit, stated as borrowing capacity rather than as a balance.
+  String creditUsedOf(String used, String limit) =>
+      isArabic ? 'المستخدم $used من $limit' : '$used used of $limit';
+
   String verdictCheaper(String offer, String points, String saving) => isArabic
       ? '$offer أرخص بـ $points نقطة في الفايدة الفعلية، وتوفر $saving على المدى.'
       : '$offer is $points points cheaper on the effective rate, saving $saving over the term.';
@@ -562,6 +589,29 @@ const Map<String, String> _en = {
   'greeting': 'Good morning',
   'netWorth': 'Net worth',
   'viewWealth': 'View wealth',
+  'toolsSection': 'Tools',
+  'toolInstallments': 'Instalments',
+  'toolGameya': "Gam'eya",
+  'toolCredit': 'Credit limit',
+  'toolInstallmentsHint':
+      'Work out what an instalment really costs before you take it.',
+  'toolGameyaHint': "See what your seat in a gam'eya costs.",
+  'toolCreditHint': 'Set your card limit to see what is used and available.',
+  'periodNoMovements': 'No movements in this period. Record income or an expense and it shows up here.',
+  'creditTitle': 'Credit limit',
+  'creditIntro':
+      'A limit is not money. It is the most you could borrow, and what is '
+      'already used is what you owe.',
+  'creditEmptyTitle': 'No limit set on any card',
+  'creditEmptyBody':
+      'Set a limit on your card and this screen shows what is used, what is '
+      'left, and what it would cost you.',
+  'creditSetLimit': 'Set limit',
+  'creditLimitField': 'Limit',
+  'creditLimitInvalid': 'Enter a limit above zero, or leave it empty.',
+  'creditNoLimitSet': 'No limit set',
+  'clearLimitAction': 'Clear limit',
+
   'periodEmptyTitle': 'No movements in this period',
   'periodEmptyBody': 'Record any income or expense and it shows up here, with the net counted from what you recorded.',
   'netWorthHint': 'Your net worth updates as you add accounts and assets.',
@@ -981,6 +1031,26 @@ const Map<String, String> _ar = {
   'greeting': 'صباح الخير',
   'netWorth': 'صافي الثروة',
   'viewWealth': 'عرض الثروة',
+  'toolsSection': 'الأدوات',
+  'toolInstallments': 'الأقساط',
+  'toolGameya': 'الجمعية',
+  'toolCredit': 'حد الائتمان',
+  'toolInstallmentsHint': 'احسب التكلفة الحقيقية لأي تقسيط قبل ما تاخده.',
+  'toolGameyaHint': 'شوف دورك في الجمعية وتكلفته.',
+  'toolCreditHint': 'حدّد حد بطاقتك عشان تشوف المستخدم والمتاح.',
+  'periodNoMovements': 'مفيش حركات في الفترة دي. سجّل دخل أو مصروف وهيبان هنا.',
+  'creditTitle': 'حد الائتمان',
+  'creditIntro':
+      'الحد مش فلوس. هو أقصى اللي تقدر تستلفه، واللي اتستخدم منه هو اللي عليك.',
+  'creditEmptyTitle': 'مفيش حد متسجل على أي بطاقة',
+  'creditEmptyBody':
+      'حدّد حد بطاقتك، والشاشة دي هتوريك المستخدم والمتاح وتكلفة اللي عليك.',
+  'creditSetLimit': 'حدّد الحد',
+  'creditLimitField': 'الحد',
+  'creditLimitInvalid': 'اكتب حد أكبر من صفر، أو سيبها فاضية.',
+  'creditNoLimitSet': 'مفيش حد متسجل',
+  'clearLimitAction': 'امسح الحد',
+
   'periodEmptyTitle': 'مفيش حركات في الفترة دي',
   'periodEmptyBody':
       'سجّل أي دخل أو مصروف وهيبان هنا، والصافي بيتحسب من اللي سجلته.',
