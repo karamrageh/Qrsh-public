@@ -48,6 +48,8 @@ void main() {
       await tester.pumpWidget(_app(f));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Add asset'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Add asset'));
       await tester.pumpAndSettle();
 
@@ -87,6 +89,8 @@ void main() {
       await tester.pumpWidget(_app(f));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Add asset'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Add asset'));
       await tester.pumpAndSettle();
 

@@ -147,6 +147,8 @@ class AppStrings {
   String get growthDown => t('growthDown');
   String get growthFlat => t('growthFlat');
   String get growthNoBasis => t('growthNoBasis');
+  String get changeThisMonth => t('changeThisMonth');
+  String get noMonthHistory => t('noMonthHistory');
   String get recordContribution => t('recordContribution');
   String get contributionSaved => t('contributionSaved');
   String get valuationDate => t('valuationDate');
@@ -489,6 +491,8 @@ const Map<String, String> _en = {
   'growthGrowing': 'Growing',
   'growthDown': 'Down',
   'growthFlat': 'No change',
+  'changeThisMonth': 'Change this month',
+  'noMonthHistory': 'Not enough history yet to show a month\'s change. This appears once a reading from about a month ago exists.',
   'growthNoBasis': 'No valuation recorded yet, so there is nothing to compare. Record what it is worth now and this will show which way it has gone.',
   'recordContribution': 'Record contribution',
   'contributionSaved': 'Contribution recorded',
@@ -744,6 +748,8 @@ const Map<String, String> _ar = {
   'growthDown': 'ينخفض',
   'growthFlat': 'بلا تغيير',
   'growthNoBasis': 'لم يتم تسجيل تقييم بعد، لذا لا يوجد ما يُقارن. سجّل قيمته الآن وسيظهر هنا اتجاه التغير.',
+  'changeThisMonth': 'التغير هذا الشهر',
+  'noMonthHistory': 'لا يوجد سجل كافٍ بعد لإظهار تغير الشهر. سيظهر عندما يتوفر قيد من نحو شهر مضى.',
   'recordContribution': 'تسجيل إيداع',
   'contributionSaved': 'تم تسجيل الإيداع',
   'valuationDate': 'تاريخ التقييم',

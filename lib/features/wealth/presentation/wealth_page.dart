@@ -13,6 +13,7 @@ import '../../finance/domain/entities/asset_contribution.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/net_worth_snapshot.dart';
 import '../../finance/domain/ledger/asset_growth.dart';
+import '../../finance/domain/ledger/net_worth_change.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
 import '../../finance/presentation/finance_figures.dart';
@@ -49,6 +50,7 @@ class _WealthPageState extends ConsumerState<WealthPage> {
       valuations: valuations,
       contributions: finance?.contributions ?? const <AssetContribution>[],
     );
+    final monthChange = NetWorthChange.of(snapshots);
     final figures = resolveFinanceFigures(
       demoData: _settings.demoData,
       finance: finance,
@@ -94,6 +96,41 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
+                        const SizedBox(height: AppDimensions.spaceSm),
+                        if (monthChange.hasMonth)
+                          Row(
+                            key: const ValueKey('net-worth-month-change'),
+                            children: [
+                              Icon(
+                                monthChange.change.amount >= 0
+                                    ? Icons.arrow_upward
+                                    : Icons.arrow_downward,
+                                size: AppDimensions.iconSm,
+                                color: monthChange.change.amount >= 0
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant
+                                    : Theme.of(context).colorScheme.error,
+                              ),
+                              const SizedBox(width: AppDimensions.spaceXs),
+                              Flexible(
+                                child: Text(
+                                  '${s.changeThisMonth}: '
+                                  '${monthChange.change.amount >= 0 ? s.growthGrowing : s.growthDown} '
+                                  '${AppFinanceFormat.money(monthChange.change.abs(), locale: s.locale, symbol: s.currency)}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium,
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          Text(
+                            s.noMonthHistory,
+                            key: const ValueKey('net-worth-no-month-change'),
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
                         if (figures.hasBasis || figures.isDemo) ...[
                           const SizedBox(height: AppDimensions.spaceSm),
                           Row(
