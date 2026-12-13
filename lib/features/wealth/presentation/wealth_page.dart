@@ -59,7 +59,7 @@ class _WealthPageState extends State<WealthPage> {
     final snapshots = finance?.netWorthSnapshots ?? const <NetWorthSnapshot>[];
     // The same figure, from the same place, as Home shows.
     final netWorth = resolveNetWorthDisplay(
-      settings: widget.settings,
+      demoData: widget.settings.demoData,
       finance: finance,
       strings: s,
     );
@@ -92,51 +92,57 @@ class _WealthPageState extends State<WealthPage> {
                         ),
                         const SizedBox(height: AppDimensions.spaceXs),
                         Text(
-                          loading ? s.hidden : netWorth.text,
+                          loading
+                              ? s.hidden
+                              : netWorth.hasBasis || netWorth.isDemo
+                              ? netWorth.text
+                              : s.nothingRecordedYet,
                           key: netWorthValueKey,
                           style: AppTypography.number(
                             size: 40,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: AppDimensions.spaceSm),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FinancialIndicator(
-                                label: s.totalAssets,
-                                value: loading
-                                    ? s.hidden
-                                    : AppFinanceFormat.money(
-                                        summary?.totalAssets ??
-                                            const Money(0, Currency.egp),
-                                        locale: s.locale,
-                                        symbol: s.currency,
-                                      ),
-                                hidden: false,
-                                tone: FinancialTone.positive,
-                                compact: true,
+                        if (netWorth.hasBasis || netWorth.isDemo) ...[
+                          const SizedBox(height: AppDimensions.spaceSm),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FinancialIndicator(
+                                  label: s.totalAssets,
+                                  value: loading
+                                      ? s.hidden
+                                      : AppFinanceFormat.money(
+                                          summary?.totalAssets ??
+                                              const Money(0, Currency.egp),
+                                          locale: s.locale,
+                                          symbol: s.currency,
+                                        ),
+                                  hidden: false,
+                                  tone: FinancialTone.positive,
+                                  compact: true,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: AppDimensions.spaceMd),
-                            Expanded(
-                              child: FinancialIndicator(
-                                label: s.liabilities,
-                                value: loading
-                                    ? s.hidden
-                                    : AppFinanceFormat.money(
-                                        summary?.totalLiabilities ??
-                                            const Money(0, Currency.egp),
-                                        locale: s.locale,
-                                        symbol: s.currency,
-                                      ),
-                                hidden: false,
-                                tone: FinancialTone.negative,
-                                compact: true,
+                              const SizedBox(width: AppDimensions.spaceMd),
+                              Expanded(
+                                child: FinancialIndicator(
+                                  label: s.liabilities,
+                                  value: loading
+                                      ? s.hidden
+                                      : AppFinanceFormat.money(
+                                          summary?.totalLiabilities ??
+                                              const Money(0, Currency.egp),
+                                          locale: s.locale,
+                                          symbol: s.currency,
+                                        ),
+                                  hidden: false,
+                                  tone: FinancialTone.negative,
+                                  compact: true,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),

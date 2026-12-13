@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_strings.dart';
-import '../../../core/settings/app_settings_controller.dart';
 import '../domain/entities/money.dart';
 import '../finance_service.dart';
 
@@ -13,18 +12,27 @@ import '../finance_service.dart';
 /// summary, so with demonstration data on the two screens disagreed about the
 /// same number. The value and its provenance are resolved here and nowhere
 /// else, and every screen that shows net worth calls this.
-({String text, bool isDemo}) resolveNetWorthDisplay({
-  required AppSettingsController settings,
+({String text, bool isDemo, bool hasBasis}) resolveNetWorthDisplay({
+  required bool demoData,
   required FinanceService? finance,
   required AppStrings strings,
 }) {
-  if (settings.demoData) {
+  // Whether the user has recorded anything at all. A summary of an empty
+  // database is a row of zeros, and a zero the user never entered is a figure
+  // that lies about their money.
+  final hasBasis =
+      finance != null &&
+      (finance.accounts.isNotEmpty ||
+          finance.transactions.isNotEmpty ||
+          finance.assets.isNotEmpty);
+
+  if (demoData) {
     final demo =
         finance?.demoValues(strings.locale, strings.currency) ??
         const <String, String>{};
     final text = demo['netWorth'];
     if (text != null && text.isNotEmpty) {
-      return (text: text, isDemo: true);
+      return (text: text, isDemo: true, hasBasis: hasBasis);
     }
   }
   final money = finance?.summary.netWorth ?? const Money(0, Currency.egp);
@@ -35,6 +43,7 @@ import '../finance_service.dart';
       symbol: strings.currency,
     ),
     isDemo: false,
+    hasBasis: hasBasis,
   );
 }
 

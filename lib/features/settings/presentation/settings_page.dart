@@ -6,6 +6,9 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 
+/// The switch that turns demonstration data on and off, on every screen.
+const demoDataSwitchKey = ValueKey('demo-data-switch');
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.settings});
 
@@ -97,9 +100,12 @@ class SettingsPage extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppDimensions.spaceMd),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  Text(s.data, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: AppDimensions.spaceXs),
                   QrshCard(
                     child: SwitchListTile(
+                      key: demoDataSwitchKey,
                       contentPadding: EdgeInsets.zero,
                       value: settings.demoData,
                       onChanged: settings.setDemoData,

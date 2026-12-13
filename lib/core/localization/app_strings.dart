@@ -57,6 +57,7 @@ class AppStrings {
   String get demoHint => t('demoHint');
   String get emptyTitle => t('emptyTitle');
   String get emptyBody => t('emptyBody');
+  String get nothingRecordedYet => t('nothingRecordedYet');
   String get balanceVisible => t('balanceVisible');
   String get balanceHidden => t('balanceHidden');
   String get language => t('language');
@@ -64,6 +65,7 @@ class AppStrings {
   String get system => t('system');
   String get light => t('light');
   String get dark => t('dark');
+  String get data => t('data');
   String get useDemoData => t('useDemoData');
   String get demoDataSubtitle => t('demoDataSubtitle');
   String get about => t('about');
@@ -380,7 +382,8 @@ const Map<String, String> _en = {
   'demoData': 'Demonstration data',
   'demoHint': 'Sample values for UI preview only',
   'emptyTitle': 'Nothing here yet',
-  'emptyBody': 'Enable demonstration data in Settings to preview this area.',
+  'emptyBody': 'Add your first record and it will appear here.',
+  'nothingRecordedYet': 'Nothing recorded yet',
   'balanceVisible': 'Hide balances',
   'balanceHidden': 'Show balances',
   'language': 'Language',
@@ -388,6 +391,7 @@ const Map<String, String> _en = {
   'system': 'System',
   'light': 'Light',
   'dark': 'Dark',
+  'data': 'Data',
   'useDemoData': 'Use demonstration data',
   'demoDataSubtitle': 'Shows sample values instead of an empty state',
   'about': 'About',
@@ -623,7 +627,8 @@ const Map<String, String> _ar = {
   'demoData': 'بيانات تجريبية',
   'demoHint': 'قيم تجريبية لمعاينة الواجهة فقط',
   'emptyTitle': 'لا يوجد شيء بعد',
-  'emptyBody': 'فعّل البيانات التجريبية من الإعدادات لمعاينة هذا القسم.',
+  'emptyBody': 'أضف أول سجل وسيظهر هنا.',
+  'nothingRecordedYet': 'لا يوجد شيء مسجل بعد',
   'balanceVisible': 'إخفاء الأرصدة',
   'balanceHidden': 'إظهار الأرصدة',
   'language': 'اللغة',
@@ -631,6 +636,7 @@ const Map<String, String> _ar = {
   'system': 'النظام',
   'light': 'فاتح',
   'dark': 'داكن',
+  'data': 'البيانات',
   'useDemoData': 'استخدام بيانات تجريبية',
   'demoDataSubtitle': 'يعرض قيماً تجريبية بدلاً من الحالة الفارغة',
   'about': 'حول',

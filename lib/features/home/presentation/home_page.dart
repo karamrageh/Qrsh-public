@@ -56,18 +56,18 @@ class _HomePageState extends State<HomePage> {
 
   /// Resolves the value to display: real summary when available, demo values
   /// when demo mode is on, or a zero placeholder otherwise.
-  ({String text, bool isDemo}) _displayValue(String demoKey) {
+  ({String text, bool isDemo, bool hasBasis}) _displayValue(String demoKey) {
     final s = AppLocalizations.of(context);
     if (demoKey == 'netWorth') {
       return resolveNetWorthDisplay(
-        settings: widget.settings,
+        demoData: widget.settings.demoData,
         finance: _finance,
         strings: s,
       );
     }
     if (widget.settings.demoData) {
       final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
-      return (text: demo[demoKey] ?? '0', isDemo: true);
+      return (text: demo[demoKey] ?? '0', isDemo: true, hasBasis: true);
     }
     if (_summary != null) {
       final map = {
@@ -89,10 +89,11 @@ class _HomePageState extends State<HomePage> {
             symbol: s.currency,
           ),
           isDemo: false,
+          hasBasis: true,
         );
       }
     }
-    return (text: '0', isDemo: false);
+    return (text: '0', isDemo: false, hasBasis: false);
   }
 
   @override
@@ -141,34 +142,41 @@ class _HomePageState extends State<HomePage> {
                         visible: _valuesVisible,
                         onToggle: () =>
                             setState(() => _valuesVisible = !_valuesVisible),
-                        value: _displayValue('netWorth').text,
+                        value:
+                            _displayValue('netWorth').hasBasis ||
+                                _displayValue('netWorth').isDemo
+                            ? _displayValue('netWorth').text
+                            : s.nothingRecordedYet,
                         isDemo: _displayValue('netWorth').isDemo,
+                        onDemoTap: widget.onOpenSettings,
                         loading: loading,
                       ),
                       const SizedBox(height: AppDimensions.spaceLg),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FinancialIndicator(
-                              label: s.assets,
-                              value: _displayValue('assets').text,
-                              hidden: !_valuesVisible,
-                              tone: FinancialTone.positive,
-                              compact: true,
+                      if (_displayValue('netWorth').hasBasis ||
+                          _displayValue('netWorth').isDemo)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FinancialIndicator(
+                                label: s.assets,
+                                value: _displayValue('assets').text,
+                                hidden: !_valuesVisible,
+                                tone: FinancialTone.positive,
+                                compact: true,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: AppDimensions.spaceMd),
-                          Expanded(
-                            child: FinancialIndicator(
-                              label: s.liabilities,
-                              value: _displayValue('liabilities').text,
-                              hidden: !_valuesVisible,
-                              tone: FinancialTone.negative,
-                              compact: true,
+                            const SizedBox(width: AppDimensions.spaceMd),
+                            Expanded(
+                              child: FinancialIndicator(
+                                label: s.liabilities,
+                                value: _displayValue('liabilities').text,
+                                hidden: !_valuesVisible,
+                                tone: FinancialTone.negative,
+                                compact: true,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: AppDimensions.spaceLg),
                       const SizedBox(height: AppDimensions.spaceLg),
                       SectionHeader(title: s.upcomingObligations),
@@ -247,6 +255,7 @@ class _NetWorthHeader extends StatelessWidget {
     required this.onToggle,
     required this.value,
     required this.isDemo,
+    this.onDemoTap,
     this.loading = false,
   });
 
@@ -256,6 +265,11 @@ class _NetWorthHeader extends StatelessWidget {
   final VoidCallback onToggle;
   final String value;
   final bool isDemo;
+
+  /// Where the demonstration banner sends the user: the switch that turns it
+  /// off. A banner that only says "sample values" leaves the user looking for
+  /// the control that changes it.
+  final VoidCallback? onDemoTap;
   final bool loading;
 
   @override
@@ -300,10 +314,31 @@ class _NetWorthHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppDimensions.spaceSm),
-          Text(
-            isDemo ? strings.demoHint : strings.netWorthHint,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
+          if (isDemo && onDemoTap != null)
+            InkWell(
+              key: const ValueKey('demo-banner-link'),
+              onTap: onDemoTap,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      strings.demoHint,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    size: AppDimensions.iconSm,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            )
+          else
+            Text(
+              isDemo ? strings.demoHint : strings.netWorthHint,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
         ],
       ),
     );
