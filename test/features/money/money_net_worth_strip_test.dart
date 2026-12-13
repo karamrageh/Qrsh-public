@@ -7,6 +7,8 @@ import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/money/presentation/money_page.dart';
 
+import '../../support/providers.dart';
+
 AppSettingsController _settings({bool demo = false}) => AppSettingsController(
   storage: InMemorySettingsStorage({
     AppSettingsController.onboardingKey: 'true',
@@ -33,12 +35,10 @@ Future<void> _pump(
   final finance = _finance(settings);
   await finance.initialize();
   await tester.pumpWidget(
-    MaterialApp(
-      home: MoneyPage(
-        settings: settings,
-        finance: finance,
-        onOpenWealth: onOpenWealth,
-      ),
+    withProviders(
+      MaterialApp(home: MoneyPage(onOpenWealth: onOpenWealth)),
+      settings: settings,
+      finance: finance,
     ),
   );
   await tester.pumpAndSettle();

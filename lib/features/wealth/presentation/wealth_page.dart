@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
@@ -11,41 +12,24 @@ import '../../finance/domain/entities/asset.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/net_worth_snapshot.dart';
 import '../../finance/finance_service.dart';
+import '../../../app/providers.dart';
 import '../../finance/presentation/net_worth_display.dart';
 
-class WealthPage extends StatefulWidget {
-  const WealthPage({super.key, required this.settings, this.finance});
-
-  final AppSettingsController settings;
-  final FinanceService? finance;
+class WealthPage extends ConsumerStatefulWidget {
+  const WealthPage({super.key});
 
   @override
-  State<WealthPage> createState() => _WealthPageState();
+  ConsumerState<WealthPage> createState() => _WealthPageState();
 }
 
-class _WealthPageState extends State<WealthPage> {
-  FinanceService? get _finance => widget.finance;
-
-  @override
-  void initState() {
-    super.initState();
-    _finance?.addListener(_onFinanceChange);
-  }
-
-  @override
-  void dispose() {
-    _finance?.removeListener(_onFinanceChange);
-    super.dispose();
-  }
-
-  void _onFinanceChange() {
-    if (mounted) setState(() {});
-  }
+class _WealthPageState extends ConsumerState<WealthPage> {
+  FinanceService? get _finance => ref.watch(financeProvider);
+  AppSettingsController get _settings => ref.watch(settingsProvider);
 
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    final showDemo = widget.settings.demoData;
+    final showDemo = _settings.demoData;
     final finance = _finance;
     final loading = finance?.isLoading ?? false;
     final summary = finance?.summary;
@@ -59,7 +43,7 @@ class _WealthPageState extends State<WealthPage> {
     final snapshots = finance?.netWorthSnapshots ?? const <NetWorthSnapshot>[];
     // The same figure, from the same place, as Home shows.
     final netWorth = resolveNetWorthDisplay(
-      demoData: widget.settings.demoData,
+      demoData: _settings.demoData,
       finance: finance,
       strings: s,
     );

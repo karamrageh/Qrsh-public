@@ -8,17 +8,22 @@ import 'package:qrsh/features/finance/domain/entities/account.dart';
 import 'package:qrsh/features/journey/presentation/journey_page.dart';
 
 import '../finance/support/finance_test_fixture.dart';
+import '../../support/providers.dart';
 
 Widget _app(FinanceTestFixture f) {
-  return MaterialApp(
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      flutter_localizations.GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-      AppLocalizations(),
-    ],
-    home: JourneyPage(settings: f.settings, finance: f.service),
+  return withProviders(
+    MaterialApp(
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        flutter_localizations.GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        AppLocalizations(),
+      ],
+      home: const JourneyPage(),
+    ),
+    settings: f.settings,
+    finance: f.service,
   );
 }
 

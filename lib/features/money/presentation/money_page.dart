@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
@@ -11,49 +12,27 @@ import '../../finance/domain/entities/account.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/finance_service.dart';
+import '../../../app/providers.dart';
 
-class MoneyPage extends StatefulWidget {
-  const MoneyPage({
-    super.key,
-    required this.settings,
-    this.finance,
-    this.onOpenTransactions,
-    this.onOpenWealth,
-  });
+class MoneyPage extends ConsumerStatefulWidget {
+  const MoneyPage({super.key, this.onOpenTransactions, this.onOpenWealth});
 
-  final AppSettingsController settings;
-  final FinanceService? finance;
   final VoidCallback? onOpenTransactions;
   final VoidCallback? onOpenWealth;
 
   @override
-  State<MoneyPage> createState() => _MoneyPageState();
+  ConsumerState<MoneyPage> createState() => _MoneyPageState();
 }
 
-class _MoneyPageState extends State<MoneyPage> {
-  FinanceService? get _finance => widget.finance;
-
-  @override
-  void initState() {
-    super.initState();
-    _finance?.addListener(_onFinanceChange);
-  }
-
-  @override
-  void dispose() {
-    _finance?.removeListener(_onFinanceChange);
-    super.dispose();
-  }
-
-  void _onFinanceChange() {
-    if (mounted) setState(() {});
-  }
+class _MoneyPageState extends ConsumerState<MoneyPage> {
+  FinanceService? get _finance => ref.watch(financeProvider);
+  AppSettingsController get _settings => ref.watch(settingsProvider);
 
   /// True when there is genuinely nothing to report. An empty database is not
   /// a balance of zero, and showing 0.00 for it is a number the user never
   /// entered.
   bool get _hasNothingToReport {
-    if (widget.settings.demoData) return false;
+    if (_settings.demoData) return false;
     final finance = _finance;
     if (finance == null) return true;
     return finance.accounts.isEmpty && finance.transactions.isEmpty;
@@ -64,7 +43,7 @@ class _MoneyPageState extends State<MoneyPage> {
   /// like a real balance.
   String _netWorthText(AppStrings s) {
     if (_hasNothingToReport) return '';
-    if (widget.settings.demoData) {
+    if (_settings.demoData) {
       final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
       return demo['netWorth'] ?? '';
     }
@@ -79,7 +58,7 @@ class _MoneyPageState extends State<MoneyPage> {
 
   String _totalBalanceText(AppStrings s) {
     if (_hasNothingToReport) return '';
-    final showDemo = widget.settings.demoData;
+    final showDemo = _settings.demoData;
     if (showDemo) {
       final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
       return demo['totalBalance'] ?? '';
@@ -98,7 +77,7 @@ class _MoneyPageState extends State<MoneyPage> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    final showDemo = widget.settings.demoData;
+    final showDemo = _settings.demoData;
     final loading = _finance?.isLoading ?? false;
     final activeAccounts = _finance?.activeAccounts ?? const [];
     final archivedAccounts =

@@ -7,30 +7,34 @@ import 'package:qrsh/core/localization/app_localizations.dart';
 import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
 
 import '../finance/support/finance_test_fixture.dart';
+import '../../support/providers.dart';
 
 /// Host that opens the sheet as a real modal route, so the tests can observe
 /// the sheet closing on success the way the app does it.
 Widget _host(FinanceTestFixture fixture) {
-  return MaterialApp(
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      flutter_localizations.GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-      AppLocalizations(),
-    ],
-    home: Scaffold(
-      body: Builder(
-        builder: (context) => TextButton(
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => QuickAddSheet(finance: fixture.service),
+  return withProviders(
+    MaterialApp(
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        flutter_localizations.GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        AppLocalizations(),
+      ],
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => const QuickAddSheet(),
+            ),
+            child: const Text('open-sheet'),
           ),
-          child: const Text('open-sheet'),
         ),
       ),
     ),
+    finance: fixture.service,
   );
 }
 

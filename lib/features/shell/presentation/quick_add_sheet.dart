@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
@@ -10,22 +11,23 @@ import '../../finance/domain/entities/category.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/finance_errors.dart';
 import '../../finance/finance_service.dart';
+import '../../../app/providers.dart';
 
 /// Functional Quick Add action sheet.
 ///
 /// Supports income, expense, internal transfer, new borrowing, debt principal
 /// repayment and fees. All values are captured as integer minor currency units
 /// and persisted through [FinanceService]. No financial action is a preview.
-class QuickAddSheet extends StatefulWidget {
-  const QuickAddSheet({super.key, this.finance});
-
-  final FinanceService? finance;
+class QuickAddSheet extends ConsumerStatefulWidget {
+  const QuickAddSheet({super.key});
 
   @override
-  State<QuickAddSheet> createState() => _QuickAddSheetState();
+  ConsumerState<QuickAddSheet> createState() => _QuickAddSheetState();
 }
 
-class _QuickAddSheetState extends State<QuickAddSheet> {
+class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
+  FinanceService? get _finance => ref.watch(financeProvider);
+
   _OperationType _operation = _OperationType.expense;
   String _accountId = '';
   String _counterpartAccountId = '';
@@ -67,7 +69,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       _OperationType.borrowing ||
       _OperationType.repayment => AccountKind.asset,
     };
-    return widget.finance?.activeAccounts
+    return _finance?.activeAccounts
             .where((a) => kind == null || a.kind == kind)
             .map((a) => (id: a.id, label: a.name))
             .toList() ??
@@ -80,7 +82,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   /// for every operation let an expense be filed as income. Transfers,
   /// borrowing and repayment do not carry a category at all, so they get none.
   List<({String id, String label})> get _categories =>
-      widget.finance?.categories
+      _finance?.categories
           .where((c) => c.type == _categoryTypeForOperation)
           .map((c) => (id: c.id, label: c.name))
           .toList() ??
@@ -107,7 +109,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     final kind = _operation == _OperationType.transfer
         ? AccountKind.asset
         : AccountKind.liability;
-    return widget.finance?.activeAccounts
+    return _finance?.activeAccounts
             .where((a) => a.kind == kind)
             .map((a) => (id: a.id, label: a.name))
             .toList() ??
@@ -121,7 +123,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
 
   Future<void> _submit() async {
     if (_submitting) return;
-    final finance = widget.finance;
+    final finance = _finance;
     if (finance == null) {
       Navigator.of(context).pop();
       return;
@@ -370,7 +372,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   }
 
   Future<void> _showCreateAccountDialog() async {
-    final finance = widget.finance;
+    final finance = _finance;
     if (finance == null) return;
     final s = AppLocalizations.of(context);
 

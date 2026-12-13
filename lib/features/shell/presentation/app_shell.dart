@@ -1,10 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/routing/qrsh_page_route.dart';
-import '../../../core/settings/app_settings_controller.dart';
-import '../../finance/finance_service.dart';
 import '../../home/presentation/home_page.dart';
 import '../../journey/presentation/journey_page.dart';
 import '../../money/presentation/money_page.dart';
@@ -23,17 +22,12 @@ import 'quick_add_sheet.dart';
 /// Pages are built once and kept in an [IndexedStack], so switching tabs keeps
 /// each destination's scroll position and does not rebuild four widget trees on
 /// every frame.
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({
     super.key,
-    required this.settings,
-    this.finance,
     this.initialIndex = 0,
     this.autoOpenQuickAdd = false,
   });
-
-  final AppSettingsController settings;
-  final FinanceService? finance;
 
   /// Index into the destination list, not the slot list. Kept for the preview
   /// deep links in [QrshApp].
@@ -42,10 +36,10 @@ class AppShell extends StatefulWidget {
   final bool autoOpenQuickAdd;
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   static const int _homeSlot = 0;
   static const int _moneySlot = 1;
   static const int _learnSlot = 3;
@@ -82,20 +76,13 @@ class _AppShellState extends State<AppShell> {
 
   List<Widget> _buildPages() {
     return [
-      HomePage(
-        settings: widget.settings,
-        finance: widget.finance,
-        onOpenProfile: _openProfile,
-        onOpenSettings: _openSettings,
-      ),
+      HomePage(onOpenProfile: _openProfile, onOpenSettings: _openSettings),
       MoneyPage(
-        settings: widget.settings,
-        finance: widget.finance,
-        onOpenTransactions: widget.finance != null ? _openTransactions : null,
+        onOpenTransactions: _openTransactions,
         onOpenWealth: _goToWealth,
       ),
-      JourneyPage(settings: widget.settings, finance: widget.finance),
-      WealthPage(settings: widget.settings, finance: widget.finance),
+      const JourneyPage(),
+      const WealthPage(),
     ];
   }
 
@@ -105,23 +92,20 @@ class _AppShellState extends State<AppShell> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => QuickAddSheet(finance: widget.finance),
+      builder: (_) => const QuickAddSheet(),
     );
   }
 
   void _openProfile() {
-    QrshPageRoute.push<void>(context, ProfilePage(settings: widget.settings));
+    QrshPageRoute.push<void>(context, const ProfilePage());
   }
 
   void _openSettings() {
-    QrshPageRoute.push<void>(context, SettingsPage(settings: widget.settings));
+    QrshPageRoute.push<void>(context, const SettingsPage());
   }
 
   void _openTransactions() {
-    QrshPageRoute.push<void>(
-      context,
-      TransactionsPage(settings: widget.settings, finance: widget.finance!),
-    );
+    QrshPageRoute.push<void>(context, const TransactionsPage());
   }
 
   @override

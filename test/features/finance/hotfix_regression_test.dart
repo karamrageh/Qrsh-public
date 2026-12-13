@@ -16,6 +16,8 @@ import 'package:qrsh/features/money/presentation/money_page.dart';
 import 'package:qrsh/features/settings/presentation/settings_page.dart';
 import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
 
+import '../../support/providers.dart';
+
 class _HotfixFixture {
   _HotfixFixture({bool demo = false, String locale = 'en'})
     : _db = AppDatabase(NativeDatabase.memory()),
@@ -47,17 +49,27 @@ class _HotfixFixture {
   }
 }
 
-Widget _wrap(Widget child, AppSettingsController settings) {
-  return MaterialApp(
-    locale: settings.locale,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: [
-      const AppLocalizations(),
-      ...GlobalMaterialLocalizations.delegates,
-    ],
-    home: child,
+Widget _wrap(
+  Widget child,
+  AppSettingsController settings, {
+  FinanceService? finance,
+}) {
+  return withProviders(
+    MaterialApp(
+      locale: settings.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: [
+        const AppLocalizations(),
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      home: child,
+    ),
+    settings: settings,
+    finance: finance,
   );
 }
+
+void _noop() {}
 
 void main() {
   group('QRSH-HOTFIX-001 regressions', () {
@@ -70,8 +82,9 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          Scaffold(body: QuickAddSheet(finance: fixture.service)),
+          const Scaffold(body: QuickAddSheet()),
           fixture.settings,
+          finance: fixture.service,
         ),
       );
       await tester.pumpAndSettle();
@@ -121,11 +134,9 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          MoneyPage(
-            settings: demoFixture.settings,
-            finance: demoFixture.service,
-          ),
+          const MoneyPage(),
           demoFixture.settings,
+          finance: demoFixture.service,
         ),
       );
       await tester.pumpAndSettle();
@@ -153,11 +164,9 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          MoneyPage(
-            settings: liveFixture.settings,
-            finance: liveFixture.service,
-          ),
+          const MoneyPage(),
           liveFixture.settings,
+          finance: liveFixture.service,
         ),
       );
       await tester.pumpAndSettle();
@@ -179,13 +188,9 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          HomePage(
-            settings: fixture.settings,
-            finance: fixture.service,
-            onOpenProfile: () {},
-            onOpenSettings: () {},
-          ),
+          const HomePage(onOpenProfile: _noop, onOpenSettings: _noop),
           fixture.settings,
+          finance: fixture.service,
         ),
       );
       await tester.pumpAndSettle();
@@ -215,13 +220,9 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          HomePage(
-            settings: fixture.settings,
-            finance: fixture.service,
-            onOpenProfile: () {},
-            onOpenSettings: () {},
-          ),
+          const HomePage(onOpenProfile: _noop, onOpenSettings: _noop),
           fixture.settings,
+          finance: fixture.service,
         ),
       );
       await tester.pumpAndSettle();
@@ -242,8 +243,9 @@ void main() {
 
         await tester.pumpWidget(
           _wrap(
-            Scaffold(body: QuickAddSheet(finance: fixture.service)),
+            const Scaffold(body: QuickAddSheet()),
             fixture.settings,
+            finance: fixture.service,
           ),
         );
         await tester.pumpAndSettle();
@@ -264,9 +266,7 @@ void main() {
       await fixture.init();
       addTearDown(fixture.dispose);
 
-      await tester.pumpWidget(
-        _wrap(SettingsPage(settings: fixture.settings), fixture.settings),
-      );
+      await tester.pumpWidget(_wrap(const SettingsPage(), fixture.settings));
       await tester.pumpAndSettle();
 
       final s = const AppStrings(Locale('ar'));

@@ -7,6 +7,8 @@ import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/shell/presentation/app_shell.dart';
 
+import '../../support/providers.dart';
+
 FinanceService _finance(AppSettingsController settings) {
   final finance = FinanceService(
     database: AppDatabase(NativeDatabase.memory()),
@@ -25,8 +27,10 @@ AppSettingsController _settings() => AppSettingsController(
 Future<void> _pumpShell(WidgetTester tester) async {
   final settings = _settings();
   await tester.pumpWidget(
-    MaterialApp(
-      home: AppShell(settings: settings, finance: _finance(settings)),
+    withProviders(
+      const MaterialApp(home: AppShell()),
+      settings: settings,
+      finance: _finance(settings),
     ),
   );
   await tester.pumpAndSettle();

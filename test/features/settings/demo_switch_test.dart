@@ -11,6 +11,7 @@ import 'package:qrsh/features/home/presentation/home_page.dart';
 import 'package:qrsh/features/settings/presentation/settings_page.dart';
 
 import '../finance/support/finance_test_fixture.dart';
+import '../../support/providers.dart';
 
 Widget _wrap(Widget page) {
   return MaterialApp(
@@ -26,11 +27,21 @@ Widget _wrap(Widget page) {
 }
 
 Widget _home(AppSettingsController settings, FinanceTestFixture fixture) {
-  return HomePage(
+  return withProviders(
+    HomePage(onOpenProfile: () {}, onOpenSettings: () {}),
     settings: settings,
     finance: fixture.service,
-    onOpenProfile: () {},
-    onOpenSettings: () {},
+  );
+}
+
+Widget _settingsPage(
+  AppSettingsController settings,
+  FinanceTestFixture fixture,
+) {
+  return withProviders(
+    const SettingsPage(),
+    settings: settings,
+    finance: fixture.service,
   );
 }
 
@@ -67,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(demoFigure), findsWidgets);
 
-      await tester.pumpWidget(_wrap(SettingsPage(settings: ctx.settings)));
+      await tester.pumpWidget(_wrap(_settingsPage(ctx.settings, ctx.fixture)));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
@@ -90,11 +101,13 @@ void main() {
       var openedSettings = 0;
       await tester.pumpWidget(
         _wrap(
-          HomePage(
+          withProviders(
+            HomePage(
+              onOpenProfile: () {},
+              onOpenSettings: () => openedSettings++,
+            ),
             settings: ctx.settings,
             finance: ctx.fixture.service,
-            onOpenProfile: () {},
-            onOpenSettings: () => openedSettings++,
           ),
         ),
       );
@@ -142,7 +155,7 @@ void main() {
         ctx.settings.dispose();
       });
 
-      await tester.pumpWidget(_wrap(SettingsPage(settings: ctx.settings)));
+      await tester.pumpWidget(_wrap(_settingsPage(ctx.settings, ctx.fixture)));
       await tester.pumpAndSettle();
 
       final s = const AppStrings(Locale('en'));

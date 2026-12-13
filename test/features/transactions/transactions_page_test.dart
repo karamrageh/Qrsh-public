@@ -16,6 +16,8 @@ import 'package:qrsh/features/finance/domain/entities/transaction.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/transactions/presentation/transactions_page.dart';
 
+import '../../support/providers.dart';
+
 /// Widget tests for the transaction history screen.
 ///
 /// Covers the defects identified during external review: every filter
@@ -23,11 +25,12 @@ import 'package:qrsh/features/transactions/presentation/transactions_page.dart';
 /// wiring. All persistence runs against a real in-memory Drift database so
 /// the screen is exercised against genuine records.
 class _TestFixture {
-  _TestFixture(this.db, this.repo, this.service);
+  _TestFixture(this.db, this.repo, this.service, this.settingsForTest);
 
   final AppDatabase db;
   final DriftFinanceRepository repo;
   final FinanceService service;
+  final AppSettingsController settingsForTest;
 
   static _TestFixture create() {
     final connection = NativeDatabase.memory();
@@ -37,7 +40,7 @@ class _TestFixture {
       storage: InMemorySettingsStorage({}),
     );
     final service = FinanceService(database: database, settings: settings);
-    return _TestFixture(database, repo, service);
+    return _TestFixture(database, repo, service, settings);
   }
 
   Future<void> seed() async {
@@ -120,19 +123,20 @@ class _TestFixture {
 }
 
 Widget _material(_TestFixture f, {Locale? locale}) {
-  return MaterialApp(
-    locale: locale,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      flutter_localizations.GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-      AppLocalizations(),
-    ],
-    home: TransactionsPage(
-      settings: AppSettingsController(storage: InMemorySettingsStorage({})),
-      finance: f.service,
+  return withProviders(
+    MaterialApp(
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        flutter_localizations.GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        AppLocalizations(),
+      ],
+      home: const TransactionsPage(),
     ),
+    settings: f.settingsForTest,
+    finance: f.service,
   );
 }
 

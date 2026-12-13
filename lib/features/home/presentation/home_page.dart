@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
@@ -11,48 +12,30 @@ import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/domain/ledger/finance_ledger.dart';
 import '../../finance/finance_service.dart';
+import '../../../app/providers.dart';
 import '../../finance/presentation/net_worth_display.dart';
 
 /// Home dashboard shell. Values come from the live [FinanceService] when
 /// available; otherwise the clearly-labelled demonstration data is shown.
-class HomePage extends StatefulWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({
     super.key,
-    required this.settings,
-    this.finance,
     required this.onOpenProfile,
     required this.onOpenSettings,
   });
 
-  final AppSettingsController settings;
-  final FinanceService? finance;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> {
   bool _valuesVisible = true;
-  FinanceService? get _finance => widget.finance;
+  FinanceService? get _finance => ref.watch(financeProvider);
+  AppSettingsController get _settings => ref.watch(settingsProvider);
   FinanceSummary? get _summary => _finance?.summary;
-
-  @override
-  void dispose() {
-    _finance?.removeListener(_onFinanceChange);
-    super.dispose();
-  }
-
-  void _onFinanceChange() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _finance?.addListener(_onFinanceChange);
-  }
 
   /// Resolves the value to display: real summary when available, demo values
   /// when demo mode is on, or a zero placeholder otherwise.
@@ -60,12 +43,12 @@ class _HomePageState extends State<HomePage> {
     final s = AppLocalizations.of(context);
     if (demoKey == 'netWorth') {
       return resolveNetWorthDisplay(
-        demoData: widget.settings.demoData,
+        demoData: _settings.demoData,
         finance: _finance,
         strings: s,
       );
     }
-    if (widget.settings.demoData) {
+    if (_settings.demoData) {
       final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
       return (text: demo[demoKey] ?? '0', isDemo: true, hasBasis: true);
     }
@@ -100,7 +83,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final showDemo = widget.settings.demoData;
+    final showDemo = _settings.demoData;
     final loading = _finance?.isLoading ?? false;
     final hasData =
         (_finance?.accounts.isNotEmpty ?? false) ||

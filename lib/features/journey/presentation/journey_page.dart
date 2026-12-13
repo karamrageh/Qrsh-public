@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
@@ -6,39 +7,22 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../finance/finance_service.dart';
+import '../../../app/providers.dart';
 import '../../gamification/domain/gamification.dart';
 
 /// Functional financial journey: persisted XP, levels, achievements and
 /// activity. All progression is derived from real persisted events; demo mode
 /// never fabricates progress.
-class JourneyPage extends StatefulWidget {
-  const JourneyPage({super.key, required this.settings, this.finance});
-
-  final AppSettingsController settings;
-  final FinanceService? finance;
+class JourneyPage extends ConsumerStatefulWidget {
+  const JourneyPage({super.key});
 
   @override
-  State<JourneyPage> createState() => _JourneyPageState();
+  ConsumerState<JourneyPage> createState() => _JourneyPageState();
 }
 
-class _JourneyPageState extends State<JourneyPage> {
-  FinanceService? get _finance => widget.finance;
-
-  @override
-  void initState() {
-    super.initState();
-    _finance?.addListener(_onFinanceChange);
-  }
-
-  @override
-  void dispose() {
-    _finance?.removeListener(_onFinanceChange);
-    super.dispose();
-  }
-
-  void _onFinanceChange() {
-    if (mounted) setState(() {});
-  }
+class _JourneyPageState extends ConsumerState<JourneyPage> {
+  FinanceService? get _finance => ref.watch(financeProvider);
+  AppSettingsController get _settings => ref.watch(settingsProvider);
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +231,7 @@ class _JourneyPageState extends State<JourneyPage> {
                       ),
                     ),
                   ],
-                  if (widget.settings.demoData) ...[
+                  if (_settings.demoData) ...[
                     const SizedBox(height: AppDimensions.spaceMd),
                     Text(s.demoHint, style: theme.textTheme.labelMedium),
                   ],

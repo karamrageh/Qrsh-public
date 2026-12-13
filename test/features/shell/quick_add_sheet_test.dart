@@ -5,8 +5,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/localization/app_localizations.dart';
 import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
+import 'package:drift/native.dart';
+import 'package:qrsh/core/settings/app_settings_controller.dart';
+import 'package:qrsh/core/settings/settings_storage.dart';
+import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/features/finance/finance_service.dart';
 
-Widget _sheetHost() {
+import '../../support/providers.dart';
+
+/// A real service on an in-memory database: the sheet reads it through the
+/// provider, exactly as the app supplies it.
+FinanceService _financeService() {
+  final settings = AppSettingsController(
+    storage: InMemorySettingsStorage({AppSettingsController.demoKey: 'false'}),
+  );
+  final finance = FinanceService(
+    database: AppDatabase(NativeDatabase.memory()),
+    settings: settings,
+  );
+  addTearDown(() async {
+    await finance.close();
+    settings.dispose();
+  });
+  return finance;
+}
+
+Widget _sheetHost(FinanceService finance) {
   return MaterialApp(
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: const [
@@ -15,11 +39,11 @@ Widget _sheetHost() {
       GlobalCupertinoLocalizations.delegate,
       AppLocalizations(),
     ],
-    home: const Scaffold(
+    home: Scaffold(
       // The real sheet lives in a modal route, not a Scaffold body. Keeping
       // resize disabled preserves the ambient viewInsets for this test.
       resizeToAvoidBottomInset: false,
-      body: QuickAddSheet(),
+      body: withProviders(const QuickAddSheet(), finance: finance),
     ),
   );
 }
@@ -34,7 +58,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
 
-      await tester.pumpWidget(_sheetHost());
+      await tester.pumpWidget(_sheetHost(_financeService()));
       await tester.pumpAndSettle();
 
       final sheetContext = tester.element(find.byType(QuickAddSheet));
@@ -56,7 +80,7 @@ void main() {
     testWidgets('does not add padding when the keyboard is closed', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(_sheetHost());
+      await tester.pumpWidget(_sheetHost(_financeService()));
       await tester.pumpAndSettle();
 
       final insetPadding = tester.widget<AnimatedPadding>(

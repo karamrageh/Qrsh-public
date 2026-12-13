@@ -7,6 +7,8 @@ import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/home/presentation/home_page.dart';
 
+import '../../support/providers.dart';
+
 AppSettingsController _settings() => AppSettingsController(
   storage: InMemorySettingsStorage({
     AppSettingsController.onboardingKey: 'true',
@@ -31,13 +33,12 @@ void main() {
     final finance = _finance(settings);
     await finance.initialize();
     await tester.pumpWidget(
-      MaterialApp(
-        home: HomePage(
-          settings: settings,
-          finance: finance,
-          onOpenProfile: () {},
-          onOpenSettings: () {},
+      withProviders(
+        MaterialApp(
+          home: HomePage(onOpenProfile: () {}, onOpenSettings: () {}),
         ),
+        settings: settings,
+        finance: finance,
       ),
     );
     await tester.pumpAndSettle();
@@ -65,13 +66,12 @@ void main() {
     final finance = _finance(settings);
     await finance.initialize();
     await tester.pumpWidget(
-      MaterialApp(
-        home: HomePage(
-          settings: settings,
-          finance: finance,
-          onOpenProfile: () {},
-          onOpenSettings: () {},
+      withProviders(
+        MaterialApp(
+          home: HomePage(onOpenProfile: () {}, onOpenSettings: () {}),
         ),
+        settings: settings,
+        finance: finance,
       ),
     );
     await tester.pumpAndSettle();

@@ -1,35 +1,31 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
-import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../finance/domain/entities/account.dart';
 import '../../finance/domain/entities/category.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/finance_service.dart';
+import '../../../app/providers.dart';
 
 /// Full transaction history with search, type/account/category/date filters,
 /// and per-transaction edit / delete actions.
-class TransactionsPage extends StatefulWidget {
-  const TransactionsPage({
-    super.key,
-    required this.settings,
-    required this.finance,
-  });
-
-  final AppSettingsController settings;
-  final FinanceService finance;
+class TransactionsPage extends ConsumerStatefulWidget {
+  const TransactionsPage({super.key});
 
   @override
-  State<TransactionsPage> createState() => _TransactionsPageState();
+  ConsumerState<TransactionsPage> createState() => _TransactionsPageState();
 }
 
-class _TransactionsPageState extends State<TransactionsPage> {
+class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   final _searchController = TextEditingController();
+
+  FinanceService get _finance => ref.watch(financeProvider);
 
   TransactionType? _typeFilter;
   String? _accountFilter;
@@ -40,22 +36,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
   void initState() {
     super.initState();
     _searchController.addListener(_onSearchChange);
-    widget.finance.addListener(_onFinanceChange);
   }
 
   @override
   void dispose() {
     _searchController.removeListener(_onSearchChange);
     _searchController.dispose();
-    widget.finance.removeListener(_onFinanceChange);
     super.dispose();
   }
 
   void _onSearchChange() {
-    if (mounted) setState(() {});
-  }
-
-  void _onFinanceChange() {
     if (mounted) setState(() {});
   }
 
@@ -75,7 +65,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   String _accountName(String? id) {
     if (id == null) return '';
-    final a = widget.finance.accounts.firstWhere(
+    final a = _finance.accounts.firstWhere(
       (e) => e.id == id,
       orElse: () => Account(
         id: '',
@@ -93,7 +83,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   String _categoryName(String? id) {
     if (id == null) return '';
-    final c = widget.finance.categories.firstWhere(
+    final c = _finance.categories.firstWhere(
       (e) => e.id == id,
       orElse: () => Category(
         id: '',
@@ -113,7 +103,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   List<Transaction> get _filtered {
     final query = _searchController.text.trim().toLowerCase();
-    return widget.finance.transactions.where((t) {
+    return _finance.transactions.where((t) {
       if (_typeFilter != null && t.type != _typeFilter) return false;
       if (_accountFilter != null &&
           t.accountId != _accountFilter &&
@@ -145,7 +135,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       builder: (ctx) => _NotesEditorSheet(initialNotes: t.notes ?? ''),
     );
     if (result == null || !mounted) return;
-    await widget.finance.updateTransaction(t.copyWith(notes: result));
+    await _finance.updateTransaction(t.copyWith(notes: result));
   }
 
   Future<void> _confirmDelete(Transaction t) async {
@@ -170,7 +160,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       ),
     );
     if (result != true) return;
-    await widget.finance.deleteTransaction(t.id);
+    await _finance.deleteTransaction(t.id);
   }
 
   @override
@@ -211,8 +201,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
               accountFilter: _accountFilter,
               categoryFilter: _categoryFilter,
               dateFilter: _dateFilter,
-              accounts: widget.finance.accounts,
-              categories: widget.finance.categories,
+              accounts: _finance.accounts,
+              categories: _finance.categories,
               onTypeChanged: (v) => setState(() => _typeFilter = v),
               onAccountChanged: (v) => setState(() => _accountFilter = v),
               onCategoryChanged: (v) => setState(() => _categoryFilter = v),

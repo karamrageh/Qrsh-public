@@ -1,19 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/settings/app_settings_controller.dart';
 import '../../../core/routing/qrsh_page_route.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../settings/presentation/settings_page.dart';
 
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key, required this.settings});
-
-  final AppSettingsController settings;
+class ProfilePage extends ConsumerWidget {
+  const ProfilePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.profileTitle)),
@@ -50,7 +48,7 @@ class ProfilePage extends StatelessWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => QrshPageRoute.push<void>(
                         context,
-                        SettingsPage(settings: settings),
+                        const SettingsPage(),
                       ),
                     ),
                   ),

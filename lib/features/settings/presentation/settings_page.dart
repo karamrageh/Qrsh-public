@@ -1,21 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_build_info.dart';
 import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
+import '../../../app/providers.dart';
 
 /// The switch that turns demonstration data on and off, on every screen.
 const demoDataSwitchKey = ValueKey('demo-data-switch');
 
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.settings});
-
-  final AppSettingsController settings;
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
     final s = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.settingsTitle)),

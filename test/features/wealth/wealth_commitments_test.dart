@@ -7,6 +7,8 @@ import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/features/wealth/presentation/wealth_page.dart';
 
+import '../../support/providers.dart';
+
 void main() {
   testWidgets('Wealth states net worth once, and explains zero liabilities', (
     tester,
@@ -26,8 +28,10 @@ void main() {
     await finance.initialize();
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: WealthPage(settings: settings, finance: finance),
+      withProviders(
+        const MaterialApp(home: WealthPage()),
+        settings: settings,
+        finance: finance,
       ),
     );
     await tester.pumpAndSettle();

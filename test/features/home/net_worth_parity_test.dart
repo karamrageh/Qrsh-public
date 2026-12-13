@@ -12,6 +12,7 @@ import 'package:qrsh/features/home/presentation/home_page.dart';
 import 'package:qrsh/features/wealth/presentation/wealth_page.dart';
 
 import '../finance/support/finance_test_fixture.dart';
+import '../../support/providers.dart';
 
 Widget _wrap(Widget page) {
   return MaterialApp(
@@ -35,16 +36,19 @@ Future<String> _renderedNetWorth(WidgetTester tester, Widget page) async {
 }
 
 Widget _home(AppSettingsController settings, FinanceService finance) {
-  return HomePage(
+  return withProviders(
+    HomePage(onOpenProfile: () {}, onOpenSettings: () {}),
     settings: settings,
     finance: finance,
-    onOpenProfile: () {},
-    onOpenSettings: () {},
   );
 }
 
 Widget _wealth(AppSettingsController settings, FinanceService finance) {
-  return WealthPage(settings: settings, finance: finance);
+  return withProviders(
+    const WealthPage(),
+    settings: settings,
+    finance: finance,
+  );
 }
 
 void main() {

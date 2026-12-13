@@ -9,17 +9,22 @@ import 'package:qrsh/features/finance/domain/entities/money.dart';
 import 'package:qrsh/features/wealth/presentation/wealth_page.dart';
 
 import '../finance/support/finance_test_fixture.dart';
+import '../../support/providers.dart';
 
 Widget _app(FinanceTestFixture f) {
-  return MaterialApp(
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      flutter_localizations.GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-      AppLocalizations(),
-    ],
-    home: WealthPage(settings: f.settings, finance: f.service),
+  return withProviders(
+    MaterialApp(
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        flutter_localizations.GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        AppLocalizations(),
+      ],
+      home: const WealthPage(),
+    ),
+    settings: f.settings,
+    finance: f.service,
   );
 }
 

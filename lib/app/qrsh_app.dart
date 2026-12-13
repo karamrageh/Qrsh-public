@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     as flutter_localizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/design_tokens/design_tokens.dart';
@@ -15,6 +16,7 @@ import '../features/settings/presentation/settings_page.dart';
 import '../features/shell/presentation/app_shell.dart';
 import '../features/splash/presentation/splash_page.dart';
 import '../shared/widgets/qrsh_widgets.dart';
+import 'providers.dart';
 
 const bool _isWeb = bool.fromEnvironment('dart.library.js_interop');
 
@@ -93,40 +95,20 @@ class _QrshAppState extends State<QrshApp> {
       case 'onboarding':
         return OnboardingPage(settings: _settings);
       case 'profile':
-        return ProfilePage(settings: _settings);
+        return const ProfilePage();
       case 'settings':
-        return SettingsPage(settings: _settings);
+        return const SettingsPage();
       case 'money':
-        return AppShell(
-          settings: _settings,
-          finance: _finance,
-          initialIndex: 1,
-        );
+        return AppShell(initialIndex: 1);
       case 'wealth':
-        return AppShell(
-          settings: _settings,
-          finance: _finance,
-          initialIndex: 2,
-        );
+        return AppShell(initialIndex: 2);
       case 'journey':
-        return AppShell(
-          settings: _settings,
-          finance: _finance,
-          initialIndex: 3,
-        );
+        return AppShell(initialIndex: 3);
       case 'quick-add':
-        return AppShell(
-          settings: _settings,
-          finance: _finance,
-          autoOpenQuickAdd: true,
-        );
+        return AppShell(autoOpenQuickAdd: true);
       default:
         return _settings.onboardingComplete
-            ? AppShell(
-                settings: _settings,
-                finance: _finance,
-                autoOpenQuickAdd: _startWithAdd,
-              )
+            ? AppShell(autoOpenQuickAdd: _startWithAdd)
             : OnboardingPage(
                 settings: _settings,
                 onFinish: () => setState(() => _startWithAdd = true),
@@ -150,23 +132,36 @@ class _QrshAppState extends State<QrshApp> {
     return AnimatedBuilder(
       animation: _settings,
       builder: (context, _) {
-        return MaterialApp(
-          title: 'QRSH',
-          debugShowCheckedModeBanner: false,
-          locale: _settings.locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const [
-            // Flutter 3.50 moves this delegate into material_ui; it is the
-            // same GlobalMaterialLocalizations.delegate required by the brief.
-            GlobalMaterialLocalizations.delegate,
-            flutter_localizations.GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            AppLocalizations(),
+        // The two services this widget owns are the ones every screen sees.
+        return ProviderScope(
+          overrides: [
+            settingsProvider.overrideWith(
+              (ref) => _settings,
+              disposeNotifier: false,
+            ),
+            financeProvider.overrideWith(
+              (ref) => _finance,
+              disposeNotifier: false,
+            ),
           ],
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: _settings.themeMode,
-          home: _ready ? _homeForPreview() : const SplashPage(),
+          child: MaterialApp(
+            title: 'QRSH',
+            debugShowCheckedModeBanner: false,
+            locale: _settings.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              // Flutter 3.50 moves this delegate into material_ui; it is the
+              // same GlobalMaterialLocalizations.delegate required by the brief.
+              GlobalMaterialLocalizations.delegate,
+              flutter_localizations.GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+              AppLocalizations(),
+            ],
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: _settings.themeMode,
+            home: _ready ? _homeForPreview() : const SplashPage(),
+          ),
         );
       },
     );
