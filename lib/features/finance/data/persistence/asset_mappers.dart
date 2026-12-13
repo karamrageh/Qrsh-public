@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/entities/asset.dart';
+import '../../domain/entities/asset_contribution.dart';
 import '../../domain/entities/money.dart';
 
 import '../../../../core/persistence/app_database.dart';
@@ -65,6 +66,34 @@ abstract final class AssetMappers {
       notes: Value(valuation.notes),
       createdAt: valuation.createdAt.millisecondsSinceEpoch,
       updatedAt: valuation.updatedAt.millisecondsSinceEpoch,
+    );
+  }
+
+  static AssetContribution toDomainContribution(
+    AssetContributionsTableData row,
+  ) {
+    return AssetContribution(
+      id: row.id,
+      assetId: row.assetId,
+      amount: Money(row.amountMinorUnits, Currency.fromCode(row.currency)),
+      contributedAt: DateTime.fromMillisecondsSinceEpoch(row.contributedAt),
+      note: row.note,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
+    );
+  }
+
+  static AssetContributionsTableCompanion toRowContribution(
+    AssetContribution contribution,
+  ) {
+    return AssetContributionsTableCompanion.insert(
+      id: contribution.id,
+      assetId: contribution.assetId,
+      amountMinorUnits: contribution.amount.amount,
+      currency: contribution.amount.currency.code,
+      contributedAt: contribution.contributedAt.millisecondsSinceEpoch,
+      note: Value(contribution.note),
+      createdAt: contribution.createdAt.millisecondsSinceEpoch,
+      updatedAt: contribution.createdAt.millisecondsSinceEpoch,
     );
   }
 }

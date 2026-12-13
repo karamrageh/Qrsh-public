@@ -7,6 +7,7 @@ import 'package:qrsh/core/localization/app_finance_format.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/data/repositories/drift_asset_repository.dart';
 import 'package:qrsh/features/finance/domain/entities/asset.dart';
+import 'package:qrsh/features/finance/domain/entities/asset_contribution.dart';
 import 'package:qrsh/features/finance/domain/entities/money.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -412,7 +413,7 @@ void main() {
       final db = AppDatabase(NativeDatabase(file));
       addTearDown(db.close);
 
-      expect(db.schemaVersion, 3);
+      expect(db.schemaVersion, 4);
       // The v3 snapshot table is created by the same upgrade, and a v1
       // database starts with no history rather than with an invented one.
       expect(await db.select(db.netWorthSnapshotsTable).get(), isEmpty);
@@ -444,8 +445,22 @@ void main() {
       );
       expect(await assets.getAssets(), hasLength(1));
 
+      // The v4 contributions table is created by the same upgrade and is
+      // usable on the migrated file.
+      final contributions = DriftAssetRepository(db);
+      await contributions.saveContribution(
+        AssetContribution(
+          id: 'contrib-1',
+          assetId: 'asset-1',
+          amount: const Money(50000, Currency.egp),
+          contributedAt: DateTime(2026, 1, 1),
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      );
+      expect(await contributions.getContributions(), hasLength(1));
+
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 3);
+      expect(version.data.values.single, 4);
     });
   });
 }

@@ -12,6 +12,7 @@ import 'domain/entities/asset.dart';
 import 'domain/entities/commitment.dart';
 import 'domain/entities/category.dart';
 import 'domain/entities/money.dart';
+import 'domain/entities/asset_contribution.dart';
 import 'domain/entities/net_worth_snapshot.dart';
 import 'domain/finance_errors.dart';
 import 'domain/entities/transaction.dart';
@@ -56,11 +57,11 @@ class FinanceService extends ChangeNotifier {
   }) {
     final db = database ?? FinanceDatabaseFactory.create();
     return FinanceService._(
-      db: db,
+      database: db,
       settings: settings,
-      repo: DriftFinanceRepository(db),
-      assetRepo: DriftAssetRepository(db),
-      gamificationRepo: DriftGamificationRepository(db),
+      repository: DriftFinanceRepository(db),
+      assetRepository: DriftAssetRepository(db),
+      gamificationRepository: DriftGamificationRepository(db),
     );
   }
 
@@ -77,24 +78,24 @@ class FinanceService extends ChangeNotifier {
     required GamificationRepository gamificationRepository,
   }) {
     return FinanceService._(
-      db: null,
+      database: null,
       settings: settings,
-      repo: repository,
-      assetRepo: assetRepository,
-      gamificationRepo: gamificationRepository,
+      repository: repository,
+      assetRepository: assetRepository,
+      gamificationRepository: gamificationRepository,
     );
   }
 
   FinanceService._({
-    required AppDatabase? db,
+    required AppDatabase? database,
     required this.settings,
-    required FinanceRepository repo,
-    required AssetRepository assetRepo,
-    required GamificationRepository gamificationRepo,
-  }) : _db = db,
-       _repo = repo,
-       _assetRepo = assetRepo,
-       _gamificationRepo = gamificationRepo;
+    required FinanceRepository repository,
+    required AssetRepository assetRepository,
+    required GamificationRepository gamificationRepository,
+  }) : _db = database,
+       _repo = repository,
+       _assetRepo = assetRepository,
+       _gamificationRepo = gamificationRepository;
 
   final AppSettingsController settings;
   final AppDatabase? _db;
@@ -124,6 +125,7 @@ class FinanceService extends ChangeNotifier {
   List<Transaction> _transactions = const [];
   List<Asset> _assets = const [];
   List<AssetValuation> _valuations = const [];
+  List<AssetContribution> _contributions = const [];
   final List<Commitment> _commitments = const [];
   List<NetWorthSnapshot> _snapshots = const [];
   List<XpEvent> _xpEvents = const [];
@@ -145,6 +147,9 @@ class FinanceService extends ChangeNotifier {
   List<Transaction> get transactions => _transactions;
   List<Asset> get assets => _assets;
   List<AssetValuation> get valuations => _valuations;
+
+  /// Money put into assets, as recorded facts.
+  List<AssetContribution> get contributions => _contributions;
 
   /// Known future outflows. Never part of net worth; see [Commitment].
   List<Commitment> get commitments => _commitments;
@@ -220,6 +225,8 @@ class FinanceService extends ChangeNotifier {
       _transactions = await _repo.getTransactions();
       _assets = await _assetRepo.getAssets();
       _valuations = await _assetRepo.getValuations();
+      _contributions = await _assetRepo.getContributions();
+      _contributions = await _assetRepo.getContributions();
       _xpEvents = await _gamificationRepo.getXpEvents();
       _achievementUnlocks = await _gamificationRepo.getUnlocks();
       final now = DateTime.now();
@@ -470,6 +477,38 @@ class FinanceService extends ChangeNotifier {
   List<AssetValuation> valuationsForAsset(String assetId) => _valuations
       .where((valuation) => valuation.assetId == assetId)
       .toList(growable: false);
+
+  List<AssetContribution> contributionsForAsset(String assetId) =>
+      _contributions
+          .where((contribution) => contribution.assetId == assetId)
+          .toList(growable: false);
+
+  /// Records money the user put into an asset, with the date it went in.
+  ///
+  /// This is a fact about the user's own action, not a valuation: it never
+  /// changes the asset's current value, and a valuation never creates one.
+  Future<AssetContribution> recordContribution({
+    required String assetId,
+    required Money amount,
+    required DateTime contributedAt,
+    String? note,
+  }) async {
+    if (amount.amount <= 0) {
+      throw ArgumentError.value(amount.amount, 'amount', 'must be positive');
+    }
+    final now = DateTime.now();
+    final contribution = AssetContribution(
+      id: newId(),
+      assetId: assetId,
+      amount: amount,
+      contributedAt: contributedAt,
+      note: note,
+      createdAt: now,
+    );
+    await _assetRepo.saveContribution(contribution);
+    await _refresh();
+    return contribution;
+  }
 
   // -- Operations ---------------------------------------------------------------
 

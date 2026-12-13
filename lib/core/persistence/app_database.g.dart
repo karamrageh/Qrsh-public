@@ -4228,6 +4228,532 @@ class NetWorthSnapshotsTableCompanion
   }
 }
 
+class $AssetContributionsTableTable extends AssetContributionsTable
+    with TableInfo<$AssetContributionsTableTable, AssetContributionsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AssetContributionsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _assetIdMeta = const VerificationMeta(
+    'assetId',
+  );
+  @override
+  late final GeneratedColumn<String> assetId = GeneratedColumn<String>(
+    'asset_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMinorUnitsMeta = const VerificationMeta(
+    'amountMinorUnits',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinorUnits = GeneratedColumn<int>(
+    'amount_minor_units',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contributedAtMeta = const VerificationMeta(
+    'contributedAt',
+  );
+  @override
+  late final GeneratedColumn<int> contributedAt = GeneratedColumn<int>(
+    'contributed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    assetId,
+    amountMinorUnits,
+    currency,
+    contributedAt,
+    note,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'asset_contributions_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AssetContributionsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('asset_id')) {
+      context.handle(
+        _assetIdMeta,
+        assetId.isAcceptableOrUnknown(data['asset_id']!, _assetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_assetIdMeta);
+    }
+    if (data.containsKey('amount_minor_units')) {
+      context.handle(
+        _amountMinorUnitsMeta,
+        amountMinorUnits.isAcceptableOrUnknown(
+          data['amount_minor_units']!,
+          _amountMinorUnitsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorUnitsMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('contributed_at')) {
+      context.handle(
+        _contributedAtMeta,
+        contributedAt.isAcceptableOrUnknown(
+          data['contributed_at']!,
+          _contributedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contributedAtMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AssetContributionsTableData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AssetContributionsTableData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      assetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}asset_id'],
+      )!,
+      amountMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor_units'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      contributedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}contributed_at'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AssetContributionsTableTable createAlias(String alias) {
+    return $AssetContributionsTableTable(attachedDatabase, alias);
+  }
+}
+
+class AssetContributionsTableData extends DataClass
+    implements Insertable<AssetContributionsTableData> {
+  final String id;
+  final String assetId;
+  final int amountMinorUnits;
+  final String currency;
+  final int contributedAt;
+  final String? note;
+  final int createdAt;
+  final int updatedAt;
+  const AssetContributionsTableData({
+    required this.id,
+    required this.assetId,
+    required this.amountMinorUnits,
+    required this.currency,
+    required this.contributedAt,
+    this.note,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['asset_id'] = Variable<String>(assetId);
+    map['amount_minor_units'] = Variable<int>(amountMinorUnits);
+    map['currency'] = Variable<String>(currency);
+    map['contributed_at'] = Variable<int>(contributedAt);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  AssetContributionsTableCompanion toCompanion(bool nullToAbsent) {
+    return AssetContributionsTableCompanion(
+      id: Value(id),
+      assetId: Value(assetId),
+      amountMinorUnits: Value(amountMinorUnits),
+      currency: Value(currency),
+      contributedAt: Value(contributedAt),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AssetContributionsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AssetContributionsTableData(
+      id: serializer.fromJson<String>(json['id']),
+      assetId: serializer.fromJson<String>(json['assetId']),
+      amountMinorUnits: serializer.fromJson<int>(json['amountMinorUnits']),
+      currency: serializer.fromJson<String>(json['currency']),
+      contributedAt: serializer.fromJson<int>(json['contributedAt']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'assetId': serializer.toJson<String>(assetId),
+      'amountMinorUnits': serializer.toJson<int>(amountMinorUnits),
+      'currency': serializer.toJson<String>(currency),
+      'contributedAt': serializer.toJson<int>(contributedAt),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  AssetContributionsTableData copyWith({
+    String? id,
+    String? assetId,
+    int? amountMinorUnits,
+    String? currency,
+    int? contributedAt,
+    Value<String?> note = const Value.absent(),
+    int? createdAt,
+    int? updatedAt,
+  }) => AssetContributionsTableData(
+    id: id ?? this.id,
+    assetId: assetId ?? this.assetId,
+    amountMinorUnits: amountMinorUnits ?? this.amountMinorUnits,
+    currency: currency ?? this.currency,
+    contributedAt: contributedAt ?? this.contributedAt,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AssetContributionsTableData copyWithCompanion(
+    AssetContributionsTableCompanion data,
+  ) {
+    return AssetContributionsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      assetId: data.assetId.present ? data.assetId.value : this.assetId,
+      amountMinorUnits: data.amountMinorUnits.present
+          ? data.amountMinorUnits.value
+          : this.amountMinorUnits,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      contributedAt: data.contributedAt.present
+          ? data.contributedAt.value
+          : this.contributedAt,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AssetContributionsTableData(')
+          ..write('id: $id, ')
+          ..write('assetId: $assetId, ')
+          ..write('amountMinorUnits: $amountMinorUnits, ')
+          ..write('currency: $currency, ')
+          ..write('contributedAt: $contributedAt, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    assetId,
+    amountMinorUnits,
+    currency,
+    contributedAt,
+    note,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AssetContributionsTableData &&
+          other.id == this.id &&
+          other.assetId == this.assetId &&
+          other.amountMinorUnits == this.amountMinorUnits &&
+          other.currency == this.currency &&
+          other.contributedAt == this.contributedAt &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AssetContributionsTableCompanion
+    extends UpdateCompanion<AssetContributionsTableData> {
+  final Value<String> id;
+  final Value<String> assetId;
+  final Value<int> amountMinorUnits;
+  final Value<String> currency;
+  final Value<int> contributedAt;
+  final Value<String?> note;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const AssetContributionsTableCompanion({
+    this.id = const Value.absent(),
+    this.assetId = const Value.absent(),
+    this.amountMinorUnits = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.contributedAt = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AssetContributionsTableCompanion.insert({
+    required String id,
+    required String assetId,
+    required int amountMinorUnits,
+    required String currency,
+    required int contributedAt,
+    this.note = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       assetId = Value(assetId),
+       amountMinorUnits = Value(amountMinorUnits),
+       currency = Value(currency),
+       contributedAt = Value(contributedAt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<AssetContributionsTableData> custom({
+    Expression<String>? id,
+    Expression<String>? assetId,
+    Expression<int>? amountMinorUnits,
+    Expression<String>? currency,
+    Expression<int>? contributedAt,
+    Expression<String>? note,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (assetId != null) 'asset_id': assetId,
+      if (amountMinorUnits != null) 'amount_minor_units': amountMinorUnits,
+      if (currency != null) 'currency': currency,
+      if (contributedAt != null) 'contributed_at': contributedAt,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AssetContributionsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? assetId,
+    Value<int>? amountMinorUnits,
+    Value<String>? currency,
+    Value<int>? contributedAt,
+    Value<String?>? note,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AssetContributionsTableCompanion(
+      id: id ?? this.id,
+      assetId: assetId ?? this.assetId,
+      amountMinorUnits: amountMinorUnits ?? this.amountMinorUnits,
+      currency: currency ?? this.currency,
+      contributedAt: contributedAt ?? this.contributedAt,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (assetId.present) {
+      map['asset_id'] = Variable<String>(assetId.value);
+    }
+    if (amountMinorUnits.present) {
+      map['amount_minor_units'] = Variable<int>(amountMinorUnits.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (contributedAt.present) {
+      map['contributed_at'] = Variable<int>(contributedAt.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AssetContributionsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('assetId: $assetId, ')
+          ..write('amountMinorUnits: $amountMinorUnits, ')
+          ..write('currency: $currency, ')
+          ..write('contributedAt: $contributedAt, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4245,6 +4771,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $AchievementUnlocksTableTable(this);
   late final $NetWorthSnapshotsTableTable netWorthSnapshotsTable =
       $NetWorthSnapshotsTableTable(this);
+  late final $AssetContributionsTableTable assetContributionsTable =
+      $AssetContributionsTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4258,6 +4786,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     xpEventsTable,
     achievementUnlocksTable,
     netWorthSnapshotsTable,
+    assetContributionsTable,
   ];
 }
 
@@ -6538,6 +7067,298 @@ typedef $$NetWorthSnapshotsTableTableProcessedTableManager =
       NetWorthSnapshotsTableData,
       PrefetchHooks Function()
     >;
+typedef $$AssetContributionsTableTableCreateCompanionBuilder =
+    AssetContributionsTableCompanion Function({
+      required String id,
+      required String assetId,
+      required int amountMinorUnits,
+      required String currency,
+      required int contributedAt,
+      Value<String?> note,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AssetContributionsTableTableUpdateCompanionBuilder =
+    AssetContributionsTableCompanion Function({
+      Value<String> id,
+      Value<String> assetId,
+      Value<int> amountMinorUnits,
+      Value<String> currency,
+      Value<int> contributedAt,
+      Value<String?> note,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AssetContributionsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $AssetContributionsTableTable> {
+  $$AssetContributionsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assetId => $composableBuilder(
+    column: $table.assetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinorUnits => $composableBuilder(
+    column: $table.amountMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get contributedAt => $composableBuilder(
+    column: $table.contributedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AssetContributionsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $AssetContributionsTableTable> {
+  $$AssetContributionsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assetId => $composableBuilder(
+    column: $table.assetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinorUnits => $composableBuilder(
+    column: $table.amountMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get contributedAt => $composableBuilder(
+    column: $table.contributedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AssetContributionsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AssetContributionsTableTable> {
+  $$AssetContributionsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get assetId =>
+      $composableBuilder(column: $table.assetId, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinorUnits => $composableBuilder(
+    column: $table.amountMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get contributedAt => $composableBuilder(
+    column: $table.contributedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AssetContributionsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AssetContributionsTableTable,
+          AssetContributionsTableData,
+          $$AssetContributionsTableTableFilterComposer,
+          $$AssetContributionsTableTableOrderingComposer,
+          $$AssetContributionsTableTableAnnotationComposer,
+          $$AssetContributionsTableTableCreateCompanionBuilder,
+          $$AssetContributionsTableTableUpdateCompanionBuilder,
+          (
+            AssetContributionsTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $AssetContributionsTableTable,
+              AssetContributionsTableData
+            >,
+          ),
+          AssetContributionsTableData,
+          PrefetchHooks Function()
+        > {
+  $$AssetContributionsTableTableTableManager(
+    _$AppDatabase db,
+    $AssetContributionsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AssetContributionsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AssetContributionsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AssetContributionsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> assetId = const Value.absent(),
+                Value<int> amountMinorUnits = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> contributedAt = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AssetContributionsTableCompanion(
+                id: id,
+                assetId: assetId,
+                amountMinorUnits: amountMinorUnits,
+                currency: currency,
+                contributedAt: contributedAt,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String assetId,
+                required int amountMinorUnits,
+                required String currency,
+                required int contributedAt,
+                Value<String?> note = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AssetContributionsTableCompanion.insert(
+                id: id,
+                assetId: assetId,
+                amountMinorUnits: amountMinorUnits,
+                currency: currency,
+                contributedAt: contributedAt,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $AssetContributionsTableTable,
+                    AssetContributionsTableData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AssetContributionsTableTable,
+                    AssetContributionsTableData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AssetContributionsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AssetContributionsTableTable,
+      AssetContributionsTableData,
+      $$AssetContributionsTableTableFilterComposer,
+      $$AssetContributionsTableTableOrderingComposer,
+      $$AssetContributionsTableTableAnnotationComposer,
+      $$AssetContributionsTableTableCreateCompanionBuilder,
+      $$AssetContributionsTableTableUpdateCompanionBuilder,
+      (
+        AssetContributionsTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $AssetContributionsTableTable,
+          AssetContributionsTableData
+        >,
+      ),
+      AssetContributionsTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6563,5 +7384,10 @@ class $AppDatabaseManager {
       $$NetWorthSnapshotsTableTableTableManager(
         _db,
         _db.netWorthSnapshotsTable,
+      );
+  $$AssetContributionsTableTableTableManager get assetContributionsTable =>
+      $$AssetContributionsTableTableTableManager(
+        _db,
+        _db.assetContributionsTable,
       );
 }

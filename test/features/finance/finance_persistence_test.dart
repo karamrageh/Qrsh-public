@@ -55,9 +55,9 @@ void main() {
       await t2.close();
     });
 
-    test('schema version is 3', () async {
+    test('schema version is 4', () async {
       final t = TestDb.open(null);
-      expect(t.db.schemaVersion, 3);
+      expect(t.db.schemaVersion, 4);
       await t.close();
     });
   });

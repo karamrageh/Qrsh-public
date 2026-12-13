@@ -17,13 +17,14 @@ part 'app_database.g.dart';
     XpEventsTable,
     AchievementUnlocksTable,
     NetWorthSnapshotsTable,
+    AssetContributionsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.connection);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -43,6 +44,11 @@ class AppDatabase extends _$AppDatabase {
       // line can be drawn from rows rather than from an assumption.
       if (from < 3) {
         await m.createTable(netWorthSnapshotsTable);
+      }
+      // v4 is additive: money put into an asset, recorded as its own fact so
+      // it can never be confused with what the asset is worth.
+      if (from < 4) {
+        await m.createTable(assetContributionsTable);
       }
     },
   );
@@ -197,6 +203,25 @@ class NetWorthSnapshotsTable extends Table {
   IntColumn get liabilitiesMinorUnits => integer()();
   IntColumn get commitmentsMinorUnits => integer()();
   TextColumn get currency => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Schema for `asset_contributions`.
+///
+/// One row per amount of money put into an asset, dated. Kept apart from
+/// valuations because money in and value of the thing diverge: an asset can
+/// gain or lose value without a penny being added.
+class AssetContributionsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get assetId => text()();
+  IntColumn get amountMinorUnits => integer()();
+  TextColumn get currency => text()();
+  IntColumn get contributedAt => integer()();
+  TextColumn get note => text().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
 
   @override
   Set<Column> get primaryKey => {id};

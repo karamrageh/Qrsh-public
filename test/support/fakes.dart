@@ -2,6 +2,7 @@ import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/features/finance/domain/entities/account.dart';
 import 'package:qrsh/features/finance/domain/entities/asset.dart';
+import 'package:qrsh/features/finance/domain/entities/asset_contribution.dart';
 import 'package:qrsh/features/finance/domain/entities/category.dart';
 import 'package:qrsh/features/finance/domain/entities/money.dart';
 import 'package:qrsh/features/finance/domain/entities/net_worth_snapshot.dart';
@@ -150,6 +151,7 @@ class FakeFinanceRepository implements FinanceRepository {
 class FakeAssetRepository implements AssetRepository {
   final Map<String, Asset> assets = {};
   final List<AssetValuation> valuations = [];
+  final List<AssetContribution> contributions = [];
 
   @override
   Future<List<Asset>> getAssets() async => assets.values.toList();
@@ -213,6 +215,20 @@ class FakeAssetRepository implements AssetRepository {
   @override
   Future<void> saveValuation(AssetValuation valuation) async {
     valuations.add(valuation);
+  }
+
+  @override
+  Future<List<AssetContribution>> getContributions() async =>
+      List.of(contributions);
+
+  @override
+  Future<List<AssetContribution>> getContributionsForAsset(
+    String assetId,
+  ) async => contributions.where((c) => c.assetId == assetId).toList();
+
+  @override
+  Future<void> saveContribution(AssetContribution contribution) async {
+    contributions.add(contribution);
   }
 }
 

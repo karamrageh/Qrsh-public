@@ -1,4 +1,5 @@
 import '../entities/asset.dart';
+import '../entities/asset_contribution.dart';
 
 /// Contract for durable non-account asset persistence.
 abstract interface class AssetRepository {
@@ -15,4 +16,9 @@ abstract interface class AssetRepository {
 
   /// Inserts a valuation, or updates the existing row for the same asset/date.
   Future<void> saveValuation(AssetValuation valuation);
+
+  // -- Contributions ---------------------------------------------------------
+  Future<List<AssetContribution>> getContributions();
+  Future<List<AssetContribution>> getContributionsForAsset(String assetId);
+  Future<void> saveContribution(AssetContribution contribution);
 }

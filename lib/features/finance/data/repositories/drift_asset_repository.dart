@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/entities/asset.dart';
+import '../../domain/entities/asset_contribution.dart';
 import '../../domain/repositories/asset_repository.dart';
 import '../../../../core/persistence/app_database.dart';
 import '../persistence/asset_mappers.dart';
@@ -121,5 +122,28 @@ class DriftAssetRepository implements AssetRepository {
         AssetMappers.toRowValuation(updated),
       );
     });
+  }
+
+  @override
+  Future<List<AssetContribution>> getContributions() async {
+    final rows = await _db.managers.assetContributionsTable.get();
+    return rows.map(AssetMappers.toDomainContribution).toList();
+  }
+
+  @override
+  Future<List<AssetContribution>> getContributionsForAsset(
+    String assetId,
+  ) async {
+    final rows = await (_db.select(
+      _db.assetContributionsTable,
+    )..where((t) => t.assetId.equals(assetId))).get();
+    return rows.map(AssetMappers.toDomainContribution).toList();
+  }
+
+  @override
+  Future<void> saveContribution(AssetContribution contribution) async {
+    await _db
+        .into(_db.assetContributionsTable)
+        .insertOnConflictUpdate(AssetMappers.toRowContribution(contribution));
   }
 }
