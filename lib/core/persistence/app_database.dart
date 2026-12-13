@@ -18,13 +18,14 @@ part 'app_database.g.dart';
     AchievementUnlocksTable,
     NetWorthSnapshotsTable,
     AssetContributionsTable,
+    CommitmentsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.connection);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +50,11 @@ class AppDatabase extends _$AppDatabase {
       // it can never be confused with what the asset is worth.
       if (from < 4) {
         await m.createTable(assetContributionsTable);
+      }
+      // v5 is additive: known future outflows, kept apart from the balance
+      // sheet because a commitment is a promise, not a debt.
+      if (from < 5) {
+        await m.createTable(commitmentsTable);
       }
     },
   );
@@ -220,6 +226,30 @@ class AssetContributionsTable extends Table {
   TextColumn get currency => text()();
   IntColumn get contributedAt => integer()();
   TextColumn get note => text().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Schema for `commitments`: known future outflows that are not debts.
+///
+/// Rent for next month is a commitment; an unpaid loan balance is a liability.
+/// They are stored apart because they are different things: a commitment
+/// reduces what is available to spend and never touches net worth.
+class CommitmentsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get label => text()();
+  IntColumn get amountMinorUnits => integer()();
+  TextColumn get currency => text()();
+  TextColumn get kind => text()();
+
+  /// The day it falls due. Null means the person has not set one, and the
+  /// commitment then counts against what is available now rather than against
+  /// a month it may not belong to.
+  IntColumn get dueDate => integer().nullable()();
+  IntColumn get recurring => integer()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 

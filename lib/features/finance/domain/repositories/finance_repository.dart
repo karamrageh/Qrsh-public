@@ -1,5 +1,6 @@
 import '../entities/account.dart';
 import '../entities/category.dart';
+import '../entities/commitment.dart';
 import '../entities/net_worth_snapshot.dart';
 import '../entities/transaction.dart';
 
@@ -46,6 +47,12 @@ abstract interface class FinanceRepository {
 
   /// Upserts today's reading. One row per calendar day.
   Future<void> saveNetWorthSnapshot(NetWorthSnapshot snapshot);
+
+  // -- Commitments -----------------------------------------------------------
+  Future<List<Commitment>> getCommitments();
+  Future<void> saveCommitment(Commitment commitment);
+  Future<void> updateCommitment(Commitment commitment);
+  Future<void> deleteCommitment(String id);
 
   /// Readings in ascending date order, most recent [limit] of them.
   Future<List<NetWorthSnapshot>> getNetWorthSnapshots({int limit = 30});

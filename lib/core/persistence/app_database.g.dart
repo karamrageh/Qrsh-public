@@ -4754,6 +4754,573 @@ class AssetContributionsTableCompanion
   }
 }
 
+class $CommitmentsTableTable extends CommitmentsTable
+    with TableInfo<$CommitmentsTableTable, CommitmentsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CommitmentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMinorUnitsMeta = const VerificationMeta(
+    'amountMinorUnits',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinorUnits = GeneratedColumn<int>(
+    'amount_minor_units',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<int> dueDate = GeneratedColumn<int>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recurringMeta = const VerificationMeta(
+    'recurring',
+  );
+  @override
+  late final GeneratedColumn<int> recurring = GeneratedColumn<int>(
+    'recurring',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    label,
+    amountMinorUnits,
+    currency,
+    kind,
+    dueDate,
+    recurring,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'commitments_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CommitmentsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('amount_minor_units')) {
+      context.handle(
+        _amountMinorUnitsMeta,
+        amountMinorUnits.isAcceptableOrUnknown(
+          data['amount_minor_units']!,
+          _amountMinorUnitsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorUnitsMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('recurring')) {
+      context.handle(
+        _recurringMeta,
+        recurring.isAcceptableOrUnknown(data['recurring']!, _recurringMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recurringMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CommitmentsTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CommitmentsTableData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      amountMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor_units'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_date'],
+      ),
+      recurring: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recurring'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CommitmentsTableTable createAlias(String alias) {
+    return $CommitmentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class CommitmentsTableData extends DataClass
+    implements Insertable<CommitmentsTableData> {
+  final String id;
+  final String label;
+  final int amountMinorUnits;
+  final String currency;
+  final String kind;
+
+  /// The day it falls due. Null means the person has not set one, and the
+  /// commitment then counts against what is available now rather than against
+  /// a month it may not belong to.
+  final int? dueDate;
+  final int recurring;
+  final int createdAt;
+  final int updatedAt;
+  const CommitmentsTableData({
+    required this.id,
+    required this.label,
+    required this.amountMinorUnits,
+    required this.currency,
+    required this.kind,
+    this.dueDate,
+    required this.recurring,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['label'] = Variable<String>(label);
+    map['amount_minor_units'] = Variable<int>(amountMinorUnits);
+    map['currency'] = Variable<String>(currency);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<int>(dueDate);
+    }
+    map['recurring'] = Variable<int>(recurring);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  CommitmentsTableCompanion toCompanion(bool nullToAbsent) {
+    return CommitmentsTableCompanion(
+      id: Value(id),
+      label: Value(label),
+      amountMinorUnits: Value(amountMinorUnits),
+      currency: Value(currency),
+      kind: Value(kind),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      recurring: Value(recurring),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory CommitmentsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CommitmentsTableData(
+      id: serializer.fromJson<String>(json['id']),
+      label: serializer.fromJson<String>(json['label']),
+      amountMinorUnits: serializer.fromJson<int>(json['amountMinorUnits']),
+      currency: serializer.fromJson<String>(json['currency']),
+      kind: serializer.fromJson<String>(json['kind']),
+      dueDate: serializer.fromJson<int?>(json['dueDate']),
+      recurring: serializer.fromJson<int>(json['recurring']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'label': serializer.toJson<String>(label),
+      'amountMinorUnits': serializer.toJson<int>(amountMinorUnits),
+      'currency': serializer.toJson<String>(currency),
+      'kind': serializer.toJson<String>(kind),
+      'dueDate': serializer.toJson<int?>(dueDate),
+      'recurring': serializer.toJson<int>(recurring),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  CommitmentsTableData copyWith({
+    String? id,
+    String? label,
+    int? amountMinorUnits,
+    String? currency,
+    String? kind,
+    Value<int?> dueDate = const Value.absent(),
+    int? recurring,
+    int? createdAt,
+    int? updatedAt,
+  }) => CommitmentsTableData(
+    id: id ?? this.id,
+    label: label ?? this.label,
+    amountMinorUnits: amountMinorUnits ?? this.amountMinorUnits,
+    currency: currency ?? this.currency,
+    kind: kind ?? this.kind,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    recurring: recurring ?? this.recurring,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  CommitmentsTableData copyWithCompanion(CommitmentsTableCompanion data) {
+    return CommitmentsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      label: data.label.present ? data.label.value : this.label,
+      amountMinorUnits: data.amountMinorUnits.present
+          ? data.amountMinorUnits.value
+          : this.amountMinorUnits,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      recurring: data.recurring.present ? data.recurring.value : this.recurring,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CommitmentsTableData(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('amountMinorUnits: $amountMinorUnits, ')
+          ..write('currency: $currency, ')
+          ..write('kind: $kind, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('recurring: $recurring, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    label,
+    amountMinorUnits,
+    currency,
+    kind,
+    dueDate,
+    recurring,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CommitmentsTableData &&
+          other.id == this.id &&
+          other.label == this.label &&
+          other.amountMinorUnits == this.amountMinorUnits &&
+          other.currency == this.currency &&
+          other.kind == this.kind &&
+          other.dueDate == this.dueDate &&
+          other.recurring == this.recurring &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class CommitmentsTableCompanion extends UpdateCompanion<CommitmentsTableData> {
+  final Value<String> id;
+  final Value<String> label;
+  final Value<int> amountMinorUnits;
+  final Value<String> currency;
+  final Value<String> kind;
+  final Value<int?> dueDate;
+  final Value<int> recurring;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const CommitmentsTableCompanion({
+    this.id = const Value.absent(),
+    this.label = const Value.absent(),
+    this.amountMinorUnits = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.recurring = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CommitmentsTableCompanion.insert({
+    required String id,
+    required String label,
+    required int amountMinorUnits,
+    required String currency,
+    required String kind,
+    this.dueDate = const Value.absent(),
+    required int recurring,
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       label = Value(label),
+       amountMinorUnits = Value(amountMinorUnits),
+       currency = Value(currency),
+       kind = Value(kind),
+       recurring = Value(recurring),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<CommitmentsTableData> custom({
+    Expression<String>? id,
+    Expression<String>? label,
+    Expression<int>? amountMinorUnits,
+    Expression<String>? currency,
+    Expression<String>? kind,
+    Expression<int>? dueDate,
+    Expression<int>? recurring,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (label != null) 'label': label,
+      if (amountMinorUnits != null) 'amount_minor_units': amountMinorUnits,
+      if (currency != null) 'currency': currency,
+      if (kind != null) 'kind': kind,
+      if (dueDate != null) 'due_date': dueDate,
+      if (recurring != null) 'recurring': recurring,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CommitmentsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? label,
+    Value<int>? amountMinorUnits,
+    Value<String>? currency,
+    Value<String>? kind,
+    Value<int?>? dueDate,
+    Value<int>? recurring,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return CommitmentsTableCompanion(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      amountMinorUnits: amountMinorUnits ?? this.amountMinorUnits,
+      currency: currency ?? this.currency,
+      kind: kind ?? this.kind,
+      dueDate: dueDate ?? this.dueDate,
+      recurring: recurring ?? this.recurring,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (amountMinorUnits.present) {
+      map['amount_minor_units'] = Variable<int>(amountMinorUnits.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<int>(dueDate.value);
+    }
+    if (recurring.present) {
+      map['recurring'] = Variable<int>(recurring.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CommitmentsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('amountMinorUnits: $amountMinorUnits, ')
+          ..write('currency: $currency, ')
+          ..write('kind: $kind, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('recurring: $recurring, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4773,6 +5340,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $NetWorthSnapshotsTableTable(this);
   late final $AssetContributionsTableTable assetContributionsTable =
       $AssetContributionsTableTable(this);
+  late final $CommitmentsTableTable commitmentsTable = $CommitmentsTableTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4787,6 +5357,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     achievementUnlocksTable,
     netWorthSnapshotsTable,
     assetContributionsTable,
+    commitmentsTable,
   ];
 }
 
@@ -7359,6 +7930,305 @@ typedef $$AssetContributionsTableTableProcessedTableManager =
       AssetContributionsTableData,
       PrefetchHooks Function()
     >;
+typedef $$CommitmentsTableTableCreateCompanionBuilder =
+    CommitmentsTableCompanion Function({
+      required String id,
+      required String label,
+      required int amountMinorUnits,
+      required String currency,
+      required String kind,
+      Value<int?> dueDate,
+      required int recurring,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$CommitmentsTableTableUpdateCompanionBuilder =
+    CommitmentsTableCompanion Function({
+      Value<String> id,
+      Value<String> label,
+      Value<int> amountMinorUnits,
+      Value<String> currency,
+      Value<String> kind,
+      Value<int?> dueDate,
+      Value<int> recurring,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$CommitmentsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CommitmentsTableTable> {
+  $$CommitmentsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinorUnits => $composableBuilder(
+    column: $table.amountMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recurring => $composableBuilder(
+    column: $table.recurring,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CommitmentsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CommitmentsTableTable> {
+  $$CommitmentsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinorUnits => $composableBuilder(
+    column: $table.amountMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recurring => $composableBuilder(
+    column: $table.recurring,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CommitmentsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CommitmentsTableTable> {
+  $$CommitmentsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinorUnits => $composableBuilder(
+    column: $table.amountMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<int> get recurring =>
+      $composableBuilder(column: $table.recurring, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$CommitmentsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CommitmentsTableTable,
+          CommitmentsTableData,
+          $$CommitmentsTableTableFilterComposer,
+          $$CommitmentsTableTableOrderingComposer,
+          $$CommitmentsTableTableAnnotationComposer,
+          $$CommitmentsTableTableCreateCompanionBuilder,
+          $$CommitmentsTableTableUpdateCompanionBuilder,
+          (
+            CommitmentsTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $CommitmentsTableTable,
+              CommitmentsTableData
+            >,
+          ),
+          CommitmentsTableData,
+          PrefetchHooks Function()
+        > {
+  $$CommitmentsTableTableTableManager(
+    _$AppDatabase db,
+    $CommitmentsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CommitmentsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CommitmentsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CommitmentsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int> amountMinorUnits = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int?> dueDate = const Value.absent(),
+                Value<int> recurring = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CommitmentsTableCompanion(
+                id: id,
+                label: label,
+                amountMinorUnits: amountMinorUnits,
+                currency: currency,
+                kind: kind,
+                dueDate: dueDate,
+                recurring: recurring,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String label,
+                required int amountMinorUnits,
+                required String currency,
+                required String kind,
+                Value<int?> dueDate = const Value.absent(),
+                required int recurring,
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CommitmentsTableCompanion.insert(
+                id: id,
+                label: label,
+                amountMinorUnits: amountMinorUnits,
+                currency: currency,
+                kind: kind,
+                dueDate: dueDate,
+                recurring: recurring,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CommitmentsTableTable, CommitmentsTableData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CommitmentsTableTable,
+                    CommitmentsTableData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CommitmentsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CommitmentsTableTable,
+      CommitmentsTableData,
+      $$CommitmentsTableTableFilterComposer,
+      $$CommitmentsTableTableOrderingComposer,
+      $$CommitmentsTableTableAnnotationComposer,
+      $$CommitmentsTableTableCreateCompanionBuilder,
+      $$CommitmentsTableTableUpdateCompanionBuilder,
+      (
+        CommitmentsTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $CommitmentsTableTable,
+          CommitmentsTableData
+        >,
+      ),
+      CommitmentsTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7390,4 +8260,6 @@ class $AppDatabaseManager {
         _db,
         _db.assetContributionsTable,
       );
+  $$CommitmentsTableTableTableManager get commitmentsTable =>
+      $$CommitmentsTableTableTableManager(_db, _db.commitmentsTable);
 }

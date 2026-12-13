@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/entities/commitment.dart';
 import '../../domain/entities/money.dart';
 import '../../domain/entities/net_worth_snapshot.dart';
 
@@ -280,5 +281,74 @@ class DriftFinanceRepository implements FinanceRepository {
           ),
         )
         .toList(growable: false);
+  }
+
+  // -- Commitments -----------------------------------------------------------
+  @override
+  Future<List<Commitment>> getCommitments() async {
+    final rows = await _db.managers.commitmentsTable.get();
+    return rows.map(_toCommitment).toList()..sort((a, b) {
+      final left = a.dueDate;
+      final right = b.dueDate;
+      if (left == null && right == null) return a.label.compareTo(b.label);
+      if (left == null) return 1;
+      if (right == null) return -1;
+      return left.compareTo(right);
+    });
+  }
+
+  @override
+  Future<void> saveCommitment(Commitment commitment) async {
+    await _db.managers.commitmentsTable.create(
+      (row) => row(
+        id: commitment.id,
+        label: commitment.label,
+        amountMinorUnits: commitment.amount.amount,
+        currency: commitment.amount.currency.code,
+        kind: commitment.kind.name,
+        dueDate: Value(commitment.dueDate?.millisecondsSinceEpoch),
+        recurring: commitment.recurring ? 1 : 0,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  @override
+  Future<void> updateCommitment(Commitment commitment) async {
+    await _db.managers.commitmentsTable
+        .filter((t) => t.id.equals(commitment.id))
+        .update(
+          (row) => row(
+            label: Value(commitment.label),
+            amountMinorUnits: Value(commitment.amount.amount),
+            currency: Value(commitment.amount.currency.code),
+            kind: Value(commitment.kind.name),
+            dueDate: Value(commitment.dueDate?.millisecondsSinceEpoch),
+            recurring: Value(commitment.recurring ? 1 : 0),
+            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+  }
+
+  @override
+  Future<void> deleteCommitment(String id) async {
+    await _db.managers.commitmentsTable.filter((t) => t.id.equals(id)).delete();
+  }
+
+  Commitment _toCommitment(CommitmentsTableData row) {
+    return Commitment(
+      id: row.id,
+      label: row.label,
+      amount: Money(row.amountMinorUnits, Currency.fromCode(row.currency)),
+      kind: CommitmentKind.values.firstWhere(
+        (value) => value.name == row.kind,
+        orElse: () => CommitmentKind.other,
+      ),
+      dueDate: row.dueDate == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(row.dueDate!),
+      recurring: row.recurring != 0,
+    );
   }
 }

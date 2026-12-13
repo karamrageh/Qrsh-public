@@ -197,7 +197,14 @@ abstract final class FinanceLedger {
       monthlyIncome: flow.income,
       monthlyExpenses: flow.expenses,
       netCashFlow: flow.income - flow.expenses,
-      totalCommitments: CommitmentLedger.total(commitments),
+      // Only what is due in this month, plus anything with no date, reduces
+      // what is available now. Counting every future commitment would claim
+      // next year's rent is already spoken for.
+      totalCommitments: CommitmentLedger.total([
+        ...CommitmentLedger.dueInMonth(commitments, month),
+        for (final commitment in commitments)
+          if (commitment.dueDate == null) commitment,
+      ]),
     );
   }
 

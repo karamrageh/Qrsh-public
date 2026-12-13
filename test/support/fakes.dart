@@ -1,6 +1,7 @@
 import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/features/finance/domain/entities/account.dart';
+import 'package:qrsh/features/finance/domain/entities/commitment.dart';
 import 'package:qrsh/features/finance/domain/entities/asset.dart';
 import 'package:qrsh/features/finance/domain/entities/asset_contribution.dart';
 import 'package:qrsh/features/finance/domain/entities/category.dart';
@@ -130,6 +131,27 @@ class FakeFinanceRepository implements FinanceRepository {
         createdAt: now,
       );
     }
+  }
+
+  final Map<String, Commitment> commitments = {};
+
+  @override
+  Future<List<Commitment>> getCommitments() async =>
+      commitments.values.toList();
+
+  @override
+  Future<void> saveCommitment(Commitment commitment) async {
+    commitments[commitment.id] = commitment;
+  }
+
+  @override
+  Future<void> updateCommitment(Commitment commitment) async {
+    commitments[commitment.id] = commitment;
+  }
+
+  @override
+  Future<void> deleteCommitment(String id) async {
+    commitments.remove(id);
   }
 
   @override

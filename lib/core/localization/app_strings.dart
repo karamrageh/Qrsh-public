@@ -175,6 +175,13 @@ class AppStrings {
   String get trend => t('trend');
   String get trendNeedsHistory => t('trendNeedsHistory');
   String get commitmentsHint => t('commitmentsHint');
+  String get addCommitment => t('addCommitment');
+  String get commitmentLabel => t('commitmentLabel');
+  String get commitmentAmount => t('commitmentAmount');
+  String get commitmentDue => t('commitmentDue');
+  String get commitmentNoDate => t('commitmentNoDate');
+  String get commitmentRecurring => t('commitmentRecurring');
+  String get commitmentDelete => t('commitmentDelete');
   String get noLiabilities => t('noLiabilities');
   String get noLiabilitiesBody => t('noLiabilitiesBody');
   String get goals => t('goals');
@@ -579,6 +586,14 @@ const Map<String, String> _en = {
       'Your line starts once there are a few days to draw. Nothing here is '
       'estimated.',
   'commitmentsHint': 'Upcoming bills. Never subtracted from net worth.',
+  'addCommitment': 'Add a commitment',
+  'commitmentLabel': 'What is it?',
+  'commitmentAmount': 'Amount',
+  'commitmentDue': 'Due date',
+  'commitmentNoDate': 'No date set',
+  'commitmentRecurring': 'Repeats monthly',
+  'commitmentDelete': 'Delete commitment',
+
   'noLiabilities': 'Nothing owed',
   'noLiabilitiesBody':
       'No debts recorded. Rent and bills are commitments, not liabilities, '
@@ -892,6 +907,14 @@ const Map<String, String> _ar = {
   'trend': 'الاتجاه',
   'trendNeedsHistory': 'يبدأ الخط بعد بضعة أيام. لا شيء هنا مُقدَّر.',
   'commitmentsHint': 'فواتير قادمة. لا تُخصم من صافي الثروة.',
+  'addCommitment': 'أضف التزام',
+  'commitmentLabel': 'إيه هو؟',
+  'commitmentAmount': 'المبلغ',
+  'commitmentDue': 'تاريخ الاستحقاق',
+  'commitmentNoDate': 'من غير تاريخ',
+  'commitmentRecurring': 'يتكرر شهرياً',
+  'commitmentDelete': 'احذف الالتزام',
+
   'noLiabilities': 'لا توجد ديون',
   'noLiabilitiesBody':
       'لا توجد ديون مسجلة. الإيجار والفواتير التزامات وليست ديوناً، '

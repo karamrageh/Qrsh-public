@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/localization/app_finance_format.dart';
 import '../../core/settings/app_settings_controller.dart';
@@ -10,6 +11,7 @@ import '../gamification/domain/repositories/gamification_repository.dart';
 import 'domain/entities/account.dart';
 import 'domain/entities/asset.dart';
 import 'domain/entities/commitment.dart';
+import 'domain/ledger/commitment_ledger.dart';
 import 'domain/entities/category.dart';
 import 'domain/entities/money.dart';
 import 'domain/entities/asset_contribution.dart';
@@ -126,7 +128,7 @@ class FinanceService extends ChangeNotifier {
   List<Asset> _assets = const [];
   List<AssetValuation> _valuations = const [];
   List<AssetContribution> _contributions = const [];
-  final List<Commitment> _commitments = const [];
+  List<Commitment> _commitments = const [];
   List<NetWorthSnapshot> _snapshots = const [];
   List<XpEvent> _xpEvents = const [];
   List<AchievementUnlock> _achievementUnlocks = const [];
@@ -228,6 +230,7 @@ class FinanceService extends ChangeNotifier {
       _contributions = await _assetRepo.getContributions();
       _xpEvents = await _gamificationRepo.getXpEvents();
       _achievementUnlocks = await _gamificationRepo.getUnlocks();
+      _commitments = await _repo.getCommitments();
       final now = DateTime.now();
       _summary = FinanceLedger.summary(
         _accounts,
@@ -259,6 +262,7 @@ class FinanceService extends ChangeNotifier {
     _contributions = await _assetRepo.getContributions();
     _xpEvents = await _gamificationRepo.getXpEvents();
     _achievementUnlocks = await _gamificationRepo.getUnlocks();
+    _commitments = await _repo.getCommitments();
     final now = DateTime.now();
     _summary = FinanceLedger.summary(
       _accounts,
@@ -293,6 +297,43 @@ class FinanceService extends ChangeNotifier {
       ),
     );
   }
+
+  /// Records a known future outflow. It never enters net worth; it reduces
+  /// what is available after commitments, which is the figure that answers
+  /// "can I spend this".
+  Future<Commitment> addCommitment({
+    required String label,
+    required Money amount,
+    required CommitmentKind kind,
+    DateTime? dueDate,
+    bool recurring = false,
+  }) async {
+    final commitment = Commitment(
+      id: const Uuid().v4(),
+      label: label.trim(),
+      amount: amount,
+      kind: kind,
+      dueDate: dueDate,
+      recurring: recurring,
+    );
+    await _repo.saveCommitment(commitment);
+    await _refresh();
+    return commitment;
+  }
+
+  Future<void> updateCommitment(Commitment commitment) async {
+    await _repo.updateCommitment(commitment);
+    await _refresh();
+  }
+
+  Future<void> deleteCommitment(String id) async {
+    await _repo.deleteCommitment(id);
+    await _refresh();
+  }
+
+  /// Commitments falling due in the month containing [month].
+  List<Commitment> commitmentsDueIn(DateTime month) =>
+      CommitmentLedger.dueInMonth(_commitments, month);
 
   /// Awards a first-time XP event exactly once. The persisted event key is
   /// unique, so repeated operations never duplicate XP or unlocks.

@@ -9,6 +9,7 @@ import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../demo/presentation/demo_finance_data.dart';
 import '../../finance/domain/entities/account.dart';
+import '../../finance/domain/entities/commitment.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/finance_service.dart';
@@ -27,6 +28,20 @@ class MoneyPage extends ConsumerStatefulWidget {
 }
 
 class _MoneyPageState extends ConsumerState<MoneyPage> {
+  /// The commitment dialog's fields. Owned here rather than created inside the
+  /// dialog because the dialog's exit animation still reads them after
+  /// `showDialog` returns, and disposing them there pulled the text out from
+  /// under the closing route.
+  final TextEditingController _commitmentLabel = TextEditingController();
+  final TextEditingController _commitmentAmount = TextEditingController();
+
+  @override
+  void dispose() {
+    _commitmentLabel.dispose();
+    _commitmentAmount.dispose();
+    super.dispose();
+  }
+
   FinanceService? get _finance => ref.watch(financeProvider);
   AppSettingsController get _settings => ref.watch(settingsProvider);
 
@@ -52,6 +67,7 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
         const [];
     final transactions = _finance?.transactions ?? const [];
     final walletBalances = _finance?.accountBalances ?? const {};
+    final commitments = _finance?.commitments ?? const <Commitment>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(s.moneyTitle)),
@@ -176,6 +192,68 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                                   .toList(),
                             ),
                           ),
+                        const SizedBox(height: AppDimensions.spaceLg),
+                        SectionHeader(
+                          title: s.commitments,
+                          actionLabel: _finance == null ? null : s.add,
+                          onAction: _finance == null
+                              ? null
+                              : () => _showCommitmentDialog(s),
+                        ),
+                        if (_finance != null && commitments.isEmpty)
+                          QrshCard(
+                            child: QrshEmptyState(
+                              icon: Icons.event_repeat_outlined,
+                              title: s.commitments,
+                              message: s.commitmentsHint,
+                            ),
+                          )
+                        else if (_finance != null)
+                          QrshCard(
+                            child: Column(
+                              children: [
+                                for (final commitment in commitments)
+                                  ListTile(
+                                    key: ValueKey(
+                                      'commitment-${commitment.id}',
+                                    ),
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const Icon(
+                                      Icons.event_repeat_outlined,
+                                    ),
+                                    title: Text(commitment.label),
+                                    subtitle: Text(
+                                      commitment.dueDate == null
+                                          ? s.commitmentNoDate
+                                          : AppFinanceFormat.date(
+                                              commitment.dueDate!,
+                                              locale: s.locale,
+                                            ),
+                                    ),
+                                    // The amount is the only thing on the
+                                    // row's end; the way to remove it is a
+                                    // menu behind the row, the same anatomy
+                                    // the account rows use, so the figure is
+                                    // never squeezed by a control.
+                                    trailing: Text(
+                                      AppFinanceFormat.money(
+                                        commitment.amount,
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                      style: AppTypography.number(
+                                        size: 14,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                      ),
+                                    ),
+                                    onLongPress: () =>
+                                        _confirmDeleteCommitment(s, commitment),
+                                  ),
+                              ],
+                            ),
+                          ),
                         if (!showDemo && archivedAccounts.isNotEmpty) ...[
                           const SizedBox(height: AppDimensions.spaceLg),
                           SectionHeader(title: s.archivedAccounts),
@@ -295,7 +373,6 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                       child: QrshSecondaryButton(
                         key: const ValueKey('money-transfer-action'),
                         label: s.transfer,
-                        icon: Icons.swap_horiz,
                         onPressed: _finance == null
                             ? null
                             : () => _openAddSheet(transfer: true),
@@ -315,6 +392,140 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Removes a commitment, after asking. Deleting a recorded fact is not an
+  /// action to take on a stray tap.
+  Future<void> _confirmDeleteCommitment(
+    AppStrings s,
+    Commitment commitment,
+  ) async {
+    final finance = _finance;
+    if (finance == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(commitment.label),
+        content: Text(s.commitmentDelete),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(s.authCancel),
+          ),
+          FilledButton(
+            key: const ValueKey('commitment-delete-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(s.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await finance.deleteCommitment(commitment.id);
+  }
+
+  /// Records a known future outflow.
+  ///
+  /// Two things only: what it is and how much, plus an optional date. The kind
+  /// is not asked for, because a person knows their rent and does not need to
+  /// choose between "housing" and "instalment" to record it.
+  Future<void> _showCommitmentDialog(AppStrings s) async {
+    final finance = _finance;
+    if (finance == null) return;
+    _commitmentLabel.clear();
+    _commitmentAmount.clear();
+    DateTime? dueDate;
+    String? error;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(s.addCommitment),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('commitment-label-field'),
+                controller: _commitmentLabel,
+                autofocus: true,
+                decoration: InputDecoration(labelText: s.commitmentLabel),
+              ),
+              const SizedBox(height: AppDimensions.spaceMd),
+              TextField(
+                key: const ValueKey('commitment-amount-field'),
+                controller: _commitmentAmount,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: s.commitmentAmount,
+                  suffixText: s.currency,
+                ),
+              ),
+              const SizedBox(height: AppDimensions.spaceMd),
+              OutlinedButton.icon(
+                key: const ValueKey('commitment-date-button'),
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: dialogContext,
+                    initialDate: dueDate ?? DateTime.now(),
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) {
+                    setDialogState(() => dueDate = picked);
+                  }
+                },
+                icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                label: Text(
+                  dueDate == null
+                      ? s.commitmentDue
+                      : AppFinanceFormat.date(dueDate!, locale: s.locale),
+                ),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: AppDimensions.spaceSm),
+                Text(
+                  error!,
+                  style: TextStyle(
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(s.authCancel),
+            ),
+            FilledButton(
+              key: const ValueKey('commitment-save-button'),
+              onPressed: () async {
+                final label = _commitmentLabel.text.trim();
+                final minorUnits = AppFinanceFormat.parseMinorUnits(
+                  _commitmentAmount.text,
+                );
+                if (label.isEmpty || minorUnits == null || minorUnits <= 0) {
+                  setDialogState(() => error = s.commitmentAmount);
+                  return;
+                }
+                await finance.addCommitment(
+                  label: label,
+                  amount: Money(minorUnits, Currency.egp),
+                  kind: CommitmentKind.other,
+                  dueDate: dueDate,
+                );
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+              },
+              child: Text(s.save),
             ),
           ],
         ),
