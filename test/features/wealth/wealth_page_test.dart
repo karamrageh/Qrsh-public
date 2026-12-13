@@ -142,6 +142,9 @@ void main() {
         const Money(150000, Currency.egp),
       );
       expect(find.textContaining('1,500.00'), findsWidgets);
+      // The row now says when the value was last set, from the valuation it
+      // just recorded, instead of leaving the date to the user's memory.
+      expect(find.textContaining('Last updated:'), findsOneWidget);
     });
 
     testWidgets('the growth card says what it can and cannot tell you', (

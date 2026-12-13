@@ -190,6 +190,7 @@ class AppStrings {
   String get purchaseCost => t('purchaseCost');
   String get purchaseDate => t('purchaseDate');
   String get currentValue => t('currentValue');
+  String get lastUpdated => t('lastUpdated');
   String get recordValuation => t('recordValuation');
   String get growthTitle => t('growthTitle');
   String get growthPutIn => t('growthPutIn');
@@ -592,6 +593,7 @@ const Map<String, String> _en = {
   'purchaseCost': 'Purchase cost',
   'purchaseDate': 'Purchase date',
   'currentValue': 'Current value',
+  'lastUpdated': 'Last updated',
   'recordValuation': 'Record valuation',
   'growthTitle': 'Growth',
   'growthPutIn': 'You put in',
@@ -901,6 +903,7 @@ const Map<String, String> _ar = {
   'purchaseCost': 'تكلفة الشراء',
   'purchaseDate': 'تاريخ الشراء',
   'currentValue': 'القيمة الحالية',
+  'lastUpdated': 'آخر تحديث',
   'recordValuation': 'تسجيل تقييم',
   'growthTitle': 'النمو',
   'growthPutIn': 'ما أودعته',

@@ -262,6 +262,10 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                                   asset,
                                   valuations,
                                 ),
+                                lastUpdated: _lastValuationOf(
+                                  asset.id,
+                                  valuations,
+                                ),
                                 s: s,
                               ),
                             )
@@ -418,10 +422,26 @@ class _WealthPageState extends ConsumerState<WealthPage> {
     );
   }
 
+  /// When this asset was last valued, from the valuation history, falling back
+  /// to the asset's own update time. Null means nothing has ever been recorded
+  /// since it was added, and the row then says nothing rather than a date it
+  /// does not have.
+  DateTime? _lastValuationOf(String assetId, List<AssetValuation> valuations) {
+    DateTime? latest;
+    for (final valuation in valuations) {
+      if (valuation.assetId != assetId) continue;
+      if (latest == null || valuation.valuedAt.isAfter(latest)) {
+        latest = valuation.valuedAt;
+      }
+    }
+    return latest;
+  }
+
   Widget _assetTile({
     required Asset asset,
     required Money currentValue,
     required AppStrings s,
+    DateTime? lastUpdated,
   }) {
     final theme = Theme.of(context);
     final quantity = AppFinanceFormat.scaled(
@@ -438,7 +458,8 @@ class _WealthPageState extends ConsumerState<WealthPage> {
       subtitle: Text(
         '${s.assetTypeLabel(asset.type)} · $quantity ${asset.unit}'
         '\n${s.purchaseCost}: '
-        '${AppFinanceFormat.money(asset.purchaseCost, locale: s.locale, symbol: s.currency)}',
+        '${AppFinanceFormat.money(asset.purchaseCost, locale: s.locale, symbol: s.currency)}'
+        '${lastUpdated == null ? '' : '\n${s.lastUpdated}: ${AppFinanceFormat.date(lastUpdated, locale: s.locale)}'}',
       ),
       isThreeLine: true,
       trailing: Row(
