@@ -9,8 +9,10 @@ import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../demo/presentation/demo_finance_data.dart';
 import '../../finance/domain/entities/asset.dart';
+import '../../finance/domain/entities/asset_contribution.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/net_worth_snapshot.dart';
+import '../../finance/domain/ledger/asset_growth.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
 import '../../finance/presentation/finance_figures.dart';
@@ -42,6 +44,11 @@ class _WealthPageState extends ConsumerState<WealthPage> {
     final valuations = finance?.valuations ?? const <AssetValuation>[];
     final snapshots = finance?.netWorthSnapshots ?? const <NetWorthSnapshot>[];
     // The same figures, from the same place, as every other screen shows.
+    final growth = AssetGrowth.of(
+      assets: activeAssets,
+      valuations: valuations,
+      contributions: finance?.contributions ?? const <AssetContribution>[],
+    );
     final figures = resolveFinanceFigures(
       demoData: _settings.demoData,
       finance: finance,
@@ -129,6 +136,69 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                         ],
                       ],
                     ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  SectionHeader(title: s.growthTitle),
+                  QrshCard(
+                    key: const ValueKey('growth-card'),
+                    child: growth.hasBasis
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: FinancialIndicator(
+                                      label: s.growthPutIn,
+                                      value: AppFinanceFormat.money(
+                                        growth.contributed,
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                      hidden: false,
+                                      tone: FinancialTone.neutral,
+                                      compact: true,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppDimensions.spaceMd),
+                                  Expanded(
+                                    child: FinancialIndicator(
+                                      label: s.growthWorthNow,
+                                      value: AppFinanceFormat.money(
+                                        growth.currentValue,
+                                        locale: s.locale,
+                                        symbol: s.currency,
+                                      ),
+                                      hidden: false,
+                                      tone: FinancialTone.neutral,
+                                      compact: true,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppDimensions.spaceSm),
+                              Text(
+                                growth.direction == AssetGrowthDirection.flat
+                                    ? s.growthFlat
+                                    : '${growth.direction == AssetGrowthDirection.up ? s.growthGrowing : s.growthDown} '
+                                          '${AppFinanceFormat.money(growth.difference.abs(), locale: s.locale, symbol: s.currency)}',
+                                key: const ValueKey('growth-direction'),
+                                style: AppTypography.number(
+                                  size: 20,
+                                  color:
+                                      growth.direction ==
+                                          AssetGrowthDirection.down
+                                      ? Theme.of(context).colorScheme.error
+                                      : Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            s.growthNoBasis,
+                            key: const ValueKey('growth-no-basis'),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
                   SectionHeader(
@@ -368,6 +438,10 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                 child: Text(s.recordValuation),
               ),
               PopupMenuItem(
+                value: _AssetAction.contribution,
+                child: Text(s.recordContribution),
+              ),
+              PopupMenuItem(
                 value: _AssetAction.history,
                 child: Text(s.assetValuations),
               ),
@@ -392,6 +466,8 @@ class _WealthPageState extends ConsumerState<WealthPage> {
         await _showAssetDialog(asset: asset);
       case _AssetAction.valuation:
         await _showValuationDialog(asset);
+      case _AssetAction.contribution:
+        await _showContributionDialog(asset);
       case _AssetAction.history:
         await _showHistoryDialog(asset);
       case _AssetAction.toggleArchive:
@@ -423,6 +499,17 @@ class _WealthPageState extends ConsumerState<WealthPage> {
       builder: (ctx) => _ValuationDialog(finance: finance, asset: asset),
     );
     if (saved == true && mounted) _snack(context, s.valuationSaved);
+  }
+
+  Future<void> _showContributionDialog(Asset asset) async {
+    final finance = _finance;
+    if (finance == null) return;
+    final s = AppLocalizations.of(context);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => _ContributionDialog(finance: finance, asset: asset),
+    );
+    if (saved == true && mounted) _snack(context, s.contributionSaved);
   }
 
   Future<void> _showHistoryDialog(Asset asset) async {
@@ -732,6 +819,126 @@ class _AssetFormDialogState extends State<_AssetFormDialog> {
   }
 }
 
+class _ContributionDialog extends StatefulWidget {
+  const _ContributionDialog({required this.finance, required this.asset});
+
+  final FinanceService finance;
+  final Asset asset;
+
+  @override
+  State<_ContributionDialog> createState() => _ContributionDialogState();
+}
+
+class _ContributionDialogState extends State<_ContributionDialog> {
+  AppStrings get _s => AppLocalizations.of(context);
+  final TextEditingController _amountCtrl = TextEditingController();
+  final TextEditingController _notesCtrl = TextEditingController();
+  DateTime _contributedAt = DateTime.now();
+  String? _error;
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  void _fail(String message) => setState(() => _error = message);
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _contributedAt,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null && mounted) setState(() => _contributedAt = picked);
+  }
+
+  Future<void> _save() async {
+    final s = _s;
+    final minorUnits = AppFinanceFormat.parseMinorUnits(_amountCtrl.text);
+    if (minorUnits == null || minorUnits <= 0) {
+      _fail(s.invalidAmount);
+      return;
+    }
+    setState(() => _error = null);
+    try {
+      await widget.finance.recordContribution(
+        assetId: widget.asset.id,
+        amount: Money(minorUnits, widget.asset.purchaseCost.currency),
+        contributedAt: _contributedAt,
+        note: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on ArgumentError catch (e) {
+      if (mounted) _fail(e.message ?? s.operationFailed);
+    } catch (_) {
+      if (mounted) _fail(s.operationFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _s;
+    return AlertDialog(
+      title: Text(s.recordContribution),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('contribution-amount-field'),
+              controller: _amountCtrl,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              textInputAction: TextInputAction.next,
+              decoration: _decoration(s.amount),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            InkWell(
+              onTap: _pickDate,
+              child: InputDecorator(
+                decoration: _decoration(s.date),
+                child: Text(
+                  AppFinanceFormat.date(_contributedAt, locale: s.locale),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              controller: _notesCtrl,
+              maxLines: 2,
+              decoration: _decoration(s.notes),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppDimensions.spaceSm),
+              QrshInlineError(
+                key: const ValueKey('contribution-form-error'),
+                message: _error!,
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(s.close),
+        ),
+        FilledButton(
+          key: const ValueKey('contribution-save-button'),
+          onPressed: _save,
+          child: Text(s.save),
+        ),
+      ],
+    );
+  }
+}
+
 class _ValuationDialog extends StatefulWidget {
   const _ValuationDialog({required this.finance, required this.asset});
 
@@ -879,7 +1086,14 @@ String _plainScaled(int value, int digits) {
   return fraction.isEmpty ? whole : '$whole.$fraction';
 }
 
-enum _AssetAction { edit, valuation, history, toggleArchive, delete }
+enum _AssetAction {
+  edit,
+  valuation,
+  contribution,
+  history,
+  toggleArchive,
+  delete,
+}
 
 /// The trend line, drawn from stored rows only.
 ///

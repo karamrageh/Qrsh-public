@@ -3,7 +3,7 @@ import '../entities/asset_contribution.dart';
 import '../entities/money.dart';
 
 /// Which way the money the user put in has moved.
-enum GrowthDirection { up, down, flat }
+enum AssetGrowthDirection { up, down, flat }
 
 /// What the user put into their assets against what those assets are worth.
 ///
@@ -36,12 +36,12 @@ class AssetGrowth {
       ? Money(currentValue.amount - contributed.amount, currentValue.currency)
       : const Money(0, Currency.egp);
 
-  GrowthDirection get direction {
-    if (!hasBasis) return GrowthDirection.flat;
+  AssetGrowthDirection get direction {
+    if (!hasBasis) return AssetGrowthDirection.flat;
     final delta = difference.amount;
-    if (delta > 0) return GrowthDirection.up;
-    if (delta < 0) return GrowthDirection.down;
-    return GrowthDirection.flat;
+    if (delta > 0) return AssetGrowthDirection.up;
+    if (delta < 0) return AssetGrowthDirection.down;
+    return AssetGrowthDirection.flat;
   }
 
   static AssetGrowth of({

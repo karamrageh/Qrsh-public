@@ -138,6 +138,15 @@ class AppStrings {
   String get purchaseDate => t('purchaseDate');
   String get currentValue => t('currentValue');
   String get recordValuation => t('recordValuation');
+  String get growthTitle => t('growthTitle');
+  String get growthPutIn => t('growthPutIn');
+  String get growthWorthNow => t('growthWorthNow');
+  String get growthGrowing => t('growthGrowing');
+  String get growthDown => t('growthDown');
+  String get growthFlat => t('growthFlat');
+  String get growthNoBasis => t('growthNoBasis');
+  String get recordContribution => t('recordContribution');
+  String get contributionSaved => t('contributionSaved');
   String get valuationDate => t('valuationDate');
   String get valuationValue => t('valuationValue');
   String get assetValuations => t('assetValuations');
@@ -470,6 +479,15 @@ const Map<String, String> _en = {
   'purchaseDate': 'Purchase date',
   'currentValue': 'Current value',
   'recordValuation': 'Record valuation',
+  'growthTitle': 'Growth',
+  'growthPutIn': 'You put in',
+  'growthWorthNow': 'Worth now',
+  'growthGrowing': 'Growing',
+  'growthDown': 'Down',
+  'growthFlat': 'No change',
+  'growthNoBasis': 'No valuation recorded yet, so there is nothing to compare. Record what it is worth now and this will show which way it has gone.',
+  'recordContribution': 'Record contribution',
+  'contributionSaved': 'Contribution recorded',
   'valuationDate': 'Valuation date',
   'valuationValue': 'Market value',
   'assetValuations': 'Valuation history',
@@ -713,6 +731,15 @@ const Map<String, String> _ar = {
   'purchaseDate': 'تاريخ الشراء',
   'currentValue': 'القيمة الحالية',
   'recordValuation': 'تسجيل تقييم',
+  'growthTitle': 'النمو',
+  'growthPutIn': 'ما أودعته',
+  'growthWorthNow': 'القيمة الآن',
+  'growthGrowing': 'يزيد',
+  'growthDown': 'ينخفض',
+  'growthFlat': 'بلا تغيير',
+  'growthNoBasis': 'لم يتم تسجيل تقييم بعد، لذا لا يوجد ما يُقارن. سجّل قيمته الآن وسيظهر هنا اتجاه التغير.',
+  'recordContribution': 'تسجيل إيداع',
+  'contributionSaved': 'تم تسجيل الإيداع',
   'valuationDate': 'تاريخ التقييم',
   'valuationValue': 'القيمة السوقية',
   'assetValuations': 'سجل التقييمات',

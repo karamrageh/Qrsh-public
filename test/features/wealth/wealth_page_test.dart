@@ -116,6 +116,10 @@ void main() {
       await tester.pumpWidget(_app(f));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(
+        find.byKey(ValueKey('asset-menu-${asset.id}')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('asset-menu-${asset.id}')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Record valuation'));
@@ -134,6 +138,93 @@ void main() {
         const Money(150000, Currency.egp),
       );
       expect(find.textContaining('1,500.00'), findsWidgets);
+    });
+
+    testWidgets('the growth card says what it can and cannot tell you', (
+      WidgetTester tester,
+    ) async {
+      await f.service.initialize();
+      final asset = await f.service.createAsset(
+        name: 'Gold bar',
+        type: AssetType.gold,
+        quantityScaled: 500000,
+        unit: 'gram',
+        purchaseCost: const Money(4000000, Currency.egp),
+        purchaseDate: DateTime(2026, 1, 1),
+      );
+      await tester.pumpWidget(_app(f));
+      await tester.pumpAndSettle();
+
+      // Nothing valued yet: a sentence, not a zero.
+      expect(find.byKey(const ValueKey('growth-no-basis')), findsOneWidget);
+      expect(find.byKey(const ValueKey('growth-direction')), findsNothing);
+
+      await f.service.recordValuation(
+        assetId: asset.id,
+        value: const Money(4600000, Currency.egp),
+        valuedAt: DateTime(2026, 3, 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('growth-no-basis')), findsNothing);
+      expect(find.text('You put in'), findsOneWidget);
+      expect(find.text('Worth now'), findsOneWidget);
+      final direction = tester.widget<Text>(
+        find.byKey(const ValueKey('growth-direction')),
+      );
+      expect(direction.data, contains('Growing'));
+      expect(direction.data, contains('6,000'));
+    });
+
+    testWidgets('records a contribution from the asset menu', (
+      WidgetTester tester,
+    ) async {
+      await f.service.initialize();
+      final asset = await f.service.createAsset(
+        name: 'Gold bar',
+        type: AssetType.gold,
+        quantityScaled: 500000,
+        unit: 'gram',
+        purchaseCost: const Money(4000000, Currency.egp),
+        purchaseDate: DateTime(2026, 1, 1),
+      );
+      await tester.pumpWidget(_app(f));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(ValueKey('asset-menu-${asset.id}')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('asset-menu-${asset.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Record contribution'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('contribution-amount-field')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('contribution-amount-field')),
+        '500',
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('contribution-save-button')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('contribution-form-error')),
+        findsNothing,
+      );
+
+      expect(f.service.contributionsForAsset(asset.id), hasLength(1));
+      expect(
+        f.service.contributionsForAsset(asset.id).single.amount.amount,
+        50000,
+      );
     });
 
     testWidgets('asset menu uses imperative labels and distinct summaries', (
@@ -158,7 +249,19 @@ void main() {
       expect(find.text('Asset holdings'), findsOneWidget);
       expect(find.text('Assets'), findsNothing);
 
+      await tester.ensureVisible(
+        find.byKey(ValueKey('asset-menu-${asset.id}')),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(ValueKey('asset-menu-${asset.id}')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('asset-menu-${asset.id}')));
+      await tester.pumpAndSettle();
+      // The menu is longer now that contributions are recorded from it, so the
+      // last items may need scrolling into view before they can be tapped.
+      await tester.ensureVisible(find.text('Archive asset'));
       await tester.pumpAndSettle();
       expect(find.text('Archive asset'), findsOneWidget);
       expect(find.text('Delete asset'), findsOneWidget);

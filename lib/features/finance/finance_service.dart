@@ -226,7 +226,6 @@ class FinanceService extends ChangeNotifier {
       _assets = await _assetRepo.getAssets();
       _valuations = await _assetRepo.getValuations();
       _contributions = await _assetRepo.getContributions();
-      _contributions = await _assetRepo.getContributions();
       _xpEvents = await _gamificationRepo.getXpEvents();
       _achievementUnlocks = await _gamificationRepo.getUnlocks();
       final now = DateTime.now();
@@ -257,6 +256,7 @@ class FinanceService extends ChangeNotifier {
     _transactions = await _repo.getTransactions();
     _assets = await _assetRepo.getAssets();
     _valuations = await _assetRepo.getValuations();
+    _contributions = await _assetRepo.getContributions();
     _xpEvents = await _gamificationRepo.getXpEvents();
     _achievementUnlocks = await _gamificationRepo.getUnlocks();
     final now = DateTime.now();

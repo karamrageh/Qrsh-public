@@ -45,7 +45,7 @@ void main() {
       // nothing has been valued: there is no growth to report yet.
       expect(growth.contributed.amount, 4000000);
       expect(growth.hasBasis, isFalse);
-      expect(growth.direction, GrowthDirection.flat);
+      expect(growth.direction, AssetGrowthDirection.flat);
     });
 
     test('compares what was put in with what it is worth now', () {
@@ -59,7 +59,7 @@ void main() {
       expect(growth.contributed.amount, 4000000);
       expect(growth.currentValue.amount, 4600000);
       expect(growth.difference.amount, 600000);
-      expect(growth.direction, GrowthDirection.up);
+      expect(growth.direction, AssetGrowthDirection.up);
     });
 
     test('a fall in value reads as down, not as an absolute gain', () {
@@ -70,7 +70,7 @@ void main() {
       );
 
       expect(growth.difference.amount, -500000);
-      expect(growth.direction, GrowthDirection.down);
+      expect(growth.direction, AssetGrowthDirection.down);
     });
 
     test('recorded contributions replace the purchase cost, not add to it', () {
