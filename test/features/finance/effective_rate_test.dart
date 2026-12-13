@@ -65,4 +65,26 @@ void main() {
       expect(rate, isNull);
     });
   });
+
+  group('the internal rate of return', () {
+    test('a single inflow a period later is that period\'s rate', () {
+      final annual = EffectiveRate.irr(const [
+        ScheduledPayment(period: 0, amountMinorUnits: -100000),
+        ScheduledPayment(period: 1, amountMinorUnits: 110000),
+      ]);
+      expect(annual, isNotNull);
+      // 10% for the period, compounded over twelve of them.
+      expect(annual!, closeTo(2.1384, 0.01));
+    });
+
+    test('a schedule with no change of direction has no rate', () {
+      expect(
+        EffectiveRate.irr(const [
+          ScheduledPayment(period: 0, amountMinorUnits: -100000),
+          ScheduledPayment(period: 1, amountMinorUnits: -100000),
+        ]),
+        isNull,
+      );
+    });
+  });
 }

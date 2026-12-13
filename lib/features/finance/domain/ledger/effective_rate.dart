@@ -48,6 +48,72 @@ class EffectiveRate {
   /// Returns null when the payments never exceed the principal (a free loan, or
   /// a schedule that pays back less than it received), because there is no
   /// positive rate to solve for and inventing one would be a lie.
+  /// The rate that makes the present value of a signed cash-flow schedule
+  /// zero: positive amounts received, negative amounts paid, each at its
+  /// period. Used where there is no single principal and a single schedule of
+  /// payments, which is the gam'eya's shape.
+  ///
+  /// Returns null when the flows never change sign (nothing to solve) or when
+  /// no rate in the bracket works.
+  static double? irr(List<ScheduledPayment> flows, {int periodsPerYear = 12}) {
+    if (flows.isEmpty) return null;
+    final hasPositive = flows.any((f) => f.amountMinorUnits > 0);
+    final hasNegative = flows.any((f) => f.amountMinorUnits < 0);
+    if (!hasPositive || !hasNegative) return null;
+
+    double npv(double rate) {
+      var total = 0.0;
+      for (final flow in flows) {
+        total += flow.amountMinorUnits / math.pow(1 + rate, flow.period);
+      }
+      return total;
+    }
+
+    // Scan for a bracket rather than assuming one: a rotating savings group's
+    // schedule changes sign at a single round, so the present value can be
+    // positive on both sides of a naive starting range.
+    const steps = 2000;
+    const lowest = -0.99;
+    const highest = 50.0;
+    var low = 0.0;
+    var high = 0.0;
+    var bracketed = false;
+    var previousRate = lowest;
+    var previousValue = npv(previousRate);
+    if (previousValue.abs() < 1e-9) {
+      return math.pow(1 + previousRate, periodsPerYear).toDouble() - 1;
+    }
+    for (var i = 1; i <= steps; i++) {
+      final rate = lowest + (highest - lowest) * (i / steps);
+      final value = npv(rate);
+      if (value.abs() < 1e-9) {
+        return math.pow(1 + rate, periodsPerYear).toDouble() - 1;
+      }
+      if (previousValue.sign != value.sign) {
+        low = previousRate;
+        high = rate;
+        bracketed = true;
+        break;
+      }
+      previousRate = rate;
+      previousValue = value;
+    }
+    if (!bracketed) return null;
+
+    for (var i = 0; i < 200; i++) {
+      final mid = (low + high) / 2;
+      final value = npv(mid);
+      if (npv(low) * value <= 0) {
+        high = mid;
+      } else {
+        low = mid;
+      }
+      if ((high - low).abs() < 1e-12) break;
+    }
+    final periodic = (low + high) / 2;
+    return math.pow(1 + periodic, periodsPerYear).toDouble() - 1;
+  }
+
   static EffectiveRate? solve({
     required int netPrincipalMinorUnits,
     required List<ScheduledPayment> payments,
