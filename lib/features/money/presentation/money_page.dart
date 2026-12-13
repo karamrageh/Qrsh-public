@@ -305,16 +305,14 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
+          QrshMoneyText(
             AppFinanceFormat.money(
               balance,
               locale: s.locale,
               symbol: s.currency,
             ),
-            style: AppTypography.number(
-              size: 14,
-              color: theme.colorScheme.onSurface,
-            ),
+            key: ValueKey('account-balance-${account.id}'),
+            color: theme.colorScheme.onSurface,
           ),
           PopupMenuButton<_AccountAction>(
             key: ValueKey('account-menu-${account.id}'),

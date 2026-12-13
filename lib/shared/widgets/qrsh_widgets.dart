@@ -350,3 +350,42 @@ class QrshInlineError extends StatelessWidget {
     );
   }
 }
+
+/// A money figure, rendered so it reads the same in either language.
+///
+/// Money is a left-to-right string: the digits, the grouping and the symbol
+/// have an order of their own. Inside an Arabic paragraph the surrounding
+/// direction would otherwise reorder it, so the figure is isolated and always
+/// laid out LTR. The numerals stay Latin by design.
+class QrshMoneyText extends StatelessWidget {
+  const QrshMoneyText(
+    this.text, {
+    super.key,
+    this.size = 14,
+    this.color,
+    this.semanticsLabel,
+  });
+
+  final String text;
+  final double size;
+  final Color? color;
+  final String? semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text(
+        text,
+        semanticsLabel: semanticsLabel,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.start,
+        style: AppTypography.number(
+          size: size,
+          color: color ?? Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
