@@ -61,10 +61,15 @@ class AppStrings {
   String get creditEmptyTitle => t('creditEmptyTitle');
   String get creditEmptyBody => t('creditEmptyBody');
   String get creditSetLimit => t('creditSetLimit');
+  String get creditEditLimit => t('creditEditLimit');
   String get creditLimitField => t('creditLimitField');
   String get creditLimitInvalid => t('creditLimitInvalid');
   String get creditNoLimitSet => t('creditNoLimitSet');
   String get clearLimitAction => t('clearLimitAction');
+  String get gameyaYourSeat => t('gameyaYourSeat');
+  String get gameyaSeatCost => t('gameyaSeatCost');
+  String get gameyaSeatGain => t('gameyaSeatGain');
+  String get gameyaSeatLabel => t('gameyaSeatLabel');
   String get periodEmptyTitle => t('periodEmptyTitle');
   String get periodEmptyBody => t('periodEmptyBody');
   String get netWorthHint => t('netWorthHint');
@@ -607,10 +612,15 @@ const Map<String, String> _en = {
       'Set a limit on your card and this screen shows what is used, what is '
       'left, and what it would cost you.',
   'creditSetLimit': 'Set limit',
+  'creditEditLimit': 'Edit limit',
   'creditLimitField': 'Limit',
   'creditLimitInvalid': 'Enter a limit above zero, or leave it empty.',
   'creditNoLimitSet': 'No limit set',
   'clearLimitAction': 'Clear limit',
+  'gameyaYourSeat': 'Your seat',
+  'gameyaSeatCost': 'What that seat costs you a year.',
+  'gameyaSeatGain': 'What that seat earns you a year.',
+  'gameyaSeatLabel': 'Seat',
 
   'periodEmptyTitle': 'No movements in this period',
   'periodEmptyBody': 'Record any income or expense and it shows up here, with the net counted from what you recorded.',
@@ -1046,10 +1056,15 @@ const Map<String, String> _ar = {
   'creditEmptyBody':
       'حدّد حد بطاقتك، والشاشة دي هتوريك المستخدم والمتاح وتكلفة اللي عليك.',
   'creditSetLimit': 'حدّد الحد',
+  'creditEditLimit': 'عدّل الحد',
   'creditLimitField': 'الحد',
   'creditLimitInvalid': 'اكتب حد أكبر من صفر، أو سيبها فاضية.',
   'creditNoLimitSet': 'مفيش حد متسجل',
   'clearLimitAction': 'امسح الحد',
+  'gameyaYourSeat': 'دورك',
+  'gameyaSeatCost': 'ده اللي الدور ده بيكلفك في السنة.',
+  'gameyaSeatGain': 'ده اللي الدور ده بيكسبك في السنة.',
+  'gameyaSeatLabel': 'الدور',
 
   'periodEmptyTitle': 'مفيش حركات في الفترة دي',
   'periodEmptyBody':

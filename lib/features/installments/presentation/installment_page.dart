@@ -55,6 +55,56 @@ class _InstallmentPageState extends State<InstallmentPage> {
     );
   }
 
+  /// The number that decides it, first and largest: the effective annual rate
+  /// of the cheaper offer, with the sentence that explains it underneath.
+  ///
+  /// The two offer cards are the working; this is the answer. A screen that
+  /// makes the reader add up two sets of small rows to find the verdict has
+  /// put the explanation above the number.
+  Widget? _hero(AppStrings s, ThemeData theme) {
+    final a = _costA;
+    final b = _costB;
+    if (a == null || b == null) return null;
+    final difference = (a.effectiveAnnualPercent - b.effectiveAnnualPercent)
+        .abs();
+    final cheaperA = a.effectiveAnnualPercent <= b.effectiveAnnualPercent;
+    final cheaper = cheaperA ? a : b;
+    return QrshCard(
+      key: const ValueKey('installment-hero'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            difference < 0.5 ? s.sameCost : s.cheaperOffer,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(
+            '${cheaper.effectiveAnnualPercent.toStringAsFixed(1)}%',
+            key: const ValueKey('installment-hero-rate'),
+            style: AppTypography.number(
+              size: 32,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(
+            s.effectiveAnnualRate,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (difference >= 0.5) ...[
+            const SizedBox(height: AppDimensions.spaceSm),
+            _verdict(s, theme) ?? const SizedBox.shrink(),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
@@ -76,6 +126,10 @@ class _InstallmentPageState extends State<InstallmentPage> {
                     s.installmentSubtitle,
                     style: theme.textTheme.bodyMedium,
                   ),
+                  if (_hero(s, theme) case final hero?) ...[
+                    const SizedBox(height: AppDimensions.spaceLg),
+                    hero,
+                  ],
                   const SizedBox(height: AppDimensions.spaceLg),
                   _OfferCard(
                     key: const ValueKey('offer-a'),
@@ -91,10 +145,6 @@ class _InstallmentPageState extends State<InstallmentPage> {
                     onCost: (cost) => setState(() => _costB = cost),
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
-                  if (_verdict(s, theme) case final verdict?) ...[
-                    verdict,
-                    const SizedBox(height: AppDimensions.spaceMd),
-                  ],
                   Text(
                     s.installmentDisclaimer,
                     key: const ValueKey('installment-disclaimer'),

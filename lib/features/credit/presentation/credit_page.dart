@@ -135,7 +135,9 @@ class _CreditAccountCard extends ConsumerWidget {
                 key: ValueKey('credit-set-limit-${account.id}'),
                 onPressed: () => _editLimit(context, ref),
                 child: Text(
-                  limit == null ? strings.creditSetLimit : strings.creditLimit,
+                  limit == null
+                      ? strings.creditSetLimit
+                      : strings.creditEditLimit,
                 ),
               ),
             ],

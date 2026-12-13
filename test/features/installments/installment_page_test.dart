@@ -36,8 +36,9 @@ void main() {
 
     // Both start at 10% flat over 12 months on 12,000: the headline is 10 and
     // the truth is about 19.5.
+    // Two offer rows and the hero that states the cheaper rate above them.
     final rates = _percentages(tester);
-    expect(rates, hasLength(2));
+    expect(rates.length, greaterThanOrEqualTo(2));
     for (final rate in rates) {
       expect(rate, greaterThan(18));
       expect(rate, lessThan(21));

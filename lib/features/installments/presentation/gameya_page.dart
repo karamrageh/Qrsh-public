@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../finance/domain/ledger/gameya.dart';
 
@@ -19,6 +20,11 @@ class GameyaPage extends StatefulWidget {
 }
 
 class _GameyaPageState extends State<GameyaPage> {
+  /// The seat the user is asking about. The whole table is still shown: the
+  /// point of the screen is that the seat decides the cost, but a comparison
+  /// needs an answer at the top, not only four rows to read.
+  int _seat = 1;
+
   final TextEditingController _contribution = TextEditingController(
     text: '1000',
   );
@@ -105,6 +111,34 @@ class _GameyaPageState extends State<GameyaPage> {
                       ],
                     ),
                   ),
+                  if (positions.isNotEmpty) ...[
+                    const SizedBox(height: AppDimensions.spaceLg),
+                    Text(s.gameyaYourSeat, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: AppDimensions.spaceSm),
+                    Wrap(
+                      spacing: AppDimensions.spaceSm,
+                      runSpacing: AppDimensions.spaceSm,
+                      children: [
+                        for (final entry in positions)
+                          QrshChip(
+                            key: ValueKey('gameya-seat-${entry.position}'),
+                            label: '${s.gameyaSeatLabel} ${entry.position}',
+                            selected: _seat == entry.position,
+                            onTap: () => setState(() => _seat = entry.position),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppDimensions.spaceMd),
+                    _SeatHero(
+                      rate: positions
+                          .firstWhere(
+                            (p) => p.position == _seat,
+                            orElse: () => positions.first,
+                          )
+                          .annualRate,
+                      strings: s,
+                    ),
+                  ],
                   const SizedBox(height: AppDimensions.spaceLg),
                   Text(
                     s.gameyaBorrowerLender,
@@ -171,6 +205,53 @@ class _GameyaPageState extends State<GameyaPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The chosen seat's annual rate, stated once and large, with the sentence
+/// that says what the number means directly beneath it.
+class _SeatHero extends StatelessWidget {
+  const _SeatHero({required this.rate, required this.strings});
+
+  final double rate;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final costs = rate >= 0;
+    return QrshCard(
+      key: const ValueKey('gameya-hero'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            costs ? strings.gameyaSeatCost : strings.gameyaSeatGain,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(
+            '${(rate.abs() * 100).toStringAsFixed(1)}%',
+            key: const ValueKey('gameya-hero-rate'),
+            style: AppTypography.number(
+              size: 32,
+              color: costs
+                  ? theme.colorScheme.error
+                  : theme.colorScheme.tertiary,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(
+            strings.effectiveAnnualRate,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
