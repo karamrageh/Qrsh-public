@@ -229,7 +229,40 @@ void main() {
 
       final s = const AppStrings(Locale('en'));
       expect(find.text(s.netWorthHint), findsOneWidget);
-      expect(find.text(s.journeyProgressHint), findsOneWidget);
+      // The journey card now states the real figure instead of a hint: one
+      // account is 50 XP, and the card says how far that is from level two.
+      expect(find.byKey(const ValueKey('home-xp-progress')), findsOneWidget);
+      expect(find.text(s.xpProgress(50, 100)), findsOneWidget);
+      expect(find.text(s.xpRemaining(50)), findsOneWidget);
+      // No demonstration prompt, and no fixed progress bar pretending to be one.
+      expect(find.text(s.demoHint), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('Home opens with the greeting and the real level, not a mock', (
+      WidgetTester tester,
+    ) async {
+      final fixture = _HotfixFixture(demo: false, locale: 'en');
+      await fixture.init();
+      addTearDown(fixture.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          const HomePage(onOpenProfile: _noop, onOpenSettings: _noop),
+          fixture.settings,
+          finance: fixture.service,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final s = const AppStrings(Locale('en'));
+      expect(find.byKey(const ValueKey('home-greeting')), findsOneWidget);
+      expect(find.text(s.greeting), findsOneWidget);
+      // Nothing recorded: level one at zero XP, stated rather than dressed up.
+      expect(find.text('${s.levelLabel(1)} \u00B7 0 XP'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-journey-card')), findsOneWidget);
+      // The mark is still the header, on the first screen after unlocking.
+      expect(find.byKey(const ValueKey('app-header-mark')), findsOneWidget);
     });
 
     testWidgets(

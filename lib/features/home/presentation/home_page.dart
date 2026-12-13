@@ -8,11 +8,14 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../demo/presentation/demo_finance_data.dart';
+import '../../gamification/domain/gamification.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/domain/ledger/finance_ledger.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
+import '../../../core/routing/qrsh_page_route.dart';
+import '../../transactions/presentation/transactions_page.dart';
 import '../../finance/presentation/finance_figures.dart';
 
 /// Home dashboard shell. Values come from the live [FinanceService] when
@@ -56,37 +59,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     final theme = Theme.of(context);
     final showDemo = _settings.demoData;
     final loading = _finance?.isLoading ?? false;
+    final progress = _finance?.levelProgress ?? LevelSystem.progressFor(0);
+    final totalXp = _finance?.totalXp ?? 0;
     final hasData =
         (_finance?.accounts.isNotEmpty ?? false) ||
         (_finance?.transactions.isNotEmpty ?? false) ||
         showDemo;
 
     return Scaffold(
-      appBar: AppBar(
-        // The mark, in the header, on the screen the user opens first.
-        leading: Padding(
-          padding: const EdgeInsets.all(AppDimensions.spaceSm),
-          child: Image.asset(
-            'assets/images/qrsh_mark.png',
-            key: const ValueKey('app-header-mark'),
-            filterQuality: FilterQuality.high,
-            semanticLabel: 'QRSH',
-          ),
-        ),
-        title: Text(s.greeting),
-        actions: [
-          IconButton(
-            tooltip: s.profile,
-            icon: const Icon(Icons.person_outline),
-            onPressed: widget.onOpenProfile,
-          ),
-          IconButton(
-            tooltip: s.settings,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: widget.onOpenSettings,
-          ),
-        ],
-      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -100,6 +80,44 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Row(
+                        children: [
+                          Image.asset(
+                            'assets/images/qrsh_mark.png',
+                            key: const ValueKey('app-header-mark'),
+                            width: 40,
+                            height: 40,
+                            filterQuality: FilterQuality.high,
+                            semanticLabel: 'QRSH',
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: s.profile,
+                            icon: const Icon(Icons.person_outline),
+                            onPressed: widget.onOpenProfile,
+                          ),
+                          IconButton(
+                            tooltip: s.settings,
+                            icon: const Icon(Icons.settings_outlined),
+                            onPressed: widget.onOpenSettings,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppDimensions.spaceMd),
+                      Text(
+                        s.greeting,
+                        key: const ValueKey('home-greeting'),
+                        style: theme.textTheme.displayMedium,
+                      ),
+                      const SizedBox(height: AppDimensions.spaceXs),
+                      Text(
+                        '${s.levelLabel(progress.level)} \u00B7 $totalXp XP',
+                        key: const ValueKey('home-status'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppDimensions.spaceLg),
                       _NetWorthHeader(
                         strings: s,
                         showDemo: showDemo,
@@ -150,6 +168,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                       ],
                       const SizedBox(height: AppDimensions.spaceLg),
+                      _JourneyRingCard(
+                        strings: s,
+                        progress: progress,
+                        totalXp: totalXp,
+                        onTap: null,
+                      ),
+                      const SizedBox(height: AppDimensions.spaceLg),
                       SectionHeader(title: s.upcomingObligations),
                       if (hasData)
                         _ObligationsPreview(
@@ -168,29 +193,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                           ),
                         ),
                       const SizedBox(height: AppDimensions.spaceLg),
-                      SectionHeader(title: s.journeyProgress),
-                      QrshCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(s.stage1, style: theme.textTheme.titleMedium),
-                            const SizedBox(height: AppDimensions.spaceSm),
-                            LinearProgressIndicator(
-                              value: 0.2,
-                              minHeight: 6,
-                              borderRadius: BorderRadius.circular(99),
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(height: AppDimensions.spaceSm),
-                            Text(
-                              showDemo ? s.demoHint : s.journeyProgressHint,
-                              style: theme.textTheme.labelMedium,
-                            ),
-                          ],
+                      const SizedBox(height: AppDimensions.spaceLg),
+                      SectionHeader(
+                        title: s.recentActivity,
+                        actionLabel: s.viewAll,
+                        onAction: () => QrshPageRoute.push<void>(
+                          context,
+                          const TransactionsPage(),
                         ),
                       ),
-                      const SizedBox(height: AppDimensions.spaceLg),
-                      SectionHeader(title: s.recentActivity),
                       if (hasData)
                         _ActivityPreview(
                           strings: s,
@@ -576,6 +587,98 @@ class _ActivityPreview extends StatelessWidget {
               ),
             )
             .toList(),
+      ),
+    );
+  }
+}
+
+/// The prototype's awareness card, with real figures.
+///
+/// The ring is the level the person is actually on and how far into it they
+/// are, from the same [LevelSystem] the journey screen reads. Nothing here is a
+/// fixed value: an empty account shows level one at zero XP rather than a
+/// decorative percentage.
+class _JourneyRingCard extends StatelessWidget {
+  const _JourneyRingCard({
+    required this.strings,
+    required this.progress,
+    required this.totalXp,
+    this.onTap,
+  });
+
+  final AppStrings strings;
+  final LevelProgress progress;
+  final int totalXp;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final span = progress.xpForNextLevel;
+    final fraction = span == null || span == 0
+        ? 1.0
+        : (progress.xpIntoLevel / span).clamp(0.0, 1.0);
+    final remaining = progress.xpRemaining;
+
+    return QrshCard(
+      key: const ValueKey('home-journey-card'),
+      onTap: onTap,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 64,
+            height: 64,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: CircularProgressIndicator(
+                    value: fraction,
+                    strokeWidth: 6,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    color: theme.colorScheme.secondary,
+                  ),
+                ),
+                Text(
+                  '${(fraction * 100).round()}%',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppDimensions.spaceMd),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  strings.journeyProgress,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppDimensions.spaceXs),
+                Text(
+                  span == null
+                      ? '$totalXp XP'
+                      : strings.xpProgress(progress.xpIntoLevel, span),
+                  key: const ValueKey('home-xp-progress'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppDimensions.spaceXs),
+                Text(
+                  remaining == null
+                      ? strings.journeyProgressHint
+                      : strings.xpRemaining(remaining),
+                  key: const ValueKey('home-xp-remaining'),
+                  style: theme.textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
