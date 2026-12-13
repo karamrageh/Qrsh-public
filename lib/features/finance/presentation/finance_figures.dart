@@ -43,6 +43,7 @@ abstract final class FigureKeys {
   static const String assets = 'assets';
   static const String liabilities = 'liabilities';
   static const String commitments = 'commitments';
+  static const String availableAfterCommitments = 'availableAfterCommitments';
   static const String netCashFlow = 'netCashFlow';
 }
 
@@ -82,6 +83,9 @@ FinanceFigures resolveFinanceFigures({
       FigureKeys.assets: money(summary.totalAssets),
       FigureKeys.liabilities: money(summary.totalLiabilities),
       FigureKeys.commitments: money(summary.totalCommitments),
+      FigureKeys.availableAfterCommitments: money(
+        summary.availableAfterCommitments,
+      ),
       FigureKeys.netCashFlow: money(summary.netCashFlow),
     },
     isDemo: false,

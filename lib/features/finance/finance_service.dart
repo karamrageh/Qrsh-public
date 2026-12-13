@@ -721,6 +721,11 @@ class FinanceService extends ChangeNotifier {
       locale: locale,
       symbol: currency,
     ),
+    'availableAfterCommitments': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.availableAfterCommitments),
+      locale: locale,
+      symbol: currency,
+    ),
     'commitments': AppFinanceFormat.currency(
       _moneyToText(demoSummary.totalCommitments),
       locale: locale,

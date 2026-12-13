@@ -124,7 +124,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                             ),
                           ],
                         ),
-                      const SizedBox(height: AppDimensions.spaceLg),
+                      if (_figures(s).hasBasis || _figures(s).isDemo) ...[
+                        const SizedBox(height: AppDimensions.spaceSm),
+                        Text(
+                          '${s.availableAfterCommitments}: '
+                          '${_figures(s).value(FigureKeys.availableAfterCommitments)}',
+                          key: const ValueKey('home-available-after'),
+                          style: theme.textTheme.labelMedium,
+                        ),
+                      ],
                       const SizedBox(height: AppDimensions.spaceLg),
                       SectionHeader(title: s.upcomingObligations),
                       if (hasData)

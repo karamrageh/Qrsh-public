@@ -119,6 +119,7 @@ class AppStrings {
   String get assetHoldings => t('assetHoldings');
   String get liabilities => t('liabilities');
   String get commitments => t('commitments');
+  String get availableAfterCommitments => t('availableAfterCommitments');
   String get trend => t('trend');
   String get trendNeedsHistory => t('trendNeedsHistory');
   String get commitmentsHint => t('commitmentsHint');
@@ -456,6 +457,7 @@ const Map<String, String> _en = {
   'assetHoldings': 'Asset holdings',
   'liabilities': 'Liabilities',
   'commitments': 'Commitments',
+  'availableAfterCommitments': 'Available after commitments',
   'trend': 'Trend',
   'trendNeedsHistory':
       'Your line starts once there are a few days to draw. Nothing here is '
@@ -710,6 +712,7 @@ const Map<String, String> _ar = {
   'assetHoldings': 'الأصول المسجّلة',
   'liabilities': 'الالتزامات',
   'commitments': 'الالتزامات القادمة',
+  'availableAfterCommitments': 'متاح بعد الالتزامات',
   'trend': 'الاتجاه',
   'trendNeedsHistory': 'يبدأ الخط بعد بضعة أيام. لا شيء هنا مُقدَّر.',
   'commitmentsHint': 'فواتير قادمة. لا تُخصم من صافي الثروة.',

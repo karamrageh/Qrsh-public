@@ -58,6 +58,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Home states what is available after commitments', (
+    tester,
+  ) async {
+    final settings = _settings();
+    await settings.load();
+    final finance = _finance(settings);
+    await finance.initialize();
+    await tester.pumpWidget(
+      withProviders(
+        MaterialApp(
+          home: HomePage(onOpenProfile: () {}, onOpenSettings: () {}),
+        ),
+        settings: settings,
+        finance: finance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final line = tester.widget<Text>(
+      find.byKey(const ValueKey('home-available-after')),
+    );
+    // The demo summary's liquid funds less its commitments, stated as one line
+    // rather than left for the user to work out.
+    expect(line.data, contains('Available after commitments'));
+    // Liquid funds less the demo commitments: 128,430 - 31,950.
+    expect(line.data, contains('96,480.00'));
+  });
+
   testWidgets('the obligations card reports commitments, not liabilities', (
     tester,
   ) async {
