@@ -648,6 +648,34 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
     );
   }
 
+  /// The line under the account name.
+  ///
+  /// For a credit account that line carries the limit and what is left of it,
+  /// and it says what the left-over is: borrowing capacity, not money. A limit
+  /// beside a balance with no words around it invites spending.
+  String _accountSubtitle(Account account, AppStrings s) {
+    final parts = <String>[
+      if (account.archived) s.archivedAccounts,
+      s.accountTypeLabel(account.type),
+    ];
+    final limit = account.creditLimit;
+    if (limit != null) {
+      final balance =
+          _finance?.accountBalances[account.id] ?? const Money(0, Currency.egp);
+      final owed = balance.amount < 0 ? const Money(0, Currency.egp) : balance;
+      final available = limit.amount - owed.amount;
+      parts.add(
+        '${s.creditLimit} '
+        '${AppFinanceFormat.money(limit, locale: s.locale, symbol: s.currency)}',
+      );
+      parts.add(
+        '${s.creditAvailable} '
+        '${AppFinanceFormat.money(Money(available < 0 ? 0 : available, Currency.egp), locale: s.locale, symbol: s.currency)}',
+      );
+    }
+    return parts.join(' · ');
+  }
+
   Widget _accountTile({
     required Account account,
     required Money balance,
@@ -666,22 +694,36 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
       // with no classification is the orphan total the foundation rule
       // forbids, and the user should not have to open the account to learn it.
       subtitle: Text(
-        account.archived
-            ? '${s.archivedAccounts} · ${s.accountTypeLabel(account.type)}'
-            : s.accountTypeLabel(account.type),
+        _accountSubtitle(account, s),
         key: ValueKey('account-kind-${account.id}'),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          QrshMoneyText(
-            AppFinanceFormat.money(
-              balance,
-              locale: s.locale,
-              symbol: s.currency,
-            ),
-            key: ValueKey('account-balance-${account.id}'),
-            color: theme.colorScheme.onSurface,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (account.kind == AccountKind.liability)
+                Text(
+                  s.creditUsed,
+                  key: ValueKey('account-used-label-${account.id}'),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              QrshMoneyText(
+                AppFinanceFormat.money(
+                  balance,
+                  locale: s.locale,
+                  symbol: s.currency,
+                ),
+                key: ValueKey('account-balance-${account.id}'),
+                color: account.kind == AccountKind.liability
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.onSurface,
+              ),
+            ],
           ),
           PopupMenuButton<_AccountAction>(
             key: ValueKey('account-menu-${account.id}'),

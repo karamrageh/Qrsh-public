@@ -178,6 +178,13 @@ class AppStrings {
   String get periodThreeMonths => t('periodThreeMonths');
   String get periodThisYear => t('periodThisYear');
   String get netFlow => t('netFlow');
+  String get owedNow => t('owedNow');
+  String get commitmentsComing => t('commitmentsComing');
+  String get creditAvailable => t('creditAvailable');
+  String get creditUsed => t('creditUsed');
+  String get creditLimit => t('creditLimit');
+  String get creditNotDebt => t('creditNotDebt');
+  String get creditUsedHint => t('creditUsedHint');
   String get periodCaption => t('periodCaption');
   String get trendRange30 => t('trendRange30');
   String get trendRange90 => t('trendRange90');
@@ -604,6 +611,14 @@ const Map<String, String> _en = {
   'periodThreeMonths': '3 months',
   'periodThisYear': 'This year',
   'netFlow': 'Net',
+  'owedNow': 'Owed now',
+  'commitmentsComing': 'Commitments coming',
+  'creditAvailable': 'Available credit',
+  'creditUsed': 'Used',
+  'creditLimit': 'Limit',
+  'creditNotDebt': 'Not a debt until you use it.',
+  'creditUsedHint': 'What you owe on this account.',
+
   'periodCaption': 'Counted from the movements recorded in this span.',
   'trendRange30': '30 days',
   'trendRange90': '90 days',

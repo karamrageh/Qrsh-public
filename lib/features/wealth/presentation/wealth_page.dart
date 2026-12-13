@@ -345,28 +345,47 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                           ),
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
-                  SectionHeader(title: s.commitments),
+                  // Three things a person can tell apart, in the order they
+                  // matter: what is owed, what is coming, and what could be
+                  // borrowed. The last is not money and says so.
+                  SectionHeader(title: s.owedNow),
                   QrshCard(
+                    key: const ValueKey('wealth-liability-split'),
                     child: Column(
                       children: [
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.event_outlined),
-                          title: Text(s.commitments),
-                          subtitle: Text(s.commitmentsHint),
-                          trailing: Text(
-                            AppFinanceFormat.money(
-                              summary?.totalCommitments ??
-                                  const Money(0, Currency.egp),
-                              locale: s.locale,
-                              symbol: s.currency,
-                            ),
-                            style: AppTypography.number(
-                              size: 14,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
+                        _AmountRow(
+                          icon: Icons.handshake_outlined,
+                          label: s.owedNow,
+                          value: summary?.totalLiabilities,
+                          currency: s.currency,
+                          locale: s.locale,
+                          tone: Theme.of(context).colorScheme.error,
                         ),
+                        const Divider(),
+                        _AmountRow(
+                          icon: Icons.event_outlined,
+                          label: s.commitmentsComing,
+                          hint: s.commitmentsHint,
+                          value: summary?.totalCommitments,
+                          currency: s.currency,
+                          locale: s.locale,
+                          tone: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        if (summary?.hasCreditLimit ?? false) ...[
+                          const Divider(),
+                          _AmountRow(
+                            key: const ValueKey('wealth-available-credit'),
+                            icon: Icons.credit_card_outlined,
+                            label: s.creditAvailable,
+                            hint: s.creditNotDebt,
+                            value: summary?.creditAvailable,
+                            currency: s.currency,
+                            locale: s.locale,
+                            tone: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1351,4 +1370,52 @@ class _NetWorthTrendPainter extends CustomPainter {
       old.segmentStarts != segmentStarts ||
       old.line != line ||
       old.fill != fill;
+}
+
+/// One labelled figure inside a card, with the words that say what it is.
+class _AmountRow extends StatelessWidget {
+  const _AmountRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.currency,
+    required this.locale,
+    required this.tone,
+    this.hint,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? hint;
+  final Money? value;
+  final String currency;
+  final Locale locale;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, size: AppDimensions.iconSm),
+      title: Text(label),
+      subtitle: hint == null
+          ? null
+          : Text(
+              hint!,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+      trailing: Text(
+        AppFinanceFormat.money(
+          value ?? const Money(0, Currency.egp),
+          locale: locale,
+          symbol: currency,
+        ),
+        style: AppTypography.number(size: 14, color: tone),
+      ),
+    );
+  }
 }

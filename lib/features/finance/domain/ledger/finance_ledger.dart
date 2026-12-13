@@ -152,12 +152,7 @@ abstract final class FinanceLedger {
   ///
   /// Used is the amount owed on those accounts, so it matches the liability
   /// figure rather than being computed from a second rule.
-  static ({
-    Money limit,
-    Money used,
-    Money available,
-    bool hasLimit,
-  })
+  static ({Money limit, Money used, Money available, bool hasLimit})
   creditPosition(List<Account> accounts, List<Transaction> transactions) {
     var limit = const Money(0, Currency.egp);
     var used = const Money(0, Currency.egp);

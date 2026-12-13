@@ -1,6 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qrsh/core/localization/app_strings.dart';
 import 'package:qrsh/features/finance/domain/entities/account.dart';
+import 'package:qrsh/features/finance/domain/entities/commitment.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as flutter_localizations;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qrsh/core/localization/app_localizations.dart';
 import 'package:qrsh/features/finance/domain/entities/money.dart';
+import 'package:qrsh/features/money/presentation/money_page.dart';
+import 'package:qrsh/features/wealth/presentation/wealth_page.dart';
+
+import '../../support/providers.dart';
 
 import 'support/finance_test_fixture.dart';
 
@@ -134,5 +146,100 @@ void main() {
       expect(f.service.summary.hasCreditLimit, isFalse);
       expect(f.service.summary.creditAvailable, const Money(0, Currency.egp));
     });
+  });
+
+  testWidgets('the card row names the limit as borrowing capacity', (
+    tester,
+  ) async {
+    final f = FinanceTestFixture.create();
+    addTearDown(f.dispose);
+    await f.settings.setDemoData(false);
+    final card = await f.service.createAccount(
+      name: 'Visa',
+      type: AccountType.liability,
+      creditLimit: const Money(500000, Currency.egp),
+    );
+    await f.service.addExpense(
+      accountId: card.id,
+      categoryId: 'cat-expense',
+      amountMinorUnits: 120000,
+    );
+
+    await tester.pumpWidget(
+      withProviders(
+        MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            flutter_localizations.GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            AppLocalizations(),
+          ],
+          home: const MoneyPage(),
+        ),
+        settings: f.settings,
+        finance: f.service,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final s = const AppStrings(Locale('en'));
+    // Used, limit and available, with the available figure labelled as credit
+    // and not sitting there as if it were money.
+    expect(
+      find.byKey(ValueKey('account-used-label-${card.id}')),
+      findsOneWidget,
+    );
+    expect(find.textContaining(s.creditAvailable), findsWidgets);
+    expect(find.textContaining(s.creditLimit), findsWidgets);
+  });
+
+  testWidgets('Wealth separates owed, coming and available credit', (
+    tester,
+  ) async {
+    final f = FinanceTestFixture.create();
+    addTearDown(f.dispose);
+    await f.settings.setDemoData(false);
+    final card = await f.service.createAccount(
+      name: 'Visa',
+      type: AccountType.liability,
+      creditLimit: const Money(500000, Currency.egp),
+    );
+    await f.service.addExpense(
+      accountId: card.id,
+      categoryId: 'cat-expense',
+      amountMinorUnits: 120000,
+    );
+    await f.service.addCommitment(
+      label: 'Rent',
+      amount: const Money(250000, Currency.egp),
+      kind: CommitmentKind.housing,
+      dueDate: DateTime.now(),
+    );
+
+    await tester.pumpWidget(
+      withProviders(
+        MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            flutter_localizations.GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            AppLocalizations(),
+          ],
+          home: const WealthPage(),
+        ),
+        settings: f.settings,
+        finance: f.service,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final s = const AppStrings(Locale('en'));
+    expect(find.text(s.owedNow), findsWidgets);
+    expect(find.text(s.commitmentsComing), findsOneWidget);
+    expect(find.text(s.creditAvailable), findsOneWidget);
+    // The line that stops a limit reading as money.
+    expect(find.text(s.creditNotDebt), findsOneWidget);
   });
 }

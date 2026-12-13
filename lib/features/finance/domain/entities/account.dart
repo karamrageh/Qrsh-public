@@ -21,9 +21,8 @@ enum AccountType {
 
   /// The kind of balance this type carries. A credit card, a loan and an
   /// instalment plan are all money owed; everything else is money held.
-  AccountKind get kind => this == AccountType.liability
-      ? AccountKind.liability
-      : AccountKind.asset;
+  AccountKind get kind =>
+      this == AccountType.liability ? AccountKind.liability : AccountKind.asset;
 
   static AccountType fromString(String value) => switch (value) {
     'cash' => AccountType.cash,
