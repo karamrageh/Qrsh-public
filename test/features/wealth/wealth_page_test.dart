@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/localization/app_localizations.dart';
 import 'package:qrsh/features/finance/domain/entities/asset.dart';
 import 'package:qrsh/features/finance/domain/entities/money.dart';
+import 'package:qrsh/features/finance/domain/entities/net_worth_snapshot.dart';
 import 'package:qrsh/features/wealth/presentation/wealth_page.dart';
 
 import '../finance/support/finance_test_fixture.dart';
@@ -286,5 +287,37 @@ void main() {
       expect(find.text('Restore asset'), findsOneWidget);
       expect(find.text('Archive asset'), findsNothing);
     });
+  });
+
+  testWidgets('the trend states how much record it is built on', (
+    WidgetTester tester,
+  ) async {
+    final f = FinanceTestFixture.create();
+    addTearDown(f.dispose);
+    await f.settings.setDemoData(false);
+    await f.seedAccount(id: 'a1', openingMinorUnits: 1000000);
+    // A reading before the first load, so the service sees two of them.
+    await f.repository.saveNetWorthSnapshot(
+      NetWorthSnapshot(
+        dayKey: '2026-12-05',
+        capturedAt: DateTime(2026, 12, 5),
+        netWorth: const Money(900000, Currency.egp),
+        totalAssets: const Money(900000, Currency.egp),
+        totalLiabilities: const Money(0, Currency.egp),
+        totalCommitments: const Money(0, Currency.egp),
+      ),
+    );
+    await f.service.initialize();
+
+    await tester.pumpWidget(_app(f));
+    await tester.pumpAndSettle();
+
+    // The caption counts readings and days, so a week of data cannot be
+    // mistaken for a month of it.
+    final caption = find.byKey(const ValueKey('trend-caption'));
+    expect(caption, findsOneWidget);
+    expect(tester.widget<Text>(caption).data, contains('readings'));
+    // The change names the day it is measured from.
+    expect(find.byKey(const ValueKey('trend-change')), findsOneWidget);
   });
 }

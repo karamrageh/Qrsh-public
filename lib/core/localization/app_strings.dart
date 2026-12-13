@@ -173,6 +173,17 @@ class AppStrings {
   String get commitments => t('commitments');
   String get availableAfterCommitments => t('availableAfterCommitments');
   String get trend => t('trend');
+  String get trendRange30 => t('trendRange30');
+  String get trendRange90 => t('trendRange90');
+  String get trendRangeYear => t('trendRangeYear');
+  String get trendRangeAll => t('trendRangeAll');
+  String get trendNoReadings => t('trendNoReadings');
+  String get trendOneReading => t('trendOneReading');
+  String trendCaption(int readings, int days) => isArabic
+      ? 'الخط مبني على $readings قراءات على مدى $days يوماً'
+      : 'Built from $readings readings across $days days';
+  String trendSince(String change, String date) =>
+      isArabic ? '$change من $date' : '$change since $date';
   String get trendNeedsHistory => t('trendNeedsHistory');
   String get commitmentsHint => t('commitmentsHint');
   String get addCommitment => t('addCommitment');
@@ -582,6 +593,12 @@ const Map<String, String> _en = {
   'commitments': 'Commitments',
   'availableAfterCommitments': 'Available after commitments',
   'trend': 'Trend',
+  'trendRange30': '30 days',
+  'trendRange90': '90 days',
+  'trendRangeYear': 'A year',
+  'trendRangeAll': 'All',
+  'trendNoReadings': 'Nothing was recorded in this span.',
+  'trendOneReading': 'One reading so far. A line needs two.',
   'trendNeedsHistory':
       'Your line starts once there are a few days to draw. Nothing here is '
       'estimated.',

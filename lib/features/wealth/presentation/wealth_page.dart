@@ -14,6 +14,7 @@ import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/net_worth_snapshot.dart';
 import '../../finance/domain/ledger/asset_growth.dart';
 import '../../finance/domain/ledger/net_worth_change.dart';
+import '../../finance/domain/ledger/net_worth_trend.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
 import '../../finance/presentation/finance_figures.dart';
@@ -315,34 +316,8 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                     ),
                   ],
                   const SizedBox(height: AppDimensions.spaceLg),
-                  const SizedBox(height: AppDimensions.spaceLg),
                   SectionHeader(title: s.trend),
-                  QrshCard(
-                    child: snapshots.length < 2
-                        ? Text(
-                            s.trendNeedsHistory,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          )
-                        : SizedBox(
-                            height: 88,
-                            child: CustomPaint(
-                              painter: _NetWorthTrendPainter(
-                                values: snapshots
-                                    .map((e) => e.netWorth.amount)
-                                    .toList(growable: false),
-                                line: Theme.of(context).colorScheme.secondary,
-                                fill: Theme.of(context).colorScheme.secondary
-                                    .withValues(alpha: 0.14),
-                              ),
-                              size: Size.infinite,
-                            ),
-                          ),
-                  ),
+                  _TrendCard(snapshots: snapshots, strings: s),
                   const SizedBox(height: AppDimensions.spaceLg),
                   SectionHeader(title: s.liabilities),
                   QrshCard(
@@ -1158,56 +1133,222 @@ enum _AssetAction {
 /// No axes, no gridlines, no smoothing: a plain polyline between the readings
 /// that exist. If there are fewer than two readings the screen says so instead
 /// of drawing a line over an assumption.
+/// The trend card: a range, a line drawn from recorded readings only, the
+/// change and the day it is measured from, and a caption that says how much
+/// record the line is built on.
+class _TrendCard extends StatefulWidget {
+  const _TrendCard({required this.snapshots, required this.strings});
+
+  final List<NetWorthSnapshot> snapshots;
+  final AppStrings strings;
+
+  @override
+  State<_TrendCard> createState() => _TrendCardState();
+}
+
+class _TrendCardState extends State<_TrendCard> {
+  TrendRange _range = TrendRange.month30;
+
+  String _rangeLabel(AppStrings s, TrendRange range) => switch (range) {
+    TrendRange.month30 => s.trendRange30,
+    TrendRange.month90 => s.trendRange90,
+    TrendRange.year1 => s.trendRangeYear,
+    TrendRange.all => s.trendRangeAll,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.strings;
+    final theme = Theme.of(context);
+    final trend = NetWorthTrend.of(widget.snapshots, range: _range);
+    final emptyMessage = switch (trend.emptyReason) {
+      TrendEmptyReason.noReadings => s.trendNoReadings,
+      TrendEmptyReason.oneReading => s.trendOneReading,
+      null => null,
+    };
+
+    return QrshCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: AppDimensions.spaceSm,
+            children: [
+              for (final range in TrendRange.values)
+                Builder(
+                  builder: (context) {
+                    // A range with nothing behind it is not selectable. Offering
+                    // it and then drawing an empty box is how a chart lies about
+                    // how much history exists.
+                    final available = NetWorthTrend.of(
+                      widget.snapshots,
+                      range: range,
+                    ).hasLine;
+                    return ChoiceChip(
+                      key: ValueKey('trend-range-${range.name}'),
+                      label: Text(_rangeLabel(s, range)),
+                      selected: _range == range,
+                      onSelected: available
+                          ? (_) => setState(() => _range = range)
+                          : null,
+                    );
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: AppDimensions.spaceMd),
+          if (emptyMessage != null)
+            Text(
+              emptyMessage,
+              key: const ValueKey('trend-empty'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            )
+          else ...[
+            SizedBox(
+              height: 96,
+              child: CustomPaint(
+                key: const ValueKey('trend-line'),
+                painter: _NetWorthTrendPainter(
+                  points: trend.points,
+                  segmentStarts: trend.segmentStarts,
+                  line: theme.colorScheme.secondary,
+                  fill: theme.colorScheme.secondary.withValues(alpha: 0.14),
+                ),
+                size: Size.infinite,
+              ),
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
+            Row(
+              children: [
+                Icon(
+                  trend.change == 0
+                      ? Icons.remove
+                      : trend.change > 0
+                      ? Icons.trending_up
+                      : Icons.trending_down,
+                  size: AppDimensions.iconSm,
+                  color: trend.change == 0
+                      ? theme.colorScheme.onSurfaceVariant
+                      : trend.change > 0
+                      ? theme.colorScheme.tertiary
+                      : theme.colorScheme.error,
+                ),
+                const SizedBox(width: AppDimensions.spaceXs),
+                Expanded(
+                  child: Text(
+                    s.trendSince(
+                      AppFinanceFormat.money(
+                        Money(trend.change.abs(), Currency.egp),
+                        locale: s.locale,
+                        symbol: s.currency,
+                      ),
+                      AppFinanceFormat.date(
+                        trend.firstDay ?? DateTime.now(),
+                        locale: s.locale,
+                      ),
+                    ),
+                    key: const ValueKey('trend-change'),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Text(
+              s.trendCaption(trend.points.length, trend.daysCovered),
+              key: const ValueKey('trend-caption'),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Draws the recorded readings, and stops at a gap rather than bridging it.
+///
+/// The x axis is time, not index: two readings a month apart are a month apart
+/// on the line. A segment with one reading is a dot, because one reading is a
+/// point and not a trend.
 class _NetWorthTrendPainter extends CustomPainter {
   const _NetWorthTrendPainter({
-    required this.values,
+    required this.points,
+    required this.segmentStarts,
     required this.line,
     required this.fill,
   });
 
-  final List<int> values;
+  final List<TrendPoint> points;
+  final List<int> segmentStarts;
   final Color line;
   final Color fill;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (values.length < 2) return;
-    final min = values.reduce((a, b) => a < b ? a : b);
-    final max = values.reduce((a, b) => a > b ? a : b);
+    if (points.length < 2) return;
+    final amounts = points.map((p) => p.amount).toList(growable: false);
+    final min = amounts.reduce((a, b) => a < b ? a : b);
+    final max = amounts.reduce((a, b) => a > b ? a : b);
     final span = (max - min) == 0 ? 1 : (max - min);
-    final stepX = size.width / (values.length - 1);
+    final firstDay = points.first.day;
+    final totalDays = points.last.day.difference(firstDay).inDays;
+    final daySpan = totalDays == 0 ? 1 : totalDays;
 
-    final points = <Offset>[
-      for (var i = 0; i < values.length; i++)
-        Offset(
-          stepX * i,
-          size.height - ((values[i] - min) / span) * size.height,
-        ),
-    ];
-
-    final linePath = Path()..moveTo(points.first.dx, points.first.dy);
-    for (final p in points.skip(1)) {
-      linePath.lineTo(p.dx, p.dy);
+    Offset offsetFor(TrendPoint point) {
+      final days = point.day.difference(firstDay).inDays;
+      return Offset(
+        size.width * (days / daySpan),
+        size.height - ((point.amount - min) / span) * size.height,
+      );
     }
 
-    final fillPath = Path.from(linePath)
-      ..lineTo(points.last.dx, size.height)
-      ..lineTo(points.first.dx, size.height)
-      ..close();
+    final linePaint = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    canvas.drawPath(fillPath, Paint()..color = fill);
-    canvas.drawPath(
-      linePath,
-      Paint()
-        ..color = line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
+    for (var segment = 0; segment < segmentStarts.length; segment++) {
+      final start = segmentStarts[segment];
+      final end = segment + 1 < segmentStarts.length
+          ? segmentStarts[segment + 1]
+          : points.length;
+      if (end - start < 2) {
+        canvas.drawCircle(offsetFor(points[start]), 2.5, Paint()..color = line);
+        continue;
+      }
+      final path = Path();
+      for (var i = start; i < end; i++) {
+        final offset = offsetFor(points[i]);
+        if (i == start) {
+          path.moveTo(offset.dx, offset.dy);
+        } else {
+          path.lineTo(offset.dx, offset.dy);
+        }
+      }
+      // Only a segment that reaches the last reading is filled to the floor;
+      // filling across a break would paint an area nobody measured.
+      if (end == points.length) {
+        final fillPath = Path.from(path)
+          ..lineTo(offsetFor(points[end - 1]).dx, size.height)
+          ..lineTo(offsetFor(points[start]).dx, size.height)
+          ..close();
+        canvas.drawPath(fillPath, Paint()..color = fill);
+      }
+      canvas.drawPath(path, linePaint);
+    }
   }
 
   @override
   bool shouldRepaint(_NetWorthTrendPainter old) =>
-      old.values != values || old.line != line || old.fill != fill;
+      old.points != points ||
+      old.segmentStarts != segmentStarts ||
+      old.line != line ||
+      old.fill != fill;
 }
