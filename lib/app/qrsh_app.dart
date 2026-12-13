@@ -10,15 +10,12 @@ import '../core/design_tokens/design_tokens.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/settings/app_settings_controller.dart';
 import '../features/finance/finance_service.dart';
-import '../features/onboarding/presentation/onboarding_page.dart';
-import '../features/profile/presentation/profile_page.dart';
-import '../features/settings/presentation/settings_page.dart';
 import '../features/shell/presentation/app_shell.dart';
 import '../features/splash/presentation/splash_page.dart';
 import '../shared/widgets/qrsh_widgets.dart';
+import '../features/onboarding/presentation/onboarding_page.dart';
+import 'preview_route.dart';
 import 'providers.dart';
-
-const bool _isWeb = bool.fromEnvironment('dart.library.js_interop');
 
 /// Root application widget. Owns persisted settings and the financial
 /// persistence service, and selects either the first-launch onboarding shell
@@ -61,59 +58,23 @@ class _QrshAppState extends State<QrshApp> {
 
   Future<void> _bootstrap() async {
     await _settings.load();
-    if (_isWeb) _applyWebPreviewOverrides();
+    applyPreviewOverrides(_settings);
     await _finance.initialize();
     if (!mounted) return;
     setState(() => _ready = true);
   }
 
-  /// Web-only query parameters are used for screenshot generation and manual
-  /// preview. They have no effect on the Android build.
-  void _applyWebPreviewOverrides() {
-    final params = Uri.base.queryParameters;
-    if (params['theme'] == 'dark') {
-      _settings.setThemeMode(ThemeMode.dark);
-    } else if (params['theme'] == 'light') {
-      _settings.setThemeMode(ThemeMode.light);
-    }
-    if (params['lang'] == 'ar') {
-      _settings.setLocale(const Locale('ar'));
-    } else if (params['lang'] == 'en') {
-      _settings.setLocale(const Locale('en'));
-    }
-    if (params['demo'] == 'false') {
-      _settings.setDemoData(false);
-    }
-    if (params['screen'] != 'onboarding') {
-      _settings.completeOnboarding();
-    }
-  }
-
-  Widget _homeForPreview() {
-    final screen = _isWeb ? Uri.base.queryParameters['screen'] : null;
-    switch (screen) {
-      case 'onboarding':
-        return OnboardingPage(settings: _settings);
-      case 'profile':
-        return const ProfilePage();
-      case 'settings':
-        return const SettingsPage();
-      case 'money':
-        return AppShell(initialIndex: 1);
-      case 'wealth':
-        return AppShell(initialIndex: 2);
-      case 'journey':
-        return AppShell(initialIndex: 3);
-      case 'quick-add':
-        return AppShell(autoOpenQuickAdd: true);
-      default:
-        return _settings.onboardingComplete
-            ? AppShell(autoOpenQuickAdd: _startWithAdd)
-            : OnboardingPage(
-                settings: _settings,
-                onFinish: () => setState(() => _startWithAdd = true),
-              );
-    }
+  /// The screen the app opens: the preview entry point when a web preview
+  /// asked for one, otherwise onboarding or the shell.
+  Widget _startScreen() {
+    final preview = previewScreen(_settings);
+    if (preview != null) return preview;
+    return _settings.onboardingComplete
+        ? AppShell(autoOpenQuickAdd: _startWithAdd)
+        : OnboardingPage(
+            settings: _settings,
+            onFinish: () => setState(() => _startWithAdd = true),
+          );
   }
 
   @override
@@ -160,7 +121,7 @@ class _QrshAppState extends State<QrshApp> {
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: _settings.themeMode,
-            home: _ready ? _homeForPreview() : const SplashPage(),
+            home: _ready ? _startScreen() : const SplashPage(),
           ),
         );
       },
