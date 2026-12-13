@@ -202,6 +202,15 @@ class AppStrings {
   String get installmentDisclaimer => t('installmentDisclaimer');
   String get cheaperOffer => t('cheaperOffer');
   String get sameCost => t('sameCost');
+  String get gameyaTitle => t('gameyaTitle');
+  String get gameyaSubtitle => t('gameyaSubtitle');
+  String get gameyaContribution => t('gameyaContribution');
+  String get gameyaMembers => t('gameyaMembers');
+  String get gameyaFee => t('gameyaFee');
+  String get gameyaPosition => t('gameyaPosition');
+  String get gameyaBorrowerLender => t('gameyaBorrowerLender');
+  String get gameyaNoRate => t('gameyaNoRate');
+  String get gameyaDisclaimer => t('gameyaDisclaimer');
   String verdictCheaper(String offer, String points, String saving) => isArabic
       ? '$offer أرخص بـ $points نقطة في الفايدة الفعلية، وتوفر $saving على المدى.'
       : '$offer is $points points cheaper on the effective rate, saving $saving over the term.';
@@ -655,6 +664,15 @@ const Map<String, String> _en = {
   'installmentDisclaimer': 'Calculated from what you entered. Not a quote, and it cannot include fees you have not entered.',
   'cheaperOffer': 'cheaper on the effective rate',
   'sameCost': 'Both cost about the same a year.',
+  'gameyaTitle': "Gam'eya",
+  'gameyaSubtitle': 'What each seat in the cycle actually costs.',
+  'gameyaContribution': 'Contribution per round',
+  'gameyaMembers': 'Members',
+  'gameyaFee': 'Administrative fee',
+  'gameyaPosition': 'Seat',
+  'gameyaBorrowerLender': 'An early seat borrows from the members after it; a late seat lends to the members before it. The numbers decide which is dearer.',
+  'gameyaNoRate': 'No single annual rate describes this seat.',
+  'gameyaDisclaimer': 'Calculated from what you entered, including when the fee is collected. Not a quote.',
 
   'periodCaption': 'Counted from the movements recorded in this span.',
   'trendRange30': '30 days',

@@ -19,6 +19,7 @@ import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
 import '../../../core/routing/qrsh_page_route.dart';
 import '../../finance/presentation/finance_figures.dart';
+import '../../installments/presentation/gameya_page.dart';
 import '../../installments/presentation/installment_page.dart';
 
 class WealthPage extends ConsumerStatefulWidget {
@@ -395,6 +396,19 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                         context,
                         const InstallmentPage(),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceSm),
+                  QrshCard(
+                    child: ListTile(
+                      key: const ValueKey('open-gameya'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.groups_outlined),
+                      title: Text(s.gameyaTitle),
+                      subtitle: Text(s.gameyaSubtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () =>
+                          QrshPageRoute.push<void>(context, const GameyaPage()),
                     ),
                   ),
                   if (showDemo) ...[

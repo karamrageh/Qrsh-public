@@ -50,16 +50,27 @@ class EffectiveRate {
   /// positive rate to solve for and inventing one would be a lie.
   /// The rate that makes the present value of a signed cash-flow schedule
   /// zero: positive amounts received, negative amounts paid, each at its
-  /// period. Used where there is no single principal and a single schedule of
-  /// payments, which is the gam'eya's shape.
+  /// period.
   ///
-  /// Returns null when the flows never change sign (nothing to solve) or when
-  /// no rate in the bracket works.
+  /// A rotating savings group is this shape rather than a loan: the member pays
+  /// in every round and takes the pot in one of them. Such a schedule can have
+  /// more than one rate that zeroes it, so this returns the root closest to
+  /// zero and verifies it: the smallest rate is the one that describes the
+  /// arrangement rather than an artefact of the arithmetic.
+  ///
+  /// Returns null when the flows never change sign, or when no rate in the
+  /// scanned range zeroes the schedule.
   static double? irr(List<ScheduledPayment> flows, {int periodsPerYear = 12}) {
     if (flows.isEmpty) return null;
     final hasPositive = flows.any((f) => f.amountMinorUnits > 0);
     final hasNegative = flows.any((f) => f.amountMinorUnits < 0);
     if (!hasPositive || !hasNegative) return null;
+
+    var scale = 0.0;
+    for (final flow in flows) {
+      scale += flow.amountMinorUnits.abs();
+    }
+    final tolerance = scale * 1e-9;
 
     double npv(double rate) {
       var total = 0.0;
@@ -69,48 +80,43 @@ class EffectiveRate {
       return total;
     }
 
-    // Scan for a bracket rather than assuming one: a rotating savings group's
-    // schedule changes sign at a single round, so the present value can be
-    // positive on both sides of a naive starting range.
-    const steps = 2000;
-    const lowest = -0.99;
-    const highest = 50.0;
-    var low = 0.0;
-    var high = 0.0;
-    var bracketed = false;
+    // The exact case first: a schedule that returns precisely what it took has
+    // a rate of zero, and no scan will land on it exactly.
+    if (npv(0).abs() <= tolerance) {
+      return math.pow(1, periodsPerYear).toDouble() - 1;
+    }
+
+    const steps = 4000;
+    const lowest = -0.95;
+    const highest = 10.0;
+    final roots = <double>[];
     var previousRate = lowest;
     var previousValue = npv(previousRate);
-    if (previousValue.abs() < 1e-9) {
-      return math.pow(1 + previousRate, periodsPerYear).toDouble() - 1;
-    }
     for (var i = 1; i <= steps; i++) {
       final rate = lowest + (highest - lowest) * (i / steps);
       final value = npv(rate);
-      if (value.abs() < 1e-9) {
-        return math.pow(1 + rate, periodsPerYear).toDouble() - 1;
-      }
       if (previousValue.sign != value.sign) {
-        low = previousRate;
-        high = rate;
-        bracketed = true;
-        break;
+        var low = previousRate;
+        var high = rate;
+        for (var k = 0; k < 200; k++) {
+          final mid = (low + high) / 2;
+          if (npv(low) * npv(mid) <= 0) {
+            high = mid;
+          } else {
+            low = mid;
+          }
+          if ((high - low).abs() < 1e-12) break;
+        }
+        roots.add((low + high) / 2);
       }
       previousRate = rate;
       previousValue = value;
     }
-    if (!bracketed) return null;
+    if (roots.isEmpty) return null;
 
-    for (var i = 0; i < 200; i++) {
-      final mid = (low + high) / 2;
-      final value = npv(mid);
-      if (npv(low) * value <= 0) {
-        high = mid;
-      } else {
-        low = mid;
-      }
-      if ((high - low).abs() < 1e-12) break;
-    }
-    final periodic = (low + high) / 2;
+    roots.sort((a, b) => a.abs().compareTo(b.abs()));
+    final periodic = roots.first;
+    if (npv(periodic).abs() > tolerance * 1000) return null;
     return math.pow(1 + periodic, periodsPerYear).toDouble() - 1;
   }
 
