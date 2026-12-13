@@ -40,6 +40,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   DateTime _date = DateTime.now();
 
   String? _accountError;
+  String? _counterpartError;
   String? _categoryError;
   String? _amountError;
   String? _submitError;
@@ -51,11 +52,27 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     super.dispose();
   }
 
-  List<({String id, String label})> get _accounts =>
-      widget.finance?.activeAccounts.map((a) {
-        return (id: a.id, label: a.name);
-      }).toList() ??
-      const [];
+  /// The accounts the entry is recorded against.
+  ///
+  /// An expense, income or fee can come out of a card as easily as a wallet, so
+  /// those keep every account. A transfer and both debt operations move money
+  /// in or out of an asset account, and offering a debt as the place the money
+  /// came from would record something that did not happen.
+  List<({String id, String label})> get _accounts {
+    final kind = switch (_operation) {
+      _OperationType.expense ||
+      _OperationType.income ||
+      _OperationType.fee => null,
+      _OperationType.transfer ||
+      _OperationType.borrowing ||
+      _OperationType.repayment => AccountKind.asset,
+    };
+    return widget.finance?.activeAccounts
+            .where((a) => kind == null || a.kind == kind)
+            .map((a) => (id: a.id, label: a.name))
+            .toList() ??
+        const [];
+  }
 
   /// Categories the current operation can be filed under.
   ///
@@ -81,6 +98,22 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   /// Whether this operation is filed under a category at all.
   bool get _needsCategory => _categoryTypeForOperation != null;
 
+  /// The accounts the counterpart side can be.
+  ///
+  /// A transfer moves money between two asset accounts; borrowing and
+  /// repayment always involve the liability, so offering a wallet as the other
+  /// side of a debt was a way to record something that did not happen.
+  List<({String id, String label})> get _counterpartAccounts {
+    final kind = _operation == _OperationType.transfer
+        ? AccountKind.asset
+        : AccountKind.liability;
+    return widget.finance?.activeAccounts
+            .where((a) => a.kind == kind)
+            .map((a) => (id: a.id, label: a.name))
+            .toList() ??
+        const [];
+  }
+
   bool get _needsCounterpart =>
       _operation == _OperationType.transfer ||
       _operation == _OperationType.borrowing ||
@@ -105,6 +138,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       _categoryError = _needsCategory && _categoryId.isEmpty
           ? s.selectCategoryRequired
           : null;
+      _counterpartError = null;
       _amountError = null;
       _submitError = null;
     });
@@ -117,17 +151,15 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     if (_accountId.isEmpty) return;
     if (_needsCategory && _categoryId.isEmpty) return;
 
-    // Guard: counterpart must be selected and differ from primary account.
+    // The counterpart must be chosen and must differ from the primary account.
     if (_needsCounterpart) {
-      if (_counterpartAccountId.isEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.selectCounterpartRequired)));
-        return;
-      }
-      if (_counterpartAccountId == _accountId) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.differentCounterpartRequired)));
+      final counterpartError = _counterpartAccountId.isEmpty
+          ? s.selectCounterpartRequired
+          : _counterpartAccountId == _accountId
+          ? s.differentCounterpartRequired
+          : null;
+      if (counterpartError != null) {
+        setState(() => _counterpartError = counterpartError);
         return;
       }
     }
@@ -403,6 +435,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             if (!_categories.any((c) => c.id == _categoryId)) {
               _categoryId = '';
             }
+            if (!_accounts.any((a) => a.id == _accountId)) {
+              _accountId = '';
+            }
+            if (!_counterpartAccounts.any(
+              (a) => a.id == _counterpartAccountId,
+            )) {
+              _counterpartAccountId = '';
+            }
             _categoryError = null;
             _submitError = null;
           }),
@@ -444,14 +484,28 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   Widget _counterpartField(AppStrings s) {
     return _field(
       label: s.counterpart,
-      children: _accounts.isEmpty
-          ? [Text(s.noAccounts)]
-          : _accounts
+      error: _counterpartError,
+      children: _counterpartAccounts.isEmpty
+          ? [
+              Text(
+                _operation == _OperationType.transfer
+                    ? s.noAccounts
+                    : s.noLiabilityAccounts,
+                key: const ValueKey('quick-add-no-counterpart'),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ]
+          : _counterpartAccounts
                 .map(
                   (a) => _OptionChip(
                     label: a.label,
                     selected: _counterpartAccountId == a.id,
-                    onTap: () => setState(() => _counterpartAccountId = a.id),
+                    onTap: () => setState(() {
+                      _counterpartAccountId = a.id;
+                      _counterpartError = null;
+                    }),
                   ),
                 )
                 .toList(),

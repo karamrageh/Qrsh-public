@@ -83,6 +83,7 @@ class AppStrings {
   String get category => t('category');
   String get counterpart => t('counterpart');
   String get noCategories => t('noCategories');
+  String get noLiabilityAccounts => t('noLiabilityAccounts');
   String get borrowing => t('borrowing');
   String get repayment => t('repayment');
   String get fee => t('fee');
@@ -406,6 +407,7 @@ const Map<String, String> _en = {
   'category': 'Category',
   'counterpart': 'Counterpart account',
   'noCategories': 'No categories yet',
+  'noLiabilityAccounts': 'No liability accounts yet. Add one to record a debt.',
   'borrowing': 'Borrowing',
   'repayment': 'Repayment',
   'fee': 'Fee',
@@ -648,6 +650,7 @@ const Map<String, String> _ar = {
   'category': 'الفئة',
   'counterpart': 'الحساب المقابل',
   'noCategories': 'لا توجد فئات بعد',
+  'noLiabilityAccounts': 'لا توجد حسابات التزامات بعد. أضف حساباً لتسجيل دين.',
   'borrowing': 'اقتراض',
   'repayment': 'سداد',
   'fee': 'رسوم',
