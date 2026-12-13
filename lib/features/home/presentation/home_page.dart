@@ -11,6 +11,7 @@ import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/domain/ledger/finance_ledger.dart';
 import '../../finance/finance_service.dart';
+import '../../finance/presentation/net_worth_display.dart';
 
 /// Home dashboard shell. Values come from the live [FinanceService] when
 /// available; otherwise the clearly-labelled demonstration data is shown.
@@ -57,6 +58,13 @@ class _HomePageState extends State<HomePage> {
   /// when demo mode is on, or a zero placeholder otherwise.
   ({String text, bool isDemo}) _displayValue(String demoKey) {
     final s = AppLocalizations.of(context);
+    if (demoKey == 'netWorth') {
+      return resolveNetWorthDisplay(
+        settings: widget.settings,
+        finance: _finance,
+        strings: s,
+      );
+    }
     if (widget.settings.demoData) {
       final demo = _finance?.demoValues(s.locale, s.currency) ?? {};
       return (text: demo[demoKey] ?? '0', isDemo: true);
@@ -285,6 +293,7 @@ class _NetWorthHeader extends StatelessWidget {
                 : visible
                 ? value
                 : '••••••',
+            key: netWorthValueKey,
             style: AppTypography.number(
               size: 40,
               color: Theme.of(context).colorScheme.onSurface,

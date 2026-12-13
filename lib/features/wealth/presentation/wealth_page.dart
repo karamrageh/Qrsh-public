@@ -11,6 +11,7 @@ import '../../finance/domain/entities/asset.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/net_worth_snapshot.dart';
 import '../../finance/finance_service.dart';
+import '../../finance/presentation/net_worth_display.dart';
 
 class WealthPage extends StatefulWidget {
   const WealthPage({super.key, required this.settings, this.finance});
@@ -56,6 +57,12 @@ class _WealthPageState extends State<WealthPage> {
         const <Asset>[];
     final valuations = finance?.valuations ?? const <AssetValuation>[];
     final snapshots = finance?.netWorthSnapshots ?? const <NetWorthSnapshot>[];
+    // The same figure, from the same place, as Home shows.
+    final netWorth = resolveNetWorthDisplay(
+      settings: widget.settings,
+      finance: finance,
+      strings: s,
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(s.wealthTitle)),
@@ -85,14 +92,8 @@ class _WealthPageState extends State<WealthPage> {
                         ),
                         const SizedBox(height: AppDimensions.spaceXs),
                         Text(
-                          loading
-                              ? s.hidden
-                              : AppFinanceFormat.money(
-                                  summary?.netWorth ??
-                                      const Money(0, Currency.egp),
-                                  locale: s.locale,
-                                  symbol: s.currency,
-                                ),
+                          loading ? s.hidden : netWorth.text,
+                          key: netWorthValueKey,
                           style: AppTypography.number(
                             size: 40,
                             color: Theme.of(context).colorScheme.onSurface,
