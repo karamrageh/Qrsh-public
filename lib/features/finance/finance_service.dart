@@ -9,6 +9,7 @@ import '../gamification/domain/gamification.dart';
 import '../gamification/domain/repositories/gamification_repository.dart';
 import 'domain/entities/account.dart';
 import 'domain/entities/asset.dart';
+import 'domain/entities/commitment.dart';
 import 'domain/entities/category.dart';
 import 'domain/entities/money.dart';
 import 'domain/entities/transaction.dart';
@@ -89,6 +90,7 @@ class FinanceService extends ChangeNotifier {
   List<Transaction> _transactions = const [];
   List<Asset> _assets = const [];
   List<AssetValuation> _valuations = const [];
+  List<Commitment> _commitments = const [];
   List<XpEvent> _xpEvents = const [];
   List<AchievementUnlock> _achievementUnlocks = const [];
   FinanceSummary _summary = const FinanceSummary(
@@ -108,6 +110,9 @@ class FinanceService extends ChangeNotifier {
   List<Transaction> get transactions => _transactions;
   List<Asset> get assets => _assets;
   List<AssetValuation> get valuations => _valuations;
+
+  /// Known future outflows. Never part of net worth; see [Commitment].
+  List<Commitment> get commitments => _commitments;
   List<XpEvent> get xpEvents => _xpEvents;
   List<AchievementUnlock> get achievementUnlocks => _achievementUnlocks;
   FinanceSummary get summary => _summary;
@@ -184,6 +189,7 @@ class FinanceService extends ChangeNotifier {
         DateTime(now.year, now.month, 1),
         assets: _assets,
         valuations: _valuations,
+        commitments: _commitments,
       );
       _initialized = true;
     } catch (_) {
@@ -211,6 +217,7 @@ class FinanceService extends ChangeNotifier {
       DateTime(now.year, now.month, 1),
       assets: _assets,
       valuations: _valuations,
+      commitments: _commitments,
     );
     notifyListeners();
   }
@@ -526,13 +533,37 @@ class FinanceService extends ChangeNotifier {
   /// labelled demonstration data, never real user records.
   FinanceSummary get demoSummary => const FinanceSummary(
     totalAssets: Money(12843000, Currency.egp),
-    totalLiabilities: Money(695000, Currency.egp),
-    netWorth: Money(12148000, Currency.egp),
+    // Rent and internet are commitments, not debts. Net worth is therefore
+    // assets with nothing subtracted until a real liability exists.
+    totalLiabilities: Money(0, Currency.egp),
+    netWorth: Money(12843000, Currency.egp),
     availableLiquidFunds: Money(10343000, Currency.egp),
     monthlyIncome: Money(824000, Currency.egp),
     monthlyExpenses: Money(318000, Currency.egp),
     netCashFlow: Money(506000, Currency.egp),
+    totalCommitments: Money(695000, Currency.egp),
   );
+
+  /// Demo commitments. The only place fabricated commitment values live.
+  ///
+  /// This is the single definition of the demo's 6,950.00 of upcoming bills;
+  /// DemoFinanceData no longer restates it.
+  List<Commitment> get demoCommitments => [
+    Commitment(
+      id: 'demo-rent',
+      label: 'Rent',
+      amount: const Money(650000, Currency.egp),
+      kind: CommitmentKind.housing,
+      recurring: true,
+    ),
+    Commitment(
+      id: 'demo-internet',
+      label: 'Internet',
+      amount: const Money(45000, Currency.egp),
+      kind: CommitmentKind.utility,
+      recurring: true,
+    ),
+  ];
 
   /// Formatted demo values for display, clearly labelled as demo.
   Map<String, String> demoValues(Locale locale, String currency) => {

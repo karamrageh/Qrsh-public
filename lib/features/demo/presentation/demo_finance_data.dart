@@ -7,12 +7,12 @@ import '../../../core/localization/app_strings.dart';
 /// English demo details. Numeric strings remain raw values; presentation is
 /// handled by `AppFinanceFormat`.
 abstract final class DemoFinanceData {
-  static const String netWorth = '128430.00';
-  static const String income = '8240.00';
-  static const String expenses = '3180.00';
-  static const String totalBalance = '103430.00';
-  static const String assets = '128430.00';
-  static const String liabilities = '6950.00';
+  // Scalar figures are deliberately not defined here.
+  //
+  // They used to be, and they disagreed with FinanceService.demoSummary: this
+  // file said net worth was 128,430.00 while the service said 121,480.00, and
+  // both were labelled the same thing. Scalars now come from
+  // FinanceService.demoSummary, through demoValues(). One definition only.
 
   static List<({String label, String value})> wealth(AppStrings s) => [
     (label: s.cash, value: '42100.00'),

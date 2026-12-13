@@ -7,8 +7,10 @@ library;
 
 import '../entities/account.dart';
 import '../entities/asset.dart';
+import '../entities/commitment.dart';
 import '../entities/money.dart';
 import '../entities/transaction.dart';
+import 'commitment_ledger.dart';
 
 /// Derived balance of a single account.
 class AccountBalance {
@@ -30,6 +32,7 @@ class FinanceSummary {
     required this.monthlyIncome,
     required this.monthlyExpenses,
     required this.netCashFlow,
+    this.totalCommitments = const Money(0, Currency.egp),
   });
 
   final Money totalAssets;
@@ -39,6 +42,20 @@ class FinanceSummary {
   final Money monthlyIncome;
   final Money monthlyExpenses;
   final Money netCashFlow;
+
+  /// Known future outflows: rent, utilities, subscriptions, instalments.
+  ///
+  /// Deliberately **not** part of [netWorth]. A commitment is money promised,
+  /// not money owed, so subtracting it from the balance sheet understates what
+  /// the user owns. It reduces [availableAfterCommitments] instead.
+  final Money totalCommitments;
+
+  /// Liquid funds with this month's known commitments set aside.
+  ///
+  /// This is the figure a user checks before spending. [netWorth] answers what
+  /// they own; this answers what they can use.
+  Money get availableAfterCommitments =>
+      availableLiquidFunds - totalCommitments;
 }
 
 /// Computes balances and summaries from a set of accounts and transactions.
@@ -155,15 +172,17 @@ abstract final class FinanceLedger {
 
   /// Full dashboard summary for a month.
   ///
-  /// [assets] and [valuations] are optional so existing account-only callers
-  /// remain valid. Current asset values are added to account assets; net worth
-  /// is always account assets + asset holdings - liabilities.
+  /// [assets], [valuations] and [commitments] are optional so existing
+  /// account-only callers remain valid. Current asset values are added to
+  /// account assets; net worth is always account assets + asset holdings -
+  /// liabilities, and never subtracts commitments.
   static FinanceSummary summary(
     List<Account> accounts,
     List<Transaction> transactions,
     DateTime month, {
     List<Asset> assets = const [],
     List<AssetValuation> valuations = const [],
+    List<Commitment> commitments = const [],
   }) {
     final accountAssets = totalAssets(accounts, transactions);
     final assetHoldings = AssetLedger.totalValue(assets, valuations);
@@ -178,6 +197,7 @@ abstract final class FinanceLedger {
       monthlyIncome: flow.income,
       monthlyExpenses: flow.expenses,
       netCashFlow: flow.income - flow.expenses,
+      totalCommitments: CommitmentLedger.total(commitments),
     );
   }
 
