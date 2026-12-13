@@ -1,0 +1,173 @@
+import 'package:drift/drift.dart';
+
+part 'app_database.drift.g.dart';
+
+/// Drift database for durable, offline-first financial persistence.
+///
+/// Schema versioning and migrations are handled by Drift. Amounts are stored as
+/// signed integers in minor currency units; timestamps as integer epoch
+/// milliseconds. No floating-point column exists anywhere in the schema.
+@DriftDatabase(
+  tables: [
+    AccountsTable,
+    CategoriesTable,
+    TransactionsTable,
+    AssetsTable,
+    AssetValuationsTable,
+    XpEventsTable,
+    AchievementUnlocksTable,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.connection);
+
+  @override
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+    },
+    onUpgrade: (m, from, to) async {
+      // v2 is additive: create only the new tables. Existing financial rows in
+      // accounts, categories and transactions are never rewritten or dropped.
+      if (from < 2) {
+        await m.createTable(assetsTable);
+        await m.createTable(assetValuationsTable);
+        await m.createTable(xpEventsTable);
+        await m.createTable(achievementUnlocksTable);
+      }
+    },
+  );
+}
+
+/// Schema for the `accounts` table.
+///
+/// Each account carries a stable id, a type (cash/bank/wallet/savings/custom/
+/// liability), an optional opening balance in integer minor units, and an
+/// archive flag. Balances are always derived; no mutable balance column.
+class AccountsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get type => text()();
+  TextColumn get kind => text()();
+  TextColumn get currency => text()();
+  IntColumn get openingMinorUnits => integer()();
+  IntColumn get archived => integer().named('archived')();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Schema for the `categories` table.
+class CategoriesTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get type => text()();
+  TextColumn get icon => text()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Schema for the `transactions` table.
+///
+/// Each row is a single signed ledger entry. `signedAmount` is a signed integer
+/// in minor currency units applied to `accountId`. Transfers, borrowing and
+/// repayment produce two rows linked by `group`, each with the correct sign.
+class TransactionsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get type => text()();
+  IntColumn get signedAmount => integer()();
+  TextColumn get currency => text()();
+  IntColumn get date => integer()();
+  TextColumn get accountId => text()();
+  TextColumn get counterpartAccountId => text().nullable()();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  TextColumn get group => text().nullable()();
+  TextColumn get idempotencyKey => text().nullable().unique()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Schema for non-account assets such as gold, property or vehicles.
+///
+/// `quantity` is a **scaled integer** with 4 decimal places (see
+/// `Asset.quantityDecimalDigits`), never a floating-point value. Financial
+/// values are integer minor currency units. Purchase cost and date are
+/// preserved independently from the valuation history.
+class AssetsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get type => text()();
+
+  /// Quantity scaled by 10^4 (for example 50 grams is `500000`).
+  IntColumn get quantity => integer()();
+  TextColumn get unit => text()();
+  IntColumn get purchaseCostMinorUnits => integer()();
+  IntColumn get purchaseDate => integer()();
+  TextColumn get currency => text()();
+  TextColumn get notes => text().nullable()();
+  IntColumn get archived => integer().named('archived')();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Append-only valuation history for an asset.
+///
+/// The latest row by [valuedAt] is the current market value; when no valuation
+/// exists the asset purchase cost is used. A unique key on (assetId, valuedAt)
+/// prevents duplicate daily valuations.
+class AssetValuationsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get assetId => text()();
+  IntColumn get valueMinorUnits => integer()();
+  TextColumn get currency => text()();
+  IntColumn get valuedAt => integer()();
+  TextColumn get notes => text().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {assetId, valuedAt},
+  ];
+}
+
+/// Idempotent XP event log. Total XP is always the sum of these rows.
+class XpEventsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get eventKey => text().unique()();
+  IntColumn get xp => integer()();
+  TextColumn get source => text()();
+  IntColumn get occurredAt => integer()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Persisted achievement unlocks. Definitions stay centralized in domain code.
+class AchievementUnlocksTable extends Table {
+  TextColumn get achievementId => text()();
+  IntColumn get xpAwarded => integer()();
+  IntColumn get unlockedAt => integer()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {achievementId};
+}

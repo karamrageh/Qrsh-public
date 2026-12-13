@@ -1,0 +1,732 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/finance/domain/entities/account.dart';
+import '../../features/finance/domain/entities/asset.dart';
+import '../../features/finance/domain/entities/money.dart';
+import '../../features/finance/domain/entities/transaction.dart';
+
+/// Immutable string catalogue. All user-facing copy lives here.
+class AppStrings {
+  const AppStrings(this.locale);
+
+  final Locale locale;
+
+  bool get isArabic => locale.languageCode == 'ar';
+
+  String t(String key) {
+    final map = isArabic ? _ar : _en;
+    return map[key] ?? key;
+  }
+
+  String get appName => t('appName');
+  String get getStarted => t('getStarted');
+  String get onboardingTitle => t('onboardingTitle');
+  String get onboardingBody => t('onboardingBody');
+  String get onboardingPreview => t('onboardingPreview');
+  String get home => t('home');
+  String get money => t('money');
+  String get quickAdd => t('quickAdd');
+  String get wealth => t('wealth');
+  String get journey => t('journey');
+  String get profile => t('profile');
+  String get settings => t('settings');
+  String get greeting => t('greeting');
+  String get netWorth => t('netWorth');
+  String get netWorthHint => t('netWorthHint');
+  String get hidden => t('hidden');
+  String get income => t('income');
+  String get expenses => t('expenses');
+  String get wealthOverview => t('wealthOverview');
+  String get upcomingObligations => t('upcomingObligations');
+  String get journeyProgress => t('journeyProgress');
+  String get journeyProgressHint => t('journeyProgressHint');
+  String get recentActivity => t('recentActivity');
+  String get viewAll => t('viewAll');
+  String get demoData => t('demoData');
+  String get demoHint => t('demoHint');
+  String get emptyTitle => t('emptyTitle');
+  String get emptyBody => t('emptyBody');
+  String get balanceVisible => t('balanceVisible');
+  String get balanceHidden => t('balanceHidden');
+  String get language => t('language');
+  String get theme => t('theme');
+  String get system => t('system');
+  String get light => t('light');
+  String get dark => t('dark');
+  String get useDemoData => t('useDemoData');
+  String get demoDataSubtitle => t('demoDataSubtitle');
+  String get about => t('about');
+  String get version => t('version');
+  String get buildCommit => t('buildCommit');
+  String get addTitle => t('addTitle');
+  String get addSubtitle => t('addSubtitle');
+  String get addExpense => t('addExpense');
+  String get addIncome => t('addIncome');
+  String get addGoal => t('addGoal');
+  String get scanQr => t('scanQr');
+  String get previewOnly => t('previewOnly');
+  String get close => t('close');
+  String get add => t('add');
+  String get amount => t('amount');
+  String get notes => t('notes');
+  String get category => t('category');
+  String get counterpart => t('counterpart');
+  String get noCategories => t('noCategories');
+  String get borrowing => t('borrowing');
+  String get repayment => t('repayment');
+  String get fee => t('fee');
+  String get invalidAmount => t('invalidAmount');
+  String get operationFailed => t('operationFailed');
+  String get account => t('account');
+  String get moneyTitle => t('moneyTitle');
+  String get moneySubtitle => t('moneySubtitle');
+  String get totalBalance => t('totalBalance');
+  String get availableBalance => t('availableBalance');
+  String get accounts => t('accounts');
+  String get latestTransactions => t('latestTransactions');
+  String get search => t('search');
+  String get all => t('all');
+  String get save => t('save');
+  String get delete => t('delete');
+  String get deleteConfirmation => t('deleteConfirmation');
+  String get deletePairedConfirmation => t('deletePairedConfirmation');
+  String get date => t('date');
+  String get edit => t('edit');
+  String get wealthTitle => t('wealthTitle');
+  String get wealthSubtitle => t('wealthSubtitle');
+  String get assets => t('assets');
+  String get totalAssets => t('totalAssets');
+  String get assetHoldings => t('assetHoldings');
+  String get liabilities => t('liabilities');
+  String get goals => t('goals');
+  String get addAsset => t('addAsset');
+  String get editAsset => t('editAsset');
+  String get archiveAsset => t('archiveAsset');
+  String get unarchiveAsset => t('unarchiveAsset');
+  String get deleteAsset => t('deleteAsset');
+  String get assetName => t('assetName');
+  String get assetType => t('assetType');
+  String get assetQuantity => t('assetQuantity');
+  String get assetUnit => t('assetUnit');
+  String get purchaseCost => t('purchaseCost');
+  String get purchaseDate => t('purchaseDate');
+  String get currentValue => t('currentValue');
+  String get recordValuation => t('recordValuation');
+  String get valuationDate => t('valuationDate');
+  String get valuationValue => t('valuationValue');
+  String get assetValuations => t('assetValuations');
+  String get latestValuation => t('latestValuation');
+  String get noAssets => t('noAssets');
+  String get noValuations => t('noValuations');
+  String get assetNameRequired => t('assetNameRequired');
+  String get assetUnitRequired => t('assetUnitRequired');
+  String get invalidAssetQuantity => t('invalidAssetQuantity');
+  String get invalidPurchaseCost => t('invalidPurchaseCost');
+  String get invalidValuationValue => t('invalidValuationValue');
+  String get assetCreated => t('assetCreated');
+  String get assetUpdated => t('assetUpdated');
+  String get valuationSaved => t('valuationSaved');
+  String get assetArchived => t('assetArchived');
+  String get assetUnarchived => t('assetUnarchived');
+  String get assetDeleted => t('assetDeleted');
+  String get deleteAssetConfirmation => t('deleteAssetConfirmation');
+  String get assetDeleteWarning => t('assetDeleteWarning');
+  String get archivedAssets => t('archivedAssets');
+  String get assetTypeGold => t('assetTypeGold');
+  String get assetTypeProperty => t('assetTypeProperty');
+  String get assetTypeVehicle => t('assetTypeVehicle');
+  String get assetTypeInvestment => t('assetTypeInvestment');
+  String get assetTypeOther => t('assetTypeOther');
+  String get journeyTitle => t('journeyTitle');
+  String get journeySubtitle => t('journeySubtitle');
+  String get level => t('level');
+  String get totalXp => t('totalXp');
+  String get achievements => t('achievements');
+  String get unlocked => t('unlocked');
+  String get locked => t('locked');
+  String get journeyEmpty => t('journeyEmpty');
+  String get xpHistory => t('xpHistory');
+  String get maxLevel => t('maxLevel');
+
+  /// Localized "Level N" label.
+  String levelLabel(int level) => isArabic ? 'المستوى $level' : 'Level $level';
+
+  /// Localized XP progress label, e.g. "40 / 100 XP".
+  String xpProgress(int intoLevel, int span) => '$intoLevel / $span XP';
+
+  /// Localized remaining-XP label.
+  String xpRemaining(int remaining) => isArabic
+      ? 'متبقٍ $remaining نقطة للمستوى التالي'
+      : '$remaining XP to next level';
+
+  /// Localized achievement title.
+  String achievementTitle(String id) => switch (id) {
+    'account_opened' => isArabic ? 'أول حساب' : 'First account',
+    'income_started' => isArabic ? 'أول دخل' : 'First income',
+    'expense_tracked' => isArabic ? 'أول مصروف' : 'First expense',
+    'transfer_made' => isArabic ? 'أول تحويل' : 'First transfer',
+    'borrowing_tracked' => isArabic ? 'أول اقتراض' : 'First borrowing',
+    'repayment_made' => isArabic ? 'أول سداد' : 'First repayment',
+    'asset_added' => isArabic ? 'أول أصل' : 'First asset',
+    'asset_valued' => isArabic ? 'أول تقييم' : 'First valuation',
+    _ => id,
+  };
+
+  /// Localized XP event source label.
+  String xpSourceLabel(String eventKey) => switch (eventKey) {
+    'first_account' => isArabic ? 'إنشاء أول حساب' : 'First account created',
+    'first_income' => isArabic ? 'تسجيل أول دخل' : 'First income recorded',
+    'first_expense' => isArabic ? 'تسجيل أول مصروف' : 'First expense recorded',
+    'first_transfer' => isArabic ? 'أول تحويل' : 'First transfer',
+    'first_borrowing' => isArabic ? 'أول اقتراض' : 'First borrowing',
+    'first_repayment' => isArabic ? 'أول سداد' : 'First repayment',
+    'first_asset' => isArabic ? 'إضافة أول أصل' : 'First asset added',
+    'first_asset_valuation' =>
+      isArabic ? 'أول تقييم أصل' : 'First asset valuation',
+    _ => eventKey,
+  };
+
+  String get stage1 => t('stage1');
+  String get stage2 => t('stage2');
+  String get stage3 => t('stage3');
+  String get stage4 => t('stage4');
+  String get stage5 => t('stage5');
+  String get currentStage => t('currentStage');
+  String get profileTitle => t('profileTitle');
+  String get profileSubtitle => t('profileSubtitle');
+  String get memberSince => t('memberSince');
+  String get settingsTitle => t('settingsTitle');
+  String get settingsSubtitle => t('settingsSubtitle');
+  String get appearance => t('appearance');
+  String get languageAndRegion => t('languageAndRegion');
+  String get previewMode => t('previewMode');
+  String get noObligations => t('noObligations');
+  String get noActivity => t('noActivity');
+  String get noAccounts => t('noAccounts');
+  String get cash => t('cash');
+  String get savings => t('savings');
+  String get investments => t('investments');
+  String get rent => t('rent');
+  String get internet => t('internet');
+  String get salary => t('salary');
+  String get groceries => t('groceries');
+  String get transferToSavings => t('transferToSavings');
+  String get everydayAccount => t('everydayAccount');
+  String get savingsVault => t('savingsVault');
+  String get liquidAssets => t('liquidAssets');
+  String get longTermAssets => t('longTermAssets');
+  String get shortTermCommitments => t('shortTermCommitments');
+  String get emergencyFund => t('emergencyFund');
+  String get newLaptop => t('newLaptop');
+  String get previewGoal => t('previewGoal');
+  String get transfer => t('transfer');
+  String get date01Dec => t('date01Dec');
+  String get date05Dec => t('date05Dec');
+  String get date24Nov => t('date24Nov');
+  String get date23Nov => t('date23Nov');
+  String get date22Nov => t('date22Nov');
+  String get currency => t('currency');
+  String get english => t('english');
+  String get arabic => t('arabic');
+  String get createAccount => t('createAccount');
+  String get accountName => t('accountName');
+  String get accountType => t('accountType');
+  String get openingBalance => t('openingBalance');
+  String get accountNameRequired => t('accountNameRequired');
+  String get invalidOpeningBalance => t('invalidOpeningBalance');
+  String get accountTypeBank => t('accountTypeBank');
+  String get accountTypeWallet => t('accountTypeWallet');
+  String get accountTypeLiability => t('accountTypeLiability');
+  String get accountTypeCustom => t('accountTypeCustom');
+  String get accountCreated => t('accountCreated');
+  String get editAccount => t('editAccount');
+  String get archiveAccount => t('archiveAccount');
+  String get unarchiveAccount => t('unarchiveAccount');
+  String get deleteAccount => t('deleteAccount');
+  String get archivedAccounts => t('archivedAccounts');
+  String get accountUpdated => t('accountUpdated');
+  String get accountArchived => t('accountArchived');
+  String get accountUnarchived => t('accountUnarchived');
+  String get accountDeleted => t('accountDeleted');
+  String get accountDeleteBlockedTitle => t('accountDeleteBlockedTitle');
+  String get archiveInstead => t('archiveInstead');
+  String get deleteAccountConfirmation => t('deleteAccountConfirmation');
+
+  /// Explanation shown when permanent deletion is unsafe because ledger rows
+  /// reference the account.
+  String accountDeleteBlockedBody(int count) => isArabic
+      ? 'هذا الحساب مرتبط بـ $count معاملة. لا يمكن حذفه نهائياً حفاظاً على '
+            'السجل المالي. هل تريد أرشفته بدلاً من ذلك؟'
+      : 'This account is referenced by $count transaction(s). It cannot be '
+            'permanently deleted without losing financial history. Archive it '
+            'instead?';
+  String get selectAccountRequired => t('selectAccountRequired');
+  String get selectCounterpartRequired => t('selectCounterpartRequired');
+  String get differentCounterpartRequired => t('differentCounterpartRequired');
+  String get catIncome => t('catIncome');
+  String get catExpense => t('catExpense');
+  String get catTransfer => t('catTransfer');
+  String get catFee => t('catFee');
+
+  /// Localizes seeded category identifiers while preserving custom names.
+  String localizedCategoryName(String id, String rawName) => switch (id) {
+    'cat-income' => catIncome,
+    'cat-expense' => catExpense,
+    'cat-transfer' => catTransfer,
+    'cat-fee' => catFee,
+    _ => rawName,
+  };
+
+  /// Localizes a [TransactionType] label for display.
+  String transactionTypeLabel(TransactionType type) => switch (type) {
+    TransactionType.income => income,
+    TransactionType.expense => expenses,
+    TransactionType.transfer => transfer,
+    TransactionType.borrowing => borrowing,
+    TransactionType.repayment => repayment,
+    TransactionType.fee => fee,
+  };
+
+  /// Localizes an [AccountType] label for account creation and display.
+  String accountTypeLabel(AccountType type) => switch (type) {
+    AccountType.cash => cash,
+    AccountType.bank => accountTypeBank,
+    AccountType.wallet => accountTypeWallet,
+    AccountType.savings => savings,
+    AccountType.custom => accountTypeCustom,
+    AccountType.liability => accountTypeLiability,
+  };
+
+  /// Localizes an [AssetType] label for asset management.
+  String assetTypeLabel(AssetType type) => switch (type) {
+    AssetType.gold => assetTypeGold,
+    AssetType.property => assetTypeProperty,
+    AssetType.vehicle => assetTypeVehicle,
+    AssetType.investment => assetTypeInvestment,
+    AssetType.other => assetTypeOther,
+  };
+
+  /// Resolves the localized currency symbol for [value].
+  String currencySymbol(Currency value) =>
+      value == Currency.egp ? currency : value.code;
+}
+
+const Map<String, String> _en = {
+  'appName': 'QRSH',
+  'getStarted': 'Get started',
+  'onboardingTitle': 'Your money, made clear',
+  'onboardingBody': 'A calm place to understand your finances, track progress and act with confidence.',
+  'onboardingPreview': 'Preview experience · no account required',
+  'home': 'Home',
+  'money': 'Money',
+  'quickAdd': 'Quick Add',
+  'wealth': 'Wealth',
+  'journey': 'Journey',
+  'profile': 'Profile',
+  'settings': 'Settings',
+  'greeting': 'Good morning',
+  'netWorth': 'Net worth',
+  'netWorthHint': 'Your net worth updates as you add accounts and assets.',
+  'hidden': '••••••',
+  'income': 'Income',
+  'expenses': 'Expenses',
+  'wealthOverview': 'Wealth overview',
+  'upcomingObligations': 'Upcoming obligations',
+  'journeyProgress': 'Financial journey',
+  'journeyProgressHint': 'Keep recording activity to advance your journey.',
+  'recentActivity': 'Recent activity',
+  'viewAll': 'View all',
+  'demoData': 'Demonstration data',
+  'demoHint': 'Sample values for UI preview only',
+  'emptyTitle': 'Nothing here yet',
+  'emptyBody': 'Enable demonstration data in Settings to preview this area.',
+  'balanceVisible': 'Hide balances',
+  'balanceHidden': 'Show balances',
+  'language': 'Language',
+  'theme': 'Theme',
+  'system': 'System',
+  'light': 'Light',
+  'dark': 'Dark',
+  'useDemoData': 'Use demonstration data',
+  'demoDataSubtitle': 'Shows sample values instead of an empty state',
+  'about': 'About',
+  'version': 'Version',
+  'buildCommit': 'Build commit',
+  'addTitle': 'Quick Add',
+  'addSubtitle': 'Choose an action to preview',
+  'addExpense': 'Add expense',
+  'addIncome': 'Add income',
+  'addGoal': 'Add goal',
+  'scanQr': 'Scan QR',
+  'previewOnly': 'UI preview only — no financial action was performed.',
+  'close': 'Close',
+  'add': 'Add',
+  'amount': 'Amount',
+  'notes': 'Notes',
+  'category': 'Category',
+  'counterpart': 'Counterpart account',
+  'noCategories': 'No categories yet',
+  'borrowing': 'Borrowing',
+  'repayment': 'Repayment',
+  'fee': 'Fee',
+  'invalidAmount': 'Enter a valid positive amount',
+  'operationFailed': 'Operation failed, please try again',
+  'account': 'Account',
+  'moneyTitle': 'Money',
+  'moneySubtitle': 'Cash flow at a glance',
+  'totalBalance': 'Total balance',
+  'availableBalance': 'Available balance',
+  'accounts': 'Accounts',
+  'latestTransactions': 'Latest activity',
+  'search': 'Search',
+  'all': 'All',
+  'save': 'Save',
+  'delete': 'Delete',
+  'deleteConfirmation': 'Delete this transaction?',
+  'deletePairedConfirmation':
+      'This transaction is one side of a paired operation. Deleting it will '
+      'remove the complete operation (both sides). Continue?',
+  'date': 'Date',
+  'edit': 'Edit',
+  'wealthTitle': 'Wealth',
+  'wealthSubtitle': 'Assets and commitments',
+  'assets': 'Assets',
+  'totalAssets': 'Total assets',
+  'assetHoldings': 'Asset holdings',
+  'liabilities': 'Liabilities',
+  'goals': 'Goals',
+  'addAsset': 'Add asset',
+  'editAsset': 'Edit asset',
+  'archiveAsset': 'Archive asset',
+  'unarchiveAsset': 'Restore asset',
+  'deleteAsset': 'Delete asset',
+  'assetName': 'Asset name',
+  'assetType': 'Asset type',
+  'assetQuantity': 'Quantity',
+  'assetUnit': 'Unit',
+  'purchaseCost': 'Purchase cost',
+  'purchaseDate': 'Purchase date',
+  'currentValue': 'Current value',
+  'recordValuation': 'Record valuation',
+  'valuationDate': 'Valuation date',
+  'valuationValue': 'Market value',
+  'assetValuations': 'Valuation history',
+  'latestValuation': 'Latest valuation',
+  'noAssets': 'No assets yet',
+  'noValuations': 'No valuations recorded yet',
+  'assetNameRequired': 'Enter an asset name',
+  'assetUnitRequired': 'Enter a unit',
+  'invalidAssetQuantity': 'Enter a valid positive quantity (up to 4 decimals)',
+  'invalidPurchaseCost': 'Enter zero or a valid positive purchase cost',
+  'invalidValuationValue': 'Enter zero or a valid positive market value',
+  'assetCreated': 'Asset added',
+  'assetUpdated': 'Asset updated',
+  'valuationSaved': 'Valuation saved',
+  'assetArchived': 'Asset archived',
+  'assetUnarchived': 'Asset restored',
+  'assetDeleted': 'Asset deleted',
+  'deleteAssetConfirmation': 'Delete this asset?',
+  'assetDeleteWarning':
+      'This removes the asset and its valuation history. Financial '
+      'transactions and accounts are not affected.',
+  'archivedAssets': 'Archived assets',
+  'assetTypeGold': 'Gold',
+  'assetTypeProperty': 'Property',
+  'assetTypeVehicle': 'Vehicle',
+  'assetTypeInvestment': 'Investment',
+  'assetTypeOther': 'Other',
+  'journeyTitle': 'Financial journey',
+  'journeySubtitle': 'Five stages, one path',
+  'level': 'Level',
+  'totalXp': 'Total XP',
+  'achievements': 'Achievements',
+  'unlocked': 'Unlocked',
+  'locked': 'Locked',
+  'journeyEmpty':
+      'Record your first account, income, expense, transfer or asset to '
+      'start earning XP. Progress is awarded once per milestone.',
+  'xpHistory': 'XP activity',
+  'maxLevel': 'Maximum level reached',
+  'stage1': 'Financial Awareness',
+  'stage2': 'Financial Control',
+  'stage3': 'Financial Stability',
+  'stage4': 'Wealth Growth',
+  'stage5': 'Financial Independence',
+  'currentStage': 'Preview stage',
+  'profileTitle': 'Profile',
+  'profileSubtitle': 'Your QRSH identity',
+  'memberSince': 'Preview member since 2026',
+  'settingsTitle': 'Settings',
+  'settingsSubtitle': 'Make QRSH yours',
+  'appearance': 'Appearance',
+  'languageAndRegion': 'Language and region',
+  'previewMode': 'Preview mode',
+  'noObligations': 'No upcoming obligations',
+  'noActivity': 'No recent activity',
+  'noAccounts': 'No accounts yet',
+  'cash': 'Cash',
+  'savings': 'Savings',
+  'investments': 'Investments',
+  'rent': 'Rent',
+  'internet': 'Internet',
+  'salary': 'Salary',
+  'groceries': 'Groceries',
+  'transferToSavings': 'Transfer to savings',
+  'everydayAccount': 'Everyday account',
+  'savingsVault': 'Savings vault',
+  'liquidAssets': 'Liquid assets',
+  'longTermAssets': 'Long-term assets',
+  'shortTermCommitments': 'Short-term commitments',
+  'emergencyFund': 'Emergency fund',
+  'newLaptop': 'New laptop',
+  'previewGoal': 'Preview goal',
+  'transfer': 'Transfer',
+  'date01Dec': '01 Dec',
+  'date05Dec': '05 Dec',
+  'date24Nov': '24 Nov',
+  'date23Nov': '23 Nov',
+  'date22Nov': '22 Nov',
+  'currency': 'EGP',
+  'english': 'English',
+  'arabic': 'العربية',
+  'createAccount': 'Create account',
+  'accountName': 'Account name',
+  'accountType': 'Account type',
+  'openingBalance': 'Opening balance',
+  'accountNameRequired': 'Enter an account name',
+  'invalidOpeningBalance': 'Enter zero or a valid positive balance',
+  'accountTypeBank': 'Bank',
+  'accountTypeWallet': 'Wallet',
+  'accountTypeLiability': 'Liability / Debt',
+  'accountTypeCustom': 'Other',
+  'accountCreated': 'Account created',
+  'editAccount': 'Edit account',
+  'archiveAccount': 'Archive account',
+  'unarchiveAccount': 'Unarchive account',
+  'deleteAccount': 'Delete account',
+  'archivedAccounts': 'Archived accounts',
+  'accountUpdated': 'Account updated',
+  'accountArchived': 'Account archived',
+  'accountUnarchived': 'Account restored',
+  'accountDeleted': 'Account deleted',
+  'accountDeleteBlockedTitle': 'Archive required',
+  'archiveInstead': 'Archive instead',
+  'deleteAccountConfirmation': 'Delete this account permanently?',
+  'selectAccountRequired': 'Create or select an account first',
+  'selectCounterpartRequired': 'Select a counterpart account first',
+  'differentCounterpartRequired': 'Source and counterpart accounts must differ',
+  'catIncome': 'Income',
+  'catExpense': 'Expense',
+  'catTransfer': 'Transfer',
+  'catFee': 'Fee',
+};
+
+const Map<String, String> _ar = {
+  'appName': 'كورش',
+  'getStarted': 'ابدأ الآن',
+  'onboardingTitle': 'أموالك، بوضوح',
+  'onboardingBody': 'مكان هادئ لفهم أموالك ومتابعة تقدّمك واتخاذ القرار بثقة.',
+  'onboardingPreview': 'تجربة عرض تجريبية · لا تحتاج حساباً',
+  'home': 'الرئيسية',
+  'money': 'الأموال',
+  'quickAdd': 'إضافة سريعة',
+  'wealth': 'الثروة',
+  'journey': 'الرحلة',
+  'profile': 'الملف',
+  'settings': 'الإعدادات',
+  'greeting': 'صباح الخير',
+  'netWorth': 'صافي الثروة',
+  'netWorthHint': 'يُحدَّث صافي ثروتك عند إضافة الحسابات والأصول.',
+  'hidden': '••••••',
+  'income': 'الدخل',
+  'expenses': 'المصروفات',
+  'wealthOverview': 'نظرة على الثروة',
+  'upcomingObligations': 'التزامات قادمة',
+  'journeyProgress': 'الرحلة المالية',
+  'journeyProgressHint': 'واصل تسجيل نشاطك للتقدّم في رحلتك.',
+  'recentActivity': 'آخر النشاطات',
+  'viewAll': 'عرض الكل',
+  'demoData': 'بيانات تجريبية',
+  'demoHint': 'قيم تجريبية لمعاينة الواجهة فقط',
+  'emptyTitle': 'لا يوجد شيء بعد',
+  'emptyBody': 'فعّل البيانات التجريبية من الإعدادات لمعاينة هذا القسم.',
+  'balanceVisible': 'إخفاء الأرصدة',
+  'balanceHidden': 'إظهار الأرصدة',
+  'language': 'اللغة',
+  'theme': 'المظهر',
+  'system': 'النظام',
+  'light': 'فاتح',
+  'dark': 'داكن',
+  'useDemoData': 'استخدام بيانات تجريبية',
+  'demoDataSubtitle': 'يعرض قيماً تجريبية بدلاً من الحالة الفارغة',
+  'about': 'حول',
+  'version': 'الإصدار',
+  'buildCommit': 'رقم البناء',
+  'addTitle': 'إضافة سريعة',
+  'addSubtitle': 'اختر إجراءً للمعاينة',
+  'addExpense': 'إضافة مصروف',
+  'addIncome': 'إضافة دخل',
+  'addGoal': 'إضافة هدف',
+  'scanQr': 'مسح رمز QR',
+  'previewOnly': 'معاينة واجهة فقط — لم يتم تنفيذ أي إجراء مالي.',
+  'close': 'إغلاق',
+  'add': 'إضافة',
+  'amount': 'المبلغ',
+  'notes': 'ملاحظات',
+  'category': 'الفئة',
+  'counterpart': 'الحساب المقابل',
+  'noCategories': 'لا توجد فئات بعد',
+  'borrowing': 'اقتراض',
+  'repayment': 'سداد',
+  'fee': 'رسوم',
+  'invalidAmount': 'يرجى إدخال مبلغ موجب صحيح',
+  'operationFailed': 'فشلت العملية، حاول مرة أخرى',
+  'account': 'الحساب',
+  'moneyTitle': 'الأموال',
+  'moneySubtitle': 'نظرة سريعة على التدفقات',
+  'totalBalance': 'الرصيد الإجمالي',
+  'availableBalance': 'الرصيد المتاح',
+  'accounts': 'الحسابات',
+  'latestTransactions': 'آخر النشاطات',
+  'search': 'بحث',
+  'all': 'الكل',
+  'save': 'حفظ',
+  'delete': 'حذف',
+  'deleteConfirmation': 'هل تريد حذف هذه المعاملة؟',
+  'deletePairedConfirmation':
+      'هذه المعاملة طرف في عملية مزدوجة. حذفها سيحذف العملية كاملة '
+      '(الطرفين). هل تريد المتابعة؟',
+  'date': 'التاريخ',
+  'edit': 'تعديل',
+  'wealthTitle': 'الثروة',
+  'wealthSubtitle': 'الأصول والالتزامات',
+  'assets': 'الأصول',
+  'totalAssets': 'إجمالي الأصول',
+  'assetHoldings': 'الأصول المسجّلة',
+  'liabilities': 'الالتزامات',
+  'goals': 'الأهداف',
+  'addAsset': 'إضافة أصل',
+  'editAsset': 'تعديل الأصل',
+  'archiveAsset': 'أرشفة الأصل',
+  'unarchiveAsset': 'استعادة الأصل',
+  'deleteAsset': 'حذف الأصل',
+  'assetName': 'اسم الأصل',
+  'assetType': 'نوع الأصل',
+  'assetQuantity': 'الكمية',
+  'assetUnit': 'الوحدة',
+  'purchaseCost': 'تكلفة الشراء',
+  'purchaseDate': 'تاريخ الشراء',
+  'currentValue': 'القيمة الحالية',
+  'recordValuation': 'تسجيل تقييم',
+  'valuationDate': 'تاريخ التقييم',
+  'valuationValue': 'القيمة السوقية',
+  'assetValuations': 'سجل التقييمات',
+  'latestValuation': 'آخر تقييم',
+  'noAssets': 'لا توجد أصول بعد',
+  'noValuations': 'لا توجد تقييمات مسجلة بعد',
+  'assetNameRequired': 'يرجى إدخال اسم الأصل',
+  'assetUnitRequired': 'يرجى إدخال الوحدة',
+  'invalidAssetQuantity': 'يرجى إدخال كمية موجبة صحيحة (حتى ٤ منازل عشرية)',
+  'invalidPurchaseCost': 'يرجى إدخال تكلفة شراء صحيحة (صفر أو أكبر)',
+  'invalidValuationValue': 'يرجى إدخال قيمة سوقية صحيحة (صفر أو أكبر)',
+  'assetCreated': 'تمت إضافة الأصل',
+  'assetUpdated': 'تم تحديث الأصل',
+  'valuationSaved': 'تم حفظ التقييم',
+  'assetArchived': 'تمت أرشفة الأصل',
+  'assetUnarchived': 'تمت استعادة الأصل',
+  'assetDeleted': 'تم حذف الأصل',
+  'deleteAssetConfirmation': 'هل تريد حذف هذا الأصل؟',
+  'assetDeleteWarning':
+      'سيؤدي هذا إلى حذف الأصل وسجل تقييماته. لن تتأثر المعاملات '
+      'المالية أو الحسابات.',
+  'archivedAssets': 'الأصول المؤرشفة',
+  'assetTypeGold': 'ذهب',
+  'assetTypeProperty': 'عقار',
+  'assetTypeVehicle': 'مركبة',
+  'assetTypeInvestment': 'استثمار',
+  'assetTypeOther': 'أخرى',
+  'journeyTitle': 'الرحلة المالية',
+  'journeySubtitle': 'خمس مراحل، طريق واحد',
+  'level': 'المستوى',
+  'totalXp': 'إجمالي النقاط',
+  'achievements': 'الإنجازات',
+  'unlocked': 'مفتوح',
+  'locked': 'مغلق',
+  'journeyEmpty':
+      'سجّل أول حساب أو دخل أو مصروف أو تحويل أو أصل لبدء جمع النقاط. '
+      'تُمنح النقاط مرة واحدة لكل إنجاز.',
+  'xpHistory': 'سجل النقاط',
+  'maxLevel': 'تم الوصول لأعلى مستوى',
+  'stage1': 'الوعي المالي',
+  'stage2': 'السيطرة المالية',
+  'stage3': 'الاستقرار المالي',
+  'stage4': 'نمو الثروة',
+  'stage5': 'الاستقلال المالي',
+  'currentStage': 'مرحلة المعاينة',
+  'profileTitle': 'الملف الشخصي',
+  'profileSubtitle': 'هويتك في كورش',
+  'memberSince': 'عضو معاينة منذ ٢٠٢٦',
+  'settingsTitle': 'الإعدادات',
+  'settingsSubtitle': 'اجعل كورش يناسبك',
+  'appearance': 'المظهر',
+  'languageAndRegion': 'اللغة والمنطقة',
+  'previewMode': 'وضع المعاينة',
+  'noObligations': 'لا توجد التزامات قادمة',
+  'noActivity': 'لا توجد نشاطات حديثة',
+  'noAccounts': 'لا توجد حسابات بعد',
+  'cash': 'نقد',
+  'savings': 'مدخرات',
+  'investments': 'استثمارات',
+  'rent': 'إيجار',
+  'internet': 'إنترنت',
+  'salary': 'راتب',
+  'groceries': 'مشتريات',
+  'transferToSavings': 'تحويل إلى المدخرات',
+  'everydayAccount': 'الحساب اليومي',
+  'savingsVault': 'حساب المدخرات',
+  'liquidAssets': 'أصول سائلة',
+  'longTermAssets': 'أصول طويلة الأجل',
+  'shortTermCommitments': 'التزامات قصيرة الأجل',
+  'emergencyFund': 'صندوق الطوارئ',
+  'newLaptop': 'حاسب محمول جديد',
+  'previewGoal': 'هدف تجريبي',
+  'transfer': 'تحويل',
+  'date01Dec': '١ ديسمبر',
+  'date05Dec': '٥ ديسمبر',
+  'date24Nov': '٢٤ نوفمبر',
+  'date23Nov': '٢٣ نوفمبر',
+  'date22Nov': '٢٢ نوفمبر',
+  'currency': 'ج.م.',
+  'english': 'الإنجليزية',
+  'arabic': 'العربية',
+  'createAccount': 'إنشاء حساب',
+  'accountName': 'اسم الحساب',
+  'accountType': 'نوع الحساب',
+  'openingBalance': 'الرصيد الافتتاحي',
+  'accountNameRequired': 'يرجى إدخال اسم الحساب',
+  'invalidOpeningBalance': 'يرجى إدخال رصيد صحيح (صفر أو أكبر)',
+  'accountTypeBank': 'بنكي',
+  'accountTypeWallet': 'محفظة',
+  'accountTypeLiability': 'التزام / دين',
+  'accountTypeCustom': 'أخرى',
+  'accountCreated': 'تم إنشاء الحساب',
+  'editAccount': 'تعديل الحساب',
+  'archiveAccount': 'أرشفة الحساب',
+  'unarchiveAccount': 'استعادة الحساب',
+  'deleteAccount': 'حذف الحساب',
+  'archivedAccounts': 'الحسابات المؤرشفة',
+  'accountUpdated': 'تم تحديث الحساب',
+  'accountArchived': 'تم أرشفة الحساب',
+  'accountUnarchived': 'تمت استعادة الحساب',
+  'accountDeleted': 'تم حذف الحساب',
+  'accountDeleteBlockedTitle': 'الأرشفة مطلوبة',
+  'archiveInstead': 'أرشفة بدلاً من ذلك',
+  'deleteAccountConfirmation': 'هل تريد حذف هذا الحساب نهائياً؟',
+  'selectAccountRequired': 'أنشئ حساباً أو اختر حساباً أولاً',
+  'selectCounterpartRequired': 'اختر الحساب المقابل أولاً',
+  'differentCounterpartRequired': 'يجب أن يختلف الحساب عن الحساب المقابل',
+  'catIncome': 'الدخل',
+  'catExpense': 'المصروف',
+  'catTransfer': 'تحويل',
+  'catFee': 'رسوم',
+};

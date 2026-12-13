@@ -1,0 +1,86 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as flutter_localizations;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qrsh/core/localization/app_localizations.dart';
+import 'package:qrsh/features/money/presentation/money_page.dart';
+
+import '../finance/support/finance_test_fixture.dart';
+
+Widget _app(FinanceTestFixture f) {
+  return MaterialApp(
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      flutter_localizations.GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+      AppLocalizations(),
+    ],
+    home: MoneyPage(settings: f.settings, finance: f.service),
+  );
+}
+
+void main() {
+  group('MoneyPage account actions', () {
+    late FinanceTestFixture f;
+
+    setUp(() async {
+      f = FinanceTestFixture.create();
+      await f.settings.setDemoData(false);
+    });
+
+    tearDown(() async {
+      await f.dispose();
+    });
+
+    testWidgets('archive moves an account to the archived section', (
+      WidgetTester tester,
+    ) async {
+      await f.seedAccount(id: 'a1', openingMinorUnits: 5000);
+      await f.service.initialize();
+
+      await tester.pumpWidget(_app(f));
+      await tester.pumpAndSettle();
+      expect(find.text('Cash'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('account-menu-a1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Archive account'));
+      await tester.pumpAndSettle();
+
+      expect(f.service.accounts.single.archived, isTrue);
+      expect(find.text('Archived accounts'), findsWidgets);
+      expect(find.text('Cash'), findsOneWidget);
+    });
+
+    testWidgets('delete is blocked by history and offers archive', (
+      WidgetTester tester,
+    ) async {
+      await f.seedAccount(id: 'a1');
+      await f.service.initialize();
+      await f.service.addIncome(
+        accountId: 'a1',
+        categoryId: 'cat-income',
+        amountMinorUnits: 1000,
+      );
+
+      await tester.pumpWidget(_app(f));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('account-menu-a1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Archive required'), findsOneWidget);
+      expect(find.textContaining('referenced by 1'), findsOneWidget);
+
+      await tester.tap(find.text('Archive instead'));
+      await tester.pumpAndSettle();
+
+      expect(f.service.accounts.single.archived, isTrue);
+      expect(f.service.transactions, hasLength(1));
+    });
+  });
+}

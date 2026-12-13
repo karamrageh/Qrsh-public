@@ -1,0 +1,277 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qrsh/core/config/app_build_info.dart';
+import 'package:qrsh/core/localization/app_finance_format.dart';
+import 'package:qrsh/core/localization/app_localizations.dart';
+import 'package:qrsh/core/localization/app_strings.dart';
+import 'package:qrsh/core/settings/app_settings_controller.dart';
+import 'package:qrsh/core/settings/settings_storage.dart';
+import 'package:qrsh/features/finance/data/persistence/app_database.drift.dart';
+import 'package:qrsh/features/finance/domain/entities/account.dart';
+import 'package:qrsh/features/finance/domain/entities/money.dart';
+import 'package:qrsh/features/finance/finance_service.dart';
+import 'package:qrsh/features/home/presentation/home_page.dart';
+import 'package:qrsh/features/money/presentation/money_page.dart';
+import 'package:qrsh/features/settings/presentation/settings_page.dart';
+import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
+
+class _HotfixFixture {
+  _HotfixFixture({bool demo = false, String locale = 'en'})
+    : _db = AppDatabase(NativeDatabase.memory()),
+      settings = AppSettingsController(
+        storage: InMemorySettingsStorage({
+          AppSettingsController.demoKey: demo ? 'true' : 'false',
+          AppSettingsController.localeKey: locale,
+          AppSettingsController.onboardingKey: 'true',
+        }),
+      ) {
+    service = FinanceService(database: _db, settings: settings);
+  }
+
+  final AppDatabase _db;
+  final AppSettingsController settings;
+  late final FinanceService service;
+  bool _disposed = false;
+
+  Future<void> init() async {
+    await settings.load();
+    await service.initialize();
+  }
+
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    await service.close();
+    settings.dispose();
+  }
+}
+
+Widget _wrap(Widget child, AppSettingsController settings) {
+  return MaterialApp(
+    locale: settings.locale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: [
+      const AppLocalizations(),
+      ...GlobalMaterialLocalizations.delegates,
+    ],
+    home: child,
+  );
+}
+
+void main() {
+  group('QRSH-HOTFIX-001 regressions', () {
+    testWidgets('QuickAddSheet creates an account and blocks empty account', (
+      WidgetTester tester,
+    ) async {
+      final fixture = _HotfixFixture(demo: false, locale: 'en');
+      await fixture.init();
+      addTearDown(fixture.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          Scaffold(body: QuickAddSheet(finance: fixture.service)),
+          fixture.settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final s = const AppStrings(Locale('en'));
+
+      // Submitting without selecting an account shows validation snackbar.
+      await tester.enterText(find.byType(TextField).first, '100');
+      await tester.tap(find.text(s.add));
+      await tester.pumpAndSettle();
+      expect(find.text(s.selectAccountRequired), findsOneWidget);
+      expect(fixture.service.transactions, isEmpty);
+
+      // Creating an account via the dialog adds it and auto-selects it.
+      await tester.tap(find.text(s.createAccount));
+      await tester.pumpAndSettle();
+
+      final dialogFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(dialogFields.at(0), 'Main Cash');
+      await tester.enterText(dialogFields.at(1), '500');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(s.add),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(fixture.service.accounts.length, 1);
+      expect(fixture.service.accounts.first.name, 'Main Cash');
+      expect(
+        fixture.service.accounts.first.openingBalance,
+        const Money(50000, Currency.egp),
+      );
+      expect(find.text('Main Cash'), findsOneWidget);
+    });
+
+    testWidgets('MoneyPage displays demo totalBalance and live netWorth', (
+      WidgetTester tester,
+    ) async {
+      final demoFixture = _HotfixFixture(demo: true, locale: 'en');
+      await demoFixture.init();
+      addTearDown(demoFixture.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          MoneyPage(
+            settings: demoFixture.settings,
+            finance: demoFixture.service,
+          ),
+          demoFixture.settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final expectedDemo = demoFixture.service.demoValues(
+        const Locale('en'),
+        'EGP',
+      )['totalBalance']!;
+      expect(find.text(expectedDemo), findsOneWidget);
+
+      // Release the demo database before opening the live one so only one
+      // AppDatabase instance exists at a time.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await demoFixture.dispose();
+
+      final liveFixture = _HotfixFixture(demo: false, locale: 'en');
+      await liveFixture.init();
+      addTearDown(liveFixture.dispose);
+
+      await liveFixture.service.createAccount(
+        name: 'Wallet',
+        type: AccountType.wallet,
+        openingBalance: const Money(25000, Currency.egp),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          MoneyPage(
+            settings: liveFixture.settings,
+            finance: liveFixture.service,
+          ),
+          liveFixture.settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final expectedLive = AppFinanceFormat.money(
+        const Money(25000, Currency.egp),
+        locale: const Locale('en'),
+        symbol: 'EGP',
+      );
+      expect(find.text(expectedLive), findsWidgets);
+    });
+
+    testWidgets('HomePage balance privacy toggle masks Net worth', (
+      WidgetTester tester,
+    ) async {
+      final fixture = _HotfixFixture(demo: true, locale: 'en');
+      await fixture.init();
+      addTearDown(fixture.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          HomePage(
+            settings: fixture.settings,
+            finance: fixture.service,
+            onOpenProfile: () {},
+            onOpenSettings: () {},
+          ),
+          fixture.settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final expectedNetWorth = fixture.service.demoValues(
+        const Locale('en'),
+        'EGP',
+      )['netWorth']!;
+      expect(find.text(expectedNetWorth), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text(expectedNetWorth), findsNothing);
+      expect(find.text('••••••'), findsWidgets);
+    });
+
+    testWidgets('HomePage shows real-data hints instead of the demo prompt', (
+      WidgetTester tester,
+    ) async {
+      final fixture = _HotfixFixture(demo: false, locale: 'en');
+      await fixture.init();
+      await fixture.service.createAccount(name: 'Cash', type: AccountType.cash);
+      addTearDown(fixture.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          HomePage(
+            settings: fixture.settings,
+            finance: fixture.service,
+            onOpenProfile: () {},
+            onOpenSettings: () {},
+          ),
+          fixture.settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final s = const AppStrings(Locale('en'));
+      expect(find.text(s.netWorthHint), findsOneWidget);
+      expect(find.text(s.journeyProgressHint), findsOneWidget);
+    });
+
+    testWidgets(
+      'Arabic QuickAdd localizes categories and parses Arabic digits',
+      (WidgetTester tester) async {
+        expect(AppFinanceFormat.parseMinorUnits('١٢٥٫٥٠'), 12550);
+
+        final fixture = _HotfixFixture(demo: false, locale: 'ar');
+        await fixture.init();
+        addTearDown(fixture.dispose);
+
+        await tester.pumpWidget(
+          _wrap(
+            Scaffold(body: QuickAddSheet(finance: fixture.service)),
+            fixture.settings,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final s = const AppStrings(Locale('ar'));
+        expect(find.text(s.catIncome), findsOneWidget);
+        expect(find.text(s.catExpense), findsOneWidget);
+        expect(find.text(s.catTransfer), findsWidgets);
+        expect(find.text(s.catFee), findsWidgets);
+        expect(find.text(s.createAccount), findsOneWidget);
+      },
+    );
+
+    testWidgets('SettingsPage renders RTL-safe version label', (
+      WidgetTester tester,
+    ) async {
+      final fixture = _HotfixFixture(demo: false, locale: 'ar');
+      await fixture.init();
+      addTearDown(fixture.dispose);
+
+      await tester.pumpWidget(
+        _wrap(SettingsPage(settings: fixture.settings), fixture.settings),
+      );
+      await tester.pumpAndSettle();
+
+      final s = const AppStrings(Locale('ar'));
+      expect(
+        find.text('${s.version} \u200E${AppBuildInfo.versionLabel}'),
+        findsOneWidget,
+      );
+    });
+  });
+}

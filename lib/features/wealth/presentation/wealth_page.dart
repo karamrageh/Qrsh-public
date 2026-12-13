@@ -1,0 +1,821 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/localization/app_finance_format.dart';
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/settings/app_settings_controller.dart';
+import '../../../shared/widgets/qrsh_widgets.dart';
+import '../../demo/presentation/demo_finance_data.dart';
+import '../../finance/domain/entities/asset.dart';
+import '../../finance/domain/entities/money.dart';
+import '../../finance/finance_service.dart';
+
+class WealthPage extends StatefulWidget {
+  const WealthPage({super.key, required this.settings, this.finance});
+
+  final AppSettingsController settings;
+  final FinanceService? finance;
+
+  @override
+  State<WealthPage> createState() => _WealthPageState();
+}
+
+class _WealthPageState extends State<WealthPage> {
+  FinanceService? get _finance => widget.finance;
+
+  @override
+  void initState() {
+    super.initState();
+    _finance?.addListener(_onFinanceChange);
+  }
+
+  @override
+  void dispose() {
+    _finance?.removeListener(_onFinanceChange);
+    super.dispose();
+  }
+
+  void _onFinanceChange() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final showDemo = widget.settings.demoData;
+    final finance = _finance;
+    final loading = finance?.isLoading ?? false;
+    final summary = finance?.summary;
+    final activeAssets = finance?.activeAssets ?? const <Asset>[];
+    final archivedAssets =
+        finance?.assets
+            .where((asset) => asset.archived)
+            .toList(growable: false) ??
+        const <Asset>[];
+    final valuations = finance?.valuations ?? const <AssetValuation>[];
+    final assetHoldings = AssetLedger.totalValue(activeAssets, valuations);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(s.wealthTitle)),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppDimensions.spaceLg),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppDimensions.maxContentWidth,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    s.wealthSubtitle,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  Wrap(
+                    spacing: AppDimensions.spaceMd,
+                    runSpacing: AppDimensions.spaceMd,
+                    children: [
+                      SizedBox(
+                        width: 180,
+                        child: FinancialIndicator(
+                          label: s.totalAssets,
+                          value: loading
+                              ? s.hidden
+                              : AppFinanceFormat.money(
+                                  summary?.totalAssets ??
+                                      const Money(0, Currency.egp),
+                                  locale: s.locale,
+                                  symbol: s.currency,
+                                ),
+                          hidden: false,
+                          tone: FinancialTone.positive,
+                          compact: true,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 180,
+                        child: FinancialIndicator(
+                          label: s.liabilities,
+                          value: loading
+                              ? s.hidden
+                              : AppFinanceFormat.money(
+                                  summary?.totalLiabilities ??
+                                      const Money(0, Currency.egp),
+                                  locale: s.locale,
+                                  symbol: s.currency,
+                                ),
+                          hidden: false,
+                          tone: FinancialTone.negative,
+                          compact: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  SectionHeader(
+                    title: s.assetHoldings,
+                    actionLabel: finance == null ? null : s.addAsset,
+                    onAction: finance == null ? null : () => _showAssetDialog(),
+                  ),
+                  if (finance != null && activeAssets.isEmpty)
+                    QrshCard(
+                      child: QrshEmptyState(
+                        icon: Icons.diamond_outlined,
+                        title: s.noAssets,
+                        message: s.wealthSubtitle,
+                      ),
+                    )
+                  else if (finance != null)
+                    QrshCard(
+                      child: Column(
+                        children: activeAssets
+                            .map(
+                              (asset) => _assetTile(
+                                asset: asset,
+                                currentValue: AssetLedger.currentValue(
+                                  asset,
+                                  valuations,
+                                ),
+                                s: s,
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    )
+                  else
+                    QrshCard(
+                      child: Column(
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                            ),
+                            title: Text(s.totalAssets),
+                            subtitle: Text(
+                              AppFinanceFormat.money(
+                                summary?.totalAssets ??
+                                    const Money(0, Currency.egp),
+                                locale: s.locale,
+                                symbol: s.currency,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (finance != null && archivedAssets.isNotEmpty) ...[
+                    const SizedBox(height: AppDimensions.spaceLg),
+                    SectionHeader(title: s.archivedAssets),
+                    QrshCard(
+                      child: Column(
+                        children: archivedAssets
+                            .map(
+                              (asset) => _assetTile(
+                                asset: asset,
+                                currentValue: AssetLedger.currentValue(
+                                  asset,
+                                  valuations,
+                                ),
+                                s: s,
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  SectionHeader(title: s.netWorth),
+                  QrshCard(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.account_balance_wallet_outlined,
+                          ),
+                          title: Text(s.assetHoldings),
+                          subtitle: Text(
+                            AppFinanceFormat.money(
+                              assetHoldings,
+                              locale: s.locale,
+                              symbol: s.currency,
+                            ),
+                          ),
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.handshake_outlined),
+                          title: Text(s.liabilities),
+                          subtitle: Text(
+                            AppFinanceFormat.money(
+                              summary?.totalLiabilities ??
+                                  const Money(0, Currency.egp),
+                              locale: s.locale,
+                              symbol: s.currency,
+                            ),
+                          ),
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.account_balance_outlined),
+                          title: Text(s.netWorth),
+                          subtitle: Text(
+                            AppFinanceFormat.money(
+                              summary?.netWorth ?? const Money(0, Currency.egp),
+                              locale: s.locale,
+                              symbol: s.currency,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (showDemo) ...[
+                    const SizedBox(height: AppDimensions.spaceLg),
+                    SectionHeader(title: s.goals),
+                    QrshCard(
+                      child: Column(
+                        children: DemoFinanceData.goals(s)
+                            .map(
+                              (g) => ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.flag_outlined),
+                                title: Text(g.name),
+                                subtitle: Text(g.detail),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _assetTile({
+    required Asset asset,
+    required Money currentValue,
+    required AppStrings s,
+  }) {
+    final theme = Theme.of(context);
+    final quantity = AppFinanceFormat.scaled(
+      asset.quantityScaled,
+      decimalDigits: Asset.quantityDecimalDigits,
+      locale: s.locale,
+    );
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        asset.archived ? Icons.archive_outlined : Icons.diamond_outlined,
+      ),
+      title: Text(asset.name),
+      subtitle: Text(
+        '${s.assetTypeLabel(asset.type)} · $quantity ${asset.unit}'
+        '\n${s.purchaseCost}: '
+        '${AppFinanceFormat.money(asset.purchaseCost, locale: s.locale, symbol: s.currency)}',
+      ),
+      isThreeLine: true,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(s.currentValue, style: theme.textTheme.labelSmall),
+              Text(
+                AppFinanceFormat.money(
+                  currentValue,
+                  locale: s.locale,
+                  symbol: s.currency,
+                ),
+                style: AppTypography.number(
+                  size: 14,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          PopupMenuButton<_AssetAction>(
+            key: ValueKey('asset-menu-${asset.id}'),
+            padding: EdgeInsets.zero,
+            iconSize: AppDimensions.iconSm,
+            tooltip: asset.name,
+            onSelected: (action) => _onAssetAction(asset, action),
+            itemBuilder: (context) => [
+              PopupMenuItem(value: _AssetAction.edit, child: Text(s.editAsset)),
+              PopupMenuItem(
+                value: _AssetAction.valuation,
+                child: Text(s.recordValuation),
+              ),
+              PopupMenuItem(
+                value: _AssetAction.history,
+                child: Text(s.assetValuations),
+              ),
+              PopupMenuItem(
+                value: _AssetAction.toggleArchive,
+                child: Text(asset.archived ? s.unarchiveAsset : s.archiveAsset),
+              ),
+              PopupMenuItem(
+                value: _AssetAction.delete,
+                child: Text(s.deleteAsset),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _onAssetAction(Asset asset, _AssetAction action) async {
+    switch (action) {
+      case _AssetAction.edit:
+        await _showAssetDialog(asset: asset);
+      case _AssetAction.valuation:
+        await _showValuationDialog(asset);
+      case _AssetAction.history:
+        await _showHistoryDialog(asset);
+      case _AssetAction.toggleArchive:
+        await _toggleArchive(asset);
+      case _AssetAction.delete:
+        await _deleteAsset(asset);
+    }
+  }
+
+  Future<void> _showAssetDialog({Asset? asset}) async {
+    final finance = _finance;
+    if (finance == null) return;
+    final s = AppLocalizations.of(context);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => _AssetFormDialog(finance: finance, asset: asset),
+    );
+    if (saved == true && mounted) {
+      _snack(context, asset == null ? s.assetCreated : s.assetUpdated);
+    }
+  }
+
+  Future<void> _showValuationDialog(Asset asset) async {
+    final finance = _finance;
+    if (finance == null) return;
+    final s = AppLocalizations.of(context);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => _ValuationDialog(finance: finance, asset: asset),
+    );
+    if (saved == true && mounted) _snack(context, s.valuationSaved);
+  }
+
+  Future<void> _showHistoryDialog(Asset asset) async {
+    final finance = _finance;
+    if (finance == null) return;
+    final s = AppLocalizations.of(context);
+    final valuations = finance.valuationsForAsset(asset.id);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${s.assetValuations} · ${asset.name}'),
+        content: SizedBox(
+          width: 320,
+          child: valuations.isEmpty
+              ? Text(s.noValuations)
+              : SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: valuations
+                        .map(
+                          (valuation) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              AppFinanceFormat.money(
+                                valuation.value,
+                                locale: s.locale,
+                                symbol: s.currency,
+                              ),
+                            ),
+                            subtitle: Text(
+                              AppFinanceFormat.date(
+                                valuation.valuedAt,
+                                locale: s.locale,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.close)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggleArchive(Asset asset) async {
+    final finance = _finance;
+    if (finance == null) return;
+    final s = AppLocalizations.of(context);
+    await finance.archiveAsset(asset.id, archived: !asset.archived);
+    if (!mounted) return;
+    _snack(context, asset.archived ? s.assetUnarchived : s.assetArchived);
+  }
+
+  Future<void> _deleteAsset(Asset asset) async {
+    final finance = _finance;
+    if (finance == null) return;
+    final s = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.deleteAssetConfirmation),
+        content: Text(s.assetDeleteWarning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.close),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await finance.deleteAsset(asset.id);
+    if (!mounted) return;
+    _snack(context, s.assetDeleted);
+  }
+
+  void _snack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _AssetFormDialog extends StatefulWidget {
+  const _AssetFormDialog({required this.finance, this.asset});
+
+  final FinanceService finance;
+  final Asset? asset;
+
+  @override
+  State<_AssetFormDialog> createState() => _AssetFormDialogState();
+}
+
+class _AssetFormDialogState extends State<_AssetFormDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _quantityCtrl;
+  late final TextEditingController _unitCtrl;
+  late final TextEditingController _costCtrl;
+  late final TextEditingController _notesCtrl;
+  late AssetType _type;
+  late DateTime _purchaseDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final asset = widget.asset;
+    _nameCtrl = TextEditingController(text: asset?.name ?? '');
+    _quantityCtrl = TextEditingController(
+      text: asset == null
+          ? ''
+          : _plainScaled(asset.quantityScaled, Asset.quantityDecimalDigits),
+    );
+    _unitCtrl = TextEditingController(text: asset?.unit ?? '');
+    _costCtrl = TextEditingController(
+      text: asset == null ? '' : _plainScaled(asset.purchaseCost.amount, 2),
+    );
+    _notesCtrl = TextEditingController(text: asset?.notes ?? '');
+    _type = asset?.type ?? AssetType.gold;
+    _purchaseDate = asset?.purchaseDate ?? DateTime.now();
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _quantityCtrl.dispose();
+    _unitCtrl.dispose();
+    _costCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _purchaseDate,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() => _purchaseDate = picked);
+    }
+  }
+
+  Future<void> _save() async {
+    final s = AppLocalizations.of(context);
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      _snack(s.assetNameRequired);
+      return;
+    }
+    final unit = _unitCtrl.text.trim();
+    if (unit.isEmpty) {
+      _snack(s.assetUnitRequired);
+      return;
+    }
+    final quantity = AppFinanceFormat.parseScaled(
+      _quantityCtrl.text,
+      decimalDigits: Asset.quantityDecimalDigits,
+    );
+    if (quantity == null || quantity <= 0) {
+      _snack(s.invalidAssetQuantity);
+      return;
+    }
+    try {
+      final asset = widget.asset;
+      if (asset == null) {
+        final cost = AppFinanceFormat.parseMinorUnits(_costCtrl.text);
+        if (cost == null) {
+          _snack(s.invalidPurchaseCost);
+          return;
+        }
+        await widget.finance.createAsset(
+          name: name,
+          type: _type,
+          quantityScaled: quantity,
+          unit: unit,
+          purchaseCost: Money(cost, Currency.egp),
+          purchaseDate: _purchaseDate,
+          notes: _notesCtrl.text,
+        );
+      } else {
+        await widget.finance.updateAsset(
+          id: asset.id,
+          name: name,
+          type: _type,
+          quantityScaled: quantity,
+          unit: unit,
+          notes: _notesCtrl.text,
+        );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } on ArgumentError catch (e) {
+      if (mounted) _snack(e.message ?? s.operationFailed);
+    } catch (_) {
+      if (mounted) _snack(s.operationFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.asset == null ? s.addAsset : s.editAsset),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('asset-name-field'),
+              controller: _nameCtrl,
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              decoration: _decoration(s.assetName),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            Text(s.assetType, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Wrap(
+              spacing: AppDimensions.spaceSm,
+              runSpacing: AppDimensions.spaceSm,
+              children: AssetType.values.map((value) {
+                return ChoiceChip(
+                  label: Text(s.assetTypeLabel(value)),
+                  selected: _type == value,
+                  onSelected: (_) => setState(() => _type = value),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              key: const ValueKey('asset-quantity-field'),
+              controller: _quantityCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              textInputAction: TextInputAction.next,
+              decoration: _decoration('${s.assetQuantity} (${s.assetUnit})'),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              key: const ValueKey('asset-unit-field'),
+              controller: _unitCtrl,
+              textInputAction: TextInputAction.next,
+              decoration: _decoration(s.assetUnit),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              key: const ValueKey('asset-cost-field'),
+              controller: _costCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              textInputAction: TextInputAction.next,
+              readOnly: widget.asset != null,
+              decoration: _decoration(s.purchaseCost),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            InkWell(
+              onTap: _pickDate,
+              child: InputDecorator(
+                decoration: _decoration(s.purchaseDate),
+                child: Text(
+                  AppFinanceFormat.date(_purchaseDate, locale: s.locale),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              controller: _notesCtrl,
+              maxLines: 2,
+              decoration: _decoration(s.notes),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(s.close),
+        ),
+        FilledButton(
+          key: const ValueKey('asset-save-button'),
+          onPressed: _save,
+          child: Text(s.save),
+        ),
+      ],
+    );
+  }
+}
+
+class _ValuationDialog extends StatefulWidget {
+  const _ValuationDialog({required this.finance, required this.asset});
+
+  final FinanceService finance;
+  final Asset asset;
+
+  @override
+  State<_ValuationDialog> createState() => _ValuationDialogState();
+}
+
+class _ValuationDialogState extends State<_ValuationDialog> {
+  final TextEditingController _valueCtrl = TextEditingController();
+  final TextEditingController _notesCtrl = TextEditingController();
+  DateTime _valuedAt = DateTime.now();
+
+  @override
+  void dispose() {
+    _valueCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _valuedAt,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() => _valuedAt = picked);
+    }
+  }
+
+  Future<void> _save() async {
+    final s = AppLocalizations.of(context);
+    final value = AppFinanceFormat.parseMinorUnits(_valueCtrl.text);
+    if (value == null) {
+      _snack(s.invalidValuationValue);
+      return;
+    }
+    try {
+      await widget.finance.recordValuation(
+        assetId: widget.asset.id,
+        value: Money(value, widget.asset.currency),
+        valuedAt: _valuedAt,
+        notes: _notesCtrl.text,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on ArgumentError catch (e) {
+      if (mounted) _snack(e.message ?? s.operationFailed);
+    } catch (_) {
+      if (mounted) _snack(s.operationFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final latest = AssetLedger.latestValuation(
+      widget.asset,
+      widget.finance.valuationsForAsset(widget.asset.id),
+    );
+    return AlertDialog(
+      title: Text(s.recordValuation),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (latest != null)
+              Text(
+                '${s.latestValuation}: '
+                '${AppFinanceFormat.money(latest.value, locale: s.locale, symbol: s.currency)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              key: const ValueKey('valuation-value-field'),
+              controller: _valueCtrl,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: _decoration(s.valuationValue),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            InkWell(
+              onTap: _pickDate,
+              child: InputDecorator(
+                decoration: _decoration(s.valuationDate),
+                child: Text(AppFinanceFormat.date(_valuedAt, locale: s.locale)),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              controller: _notesCtrl,
+              maxLines: 2,
+              decoration: _decoration(s.notes),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(s.close),
+        ),
+        FilledButton(
+          key: const ValueKey('valuation-save-button'),
+          onPressed: _save,
+          child: Text(s.save),
+        ),
+      ],
+    );
+  }
+}
+
+InputDecoration _decoration(String label) {
+  return InputDecoration(
+    labelText: label,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+    ),
+  );
+}
+
+/// Renders a scaled integer as a plain input-friendly decimal string.
+String _plainScaled(int value, int digits) {
+  final text = value.toString().padLeft(digits + 1, '0');
+  final whole = text.substring(0, text.length - digits);
+  final fraction = text
+      .substring(text.length - digits)
+      .replaceFirst(RegExp(r'0+$'), '');
+  return fraction.isEmpty ? whole : '$whole.$fraction';
+}
+
+enum _AssetAction { edit, valuation, history, toggleArchive, delete }

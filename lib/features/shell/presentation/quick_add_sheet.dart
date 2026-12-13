@@ -1,0 +1,537 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/localization/app_finance_format.dart';
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../shared/widgets/qrsh_widgets.dart';
+import '../../finance/domain/entities/account.dart';
+import '../../finance/domain/entities/money.dart';
+import '../../finance/finance_service.dart';
+
+/// Functional Quick Add action sheet.
+///
+/// Supports income, expense, internal transfer, new borrowing, debt principal
+/// repayment and fees. All values are captured as integer minor currency units
+/// and persisted through [FinanceService]. No financial action is a preview.
+class QuickAddSheet extends StatefulWidget {
+  const QuickAddSheet({super.key, this.finance});
+
+  final FinanceService? finance;
+
+  @override
+  State<QuickAddSheet> createState() => _QuickAddSheetState();
+}
+
+class _QuickAddSheetState extends State<QuickAddSheet> {
+  _OperationType _operation = _OperationType.expense;
+  String _accountId = '';
+  String _counterpartAccountId = '';
+  String _categoryId = '';
+  final TextEditingController _amountController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  List<({String id, String label})> get _accounts =>
+      widget.finance?.activeAccounts.map((a) {
+        return (id: a.id, label: a.name);
+      }).toList() ??
+      const [];
+
+  List<({String id, String label})> get _categories =>
+      widget.finance?.categories.map((c) {
+        return (id: c.id, label: c.name);
+      }).toList() ??
+      const [];
+
+  bool get _needsCounterpart =>
+      _operation == _OperationType.transfer ||
+      _operation == _OperationType.borrowing ||
+      _operation == _OperationType.repayment;
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    final finance = widget.finance;
+    if (finance == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final s = AppLocalizations.of(context);
+
+    // Guard: account must be selected.
+    if (_accountId.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.selectAccountRequired)));
+      return;
+    }
+
+    // Guard: counterpart must be selected and differ from primary account.
+    if (_needsCounterpart) {
+      if (_counterpartAccountId.isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.selectCounterpartRequired)));
+        return;
+      }
+      if (_counterpartAccountId == _accountId) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(s.differentCounterpartRequired)));
+        return;
+      }
+    }
+
+    final amount = _parseAmount();
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.invalidAmount)));
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      switch (_operation) {
+        case _OperationType.income:
+          await finance.addIncome(
+            accountId: _accountId,
+            categoryId: _categoryId,
+            amountMinorUnits: amount,
+            notes: _notesController.text,
+          );
+        case _OperationType.expense:
+          await finance.addExpense(
+            accountId: _accountId,
+            categoryId: _categoryId,
+            amountMinorUnits: amount,
+            notes: _notesController.text,
+          );
+        case _OperationType.fee:
+          await finance.addFee(
+            accountId: _accountId,
+            categoryId: _categoryId,
+            amountMinorUnits: amount,
+            notes: _notesController.text,
+          );
+        case _OperationType.transfer:
+          await finance.addTransfer(
+            fromAccountId: _accountId,
+            toAccountId: _counterpartAccountId,
+            amountMinorUnits: amount,
+            notes: _notesController.text,
+          );
+        case _OperationType.borrowing:
+          await finance.addBorrowing(
+            assetAccountId: _accountId,
+            liabilityAccountId: _counterpartAccountId,
+            amountMinorUnits: amount,
+            notes: _notesController.text,
+          );
+        case _OperationType.repayment:
+          await finance.addRepayment(
+            assetAccountId: _accountId,
+            liabilityAccountId: _counterpartAccountId,
+            amountMinorUnits: amount,
+            notes: _notesController.text,
+          );
+      }
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } on ArgumentError catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message ?? 'Error')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).operationFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  /// Parses the amount text into integer minor currency units (2 decimals).
+  /// Supports both Western and Arabic-Indic digits.
+  int? _parseAmount() {
+    return AppFinanceFormat.parseMinorUnits(_amountController.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    // Modal bottom sheets are not resized by Scaffold when the keyboard opens,
+    // so the inset must be applied explicitly. The scrollable fields shrink
+    // while the primary actions stay pinned immediately above the keyboard.
+    return AnimatedPadding(
+      key: const ValueKey('quick-add-keyboard-inset'),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppDimensions.spaceLg,
+            AppDimensions.spaceSm,
+            AppDimensions.spaceLg,
+            AppDimensions.spaceLg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(s.addTitle, style: theme.textTheme.titleLarge),
+                      const SizedBox(height: AppDimensions.spaceXs),
+                      Text(s.addSubtitle, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppDimensions.spaceLg),
+                      _operationSelector(),
+                      const SizedBox(height: AppDimensions.spaceMd),
+                      _accountField(s),
+                      if (_needsCounterpart) ...[
+                        const SizedBox(height: AppDimensions.spaceSm),
+                        _counterpartField(s),
+                      ],
+                      const SizedBox(height: AppDimensions.spaceSm),
+                      _categoryField(s),
+                      const SizedBox(height: AppDimensions.spaceSm),
+                      TextField(
+                        controller: _amountController,
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          labelText: s.amount,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.radiusMd,
+                            ),
+                          ),
+                          prefixText: '${s.currency} ',
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: false,
+                        ),
+                      ),
+                      const SizedBox(height: AppDimensions.spaceSm),
+                      TextField(
+                        controller: _notesController,
+                        textInputAction: TextInputAction.done,
+                        decoration: InputDecoration(
+                          labelText: s.notes,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.radiusMd,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppDimensions.spaceLg),
+              QrshPrimaryButton(label: s.add, onPressed: _submit),
+              const SizedBox(height: AppDimensions.spaceSm),
+              QrshSecondaryButton(
+                label: s.close,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCreateAccountDialog() async {
+    final finance = widget.finance;
+    if (finance == null) return;
+    final s = AppLocalizations.of(context);
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => _CreateAccountDialog(
+        finance: finance,
+        onCreated: (account) {
+          if (mounted) setState(() => _accountId = account.id);
+        },
+      ),
+    );
+    if (created == true && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.accountCreated)));
+    }
+  }
+
+  Widget _operationSelector() {
+    final s = AppLocalizations.of(context);
+    final options = [
+      (
+        type: _OperationType.expense,
+        label: s.addExpense,
+        icon: Icons.south_east,
+      ),
+      (type: _OperationType.income, label: s.addIncome, icon: Icons.north_east),
+      (
+        type: _OperationType.transfer,
+        label: s.transfer,
+        icon: Icons.swap_horiz,
+      ),
+      (
+        type: _OperationType.borrowing,
+        label: s.borrowing,
+        icon: Icons.handshake_outlined,
+      ),
+      (
+        type: _OperationType.repayment,
+        label: s.repayment,
+        icon: Icons.payments_outlined,
+      ),
+      (
+        type: _OperationType.fee,
+        label: s.fee,
+        icon: Icons.receipt_long_outlined,
+      ),
+    ];
+    return Wrap(
+      spacing: AppDimensions.spaceSm,
+      runSpacing: AppDimensions.spaceSm,
+      children: options.map((o) {
+        final selected = _operation == o.type;
+        return ChoiceChip(
+          label: Text(o.label),
+          avatar: Icon(o.icon, size: AppDimensions.iconSm),
+          selected: selected,
+          onSelected: (_) => setState(() => _operation = o.type),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _accountField(AppStrings s) {
+    return _field(
+      label: s.account,
+      children: [
+        ..._accounts.map(
+          (a) => _OptionChip(
+            label: a.label,
+            selected: _accountId == a.id,
+            onTap: () => setState(() => _accountId = a.id),
+          ),
+        ),
+        ActionChip(
+          avatar: const Icon(Icons.add, size: AppDimensions.iconSm),
+          label: Text(s.createAccount),
+          onPressed: _showCreateAccountDialog,
+        ),
+      ],
+    );
+  }
+
+  Widget _counterpartField(AppStrings s) {
+    return _field(
+      label: s.counterpart,
+      children: _accounts.isEmpty
+          ? [Text(s.noAccounts)]
+          : _accounts
+                .map(
+                  (a) => _OptionChip(
+                    label: a.label,
+                    selected: _counterpartAccountId == a.id,
+                    onTap: () => setState(() => _counterpartAccountId = a.id),
+                  ),
+                )
+                .toList(),
+    );
+  }
+
+  Widget _categoryField(AppStrings s) {
+    return _field(
+      label: s.category,
+      children: _categories.isEmpty
+          ? [Text(s.noCategories)]
+          : _categories
+                .map(
+                  (c) => _OptionChip(
+                    label: s.localizedCategoryName(c.id, c.label),
+                    selected: _categoryId == c.id,
+                    onTap: () => setState(() => _categoryId = c.id),
+                  ),
+                )
+                .toList(),
+    );
+  }
+
+  Widget _field({required String label, required List<Widget> children}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: AppDimensions.spaceXs),
+        Wrap(
+          spacing: AppDimensions.spaceSm,
+          runSpacing: AppDimensions.spaceSm,
+          children: children,
+        ),
+      ],
+    );
+  }
+}
+
+enum _OperationType { income, expense, transfer, borrowing, repayment, fee }
+
+class _OptionChip extends StatelessWidget {
+  const _OptionChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+    );
+  }
+}
+
+/// Owns the text controllers for the create-account dialog so they are
+/// disposed only after the dialog route is completely gone.
+class _CreateAccountDialog extends StatefulWidget {
+  const _CreateAccountDialog({required this.finance, required this.onCreated});
+
+  final FinanceService finance;
+  final ValueChanged<Account> onCreated;
+
+  @override
+  State<_CreateAccountDialog> createState() => _CreateAccountDialogState();
+}
+
+class _CreateAccountDialogState extends State<_CreateAccountDialog> {
+  final TextEditingController _nameCtrl = TextEditingController();
+  final TextEditingController _balanceCtrl = TextEditingController();
+  AccountType _selectedType = AccountType.cash;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _balanceCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = AppLocalizations.of(context);
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.accountNameRequired)));
+      return;
+    }
+    final balanceUnits = _balanceCtrl.text.trim().isEmpty
+        ? 0
+        : AppFinanceFormat.parseMinorUnits(_balanceCtrl.text);
+    if (balanceUnits == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.invalidOpeningBalance)));
+      return;
+    }
+    final kind = _selectedType == AccountType.liability
+        ? AccountKind.liability
+        : AccountKind.asset;
+    final account = await widget.finance.createAccount(
+      name: name,
+      type: _selectedType,
+      kind: kind,
+      openingBalance: Money(balanceUnits, Currency.egp),
+    );
+    widget.onCreated(account);
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(s.createAccount),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _nameCtrl,
+              decoration: InputDecoration(
+                labelText: s.accountName,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                ),
+              ),
+              autofocus: true,
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            Text(s.accountType, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Wrap(
+              spacing: AppDimensions.spaceSm,
+              runSpacing: AppDimensions.spaceSm,
+              children: AccountType.values.map((t) {
+                return ChoiceChip(
+                  label: Text(s.accountTypeLabel(t)),
+                  selected: _selectedType == t,
+                  onSelected: (_) => setState(() => _selectedType = t),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            TextField(
+              controller: _balanceCtrl,
+              decoration: InputDecoration(
+                labelText: s.openingBalance,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                ),
+                prefixText: '${s.currency} ',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: false,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(s.close),
+        ),
+        FilledButton(onPressed: _save, child: Text(s.add)),
+      ],
+    );
+  }
+}

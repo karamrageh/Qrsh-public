@@ -1,0 +1,616 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/localization/app_finance_format.dart';
+import '../../core/settings/app_settings_controller.dart';
+import '../gamification/data/drift_gamification_repository.dart';
+import '../gamification/domain/gamification.dart';
+import '../gamification/domain/repositories/gamification_repository.dart';
+import 'domain/entities/account.dart';
+import 'domain/entities/asset.dart';
+import 'domain/entities/category.dart';
+import 'domain/entities/money.dart';
+import 'domain/entities/transaction.dart';
+import 'domain/ledger/finance_ledger.dart';
+import 'domain/repositories/asset_repository.dart';
+import 'domain/repositories/finance_repository.dart';
+import 'domain/usecases/asset_operations.dart';
+import 'domain/usecases/finance_operations.dart';
+import 'data/persistence/app_database.drift.dart';
+import 'data/persistence/finance_database_factory.dart';
+import 'data/repositories/drift_asset_repository.dart';
+import 'data/repositories/drift_finance_repository.dart';
+
+/// Outcome of a requested permanent account deletion.
+enum AccountDeletionResult {
+  /// The account was deleted because no transaction references it.
+  deleted,
+
+  /// Deletion was refused because ledger history references the account.
+  /// The account and its history remain untouched; archive it instead.
+  blockedByHistory,
+
+  /// No account exists with the requested id.
+  notFound,
+}
+
+/// Application-level financial service.
+///
+/// Owns the durable [AppDatabase] connection and the [FinanceRepository],
+/// exposes reactive state to the UI, and orchestrates all financial operations
+/// through the domain use cases. This is the single integration point between
+/// the presentation layer and the persistence layer.
+///
+/// Demo mode is fully isolated: when [AppSettingsController.demoData] is true
+/// the service returns clearly-labelled demonstration data and never writes to
+/// or reports real user records as genuine.
+class FinanceService extends ChangeNotifier {
+  /// Constructs a [FinanceService] backed by a single [AppDatabase] instance.
+  factory FinanceService({
+    AppDatabase? database,
+    required AppSettingsController settings,
+  }) {
+    final db = database ?? FinanceDatabaseFactory.create();
+    return FinanceService._(db: db, settings: settings);
+  }
+
+  FinanceService._({required AppDatabase db, required this.settings})
+    : _db = db,
+      _repo = DriftFinanceRepository(db),
+      _assetRepo = DriftAssetRepository(db),
+      _gamificationRepo = DriftGamificationRepository(db);
+
+  final AppSettingsController settings;
+  final AppDatabase _db;
+  final FinanceRepository _repo;
+  final AssetRepository _assetRepo;
+  final GamificationRepository _gamificationRepo;
+
+  // Domain use cases, constructed against the repository on demand.
+  AddIncome get _addIncome => AddIncome(_repo);
+  AddExpense get _addExpense => AddExpense(_repo);
+  AddFee get _addFee => AddFee(_repo);
+  AddTransfer get _addTransfer => AddTransfer(_repo);
+  AddBorrowing get _addBorrowing => AddBorrowing(_repo);
+  AddRepayment get _addRepayment => AddRepayment(_repo);
+  CreateAccount get _createAccount => CreateAccount(_repo);
+  CreateAsset get _createAsset => CreateAsset(_assetRepo);
+  UpdateAsset get _updateAsset => UpdateAsset(_assetRepo);
+  RecordAssetValuation get _recordAssetValuation =>
+      RecordAssetValuation(_assetRepo);
+
+  AppDatabase get database => _db;
+  FinanceRepository get repository => _repo;
+
+  // -- Reactive state --------------------------------------------------------
+  List<Account> _accounts = const [];
+  List<Category> _categories = const [];
+  List<Transaction> _transactions = const [];
+  List<Asset> _assets = const [];
+  List<AssetValuation> _valuations = const [];
+  List<XpEvent> _xpEvents = const [];
+  List<AchievementUnlock> _achievementUnlocks = const [];
+  FinanceSummary _summary = const FinanceSummary(
+    totalAssets: Money(0, Currency.egp),
+    totalLiabilities: Money(0, Currency.egp),
+    netWorth: Money(0, Currency.egp),
+    availableLiquidFunds: Money(0, Currency.egp),
+    monthlyIncome: Money(0, Currency.egp),
+    monthlyExpenses: Money(0, Currency.egp),
+    netCashFlow: Money(0, Currency.egp),
+  );
+  bool _loading = true;
+  bool _initialized = false;
+
+  List<Account> get accounts => _accounts;
+  List<Category> get categories => _categories;
+  List<Transaction> get transactions => _transactions;
+  List<Asset> get assets => _assets;
+  List<AssetValuation> get valuations => _valuations;
+  List<XpEvent> get xpEvents => _xpEvents;
+  List<AchievementUnlock> get achievementUnlocks => _achievementUnlocks;
+  FinanceSummary get summary => _summary;
+  bool get isLoading => _loading;
+  bool get isInitialized => _initialized;
+
+  /// Total XP is always the sum of the persisted event log.
+  int get totalXp => _xpEvents.fold(0, (sum, event) => sum + event.xp);
+
+  LevelProgress get levelProgress => LevelSystem.progressFor(totalXp);
+
+  bool isAchievementUnlocked(String id) =>
+      _achievementUnlocks.any((unlock) => unlock.achievementId == id);
+
+  List<Asset> get activeAssets =>
+      _assets.where((asset) => !asset.archived).toList(growable: false);
+
+  /// Latest valuation records keyed by asset id, for compact UI display.
+  Map<String, AssetValuation> get latestValuations {
+    final result = <String, AssetValuation>{};
+    for (final asset in _assets) {
+      final latest = AssetLedger.latestValuation(asset, _valuations);
+      if (latest != null) result[asset.id] = latest;
+    }
+    return result;
+  }
+
+  Money currentValueOf(Asset asset) =>
+      AssetLedger.currentValue(asset, _valuations);
+
+  /// Accounts that are still active. Archived accounts remain in the database
+  /// (and in historical transactions) but must not appear in pickers or in
+  /// current balance / net-worth totals.
+  List<Account> get activeAccounts =>
+      _accounts.where((account) => !account.archived).toList(growable: false);
+
+  /// Number of loaded ledger rows that reference [id] as the primary or
+  /// counterpart account. The repository re-checks this before deleting.
+  int transactionCountForAccount(String id) => _transactions
+      .where((t) => t.accountId == id || t.counterpartAccountId == id)
+      .length;
+
+  /// The derived balance for each account, keyed by account id.
+  Map<String, Money> get accountBalances => {
+    for (final a in _accounts) a.id: FinanceLedger.balanceOf(a, _transactions),
+  };
+
+  /// Loads accounts, categories, transactions and computes the ledger summary
+  /// for the current month.
+  ///
+  /// Demo isolation: this method only loads the *real* database. It never seeds
+  /// or writes demonstration accounts/transactions, so enabling demo mode (a
+  /// presentational overlay) cannot create, modify or delete a real user
+  /// record. The only seed performed is the idempotent structural default
+  /// category set, which is required for the app to function and which never
+  /// overwrites existing user data.
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _loading = true;
+    notifyListeners();
+    try {
+      await _repo.seedDefaultCategories();
+      _accounts = await _repo.getAccounts();
+      _categories = await _repo.getCategories();
+      _transactions = await _repo.getTransactions();
+      _assets = await _assetRepo.getAssets();
+      _valuations = await _assetRepo.getValuations();
+      _xpEvents = await _gamificationRepo.getXpEvents();
+      _achievementUnlocks = await _gamificationRepo.getUnlocks();
+      final now = DateTime.now();
+      _summary = FinanceLedger.summary(
+        _accounts,
+        _transactions,
+        DateTime(now.year, now.month, 1),
+        assets: _assets,
+        valuations: _valuations,
+      );
+      _initialized = true;
+    } catch (_) {
+      // A persistence failure must not crash the app. Leave state empty and
+      // let the UI show the empty state; the user can retry.
+      _initialized = true;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Recomputes the summary after a write operation.
+  Future<void> _refresh() async {
+    _accounts = await _repo.getAccounts();
+    _transactions = await _repo.getTransactions();
+    _assets = await _assetRepo.getAssets();
+    _valuations = await _assetRepo.getValuations();
+    _xpEvents = await _gamificationRepo.getXpEvents();
+    _achievementUnlocks = await _gamificationRepo.getUnlocks();
+    final now = DateTime.now();
+    _summary = FinanceLedger.summary(
+      _accounts,
+      _transactions,
+      DateTime(now.year, now.month, 1),
+      assets: _assets,
+      valuations: _valuations,
+    );
+    notifyListeners();
+  }
+
+  /// Awards a first-time XP event exactly once. The persisted event key is
+  /// unique, so repeated operations never duplicate XP or unlocks.
+  Future<void> _award(String eventKey) async {
+    final xp = XpRules.xpFor(eventKey);
+    if (xp == null) return;
+    final now = DateTime.now();
+    final inserted = await _gamificationRepo.recordXpEvent(
+      XpEvent(
+        id: newId(),
+        eventKey: eventKey,
+        xp: xp,
+        source: eventKey,
+        occurredAt: now,
+        createdAt: now,
+      ),
+    );
+    if (!inserted) return;
+    final achievement = AchievementCatalog.forEvent(eventKey);
+    if (achievement == null) return;
+    await _gamificationRepo.unlockAchievement(
+      AchievementUnlock(
+        achievementId: achievement.id,
+        xpAwarded: xp,
+        unlockedAt: now,
+        createdAt: now,
+      ),
+    );
+  }
+
+  // -- Accounts ---------------------------------------------------------------
+  Future<Account> createAccount({
+    required String name,
+    required AccountType type,
+    Currency currency = Currency.egp,
+    Money openingBalance = const Money(0, Currency.egp),
+    AccountKind kind = AccountKind.asset,
+  }) async {
+    final account = await _createAccount.call(
+      name: name,
+      type: type,
+      kind: kind,
+      currency: currency,
+      openingBalance: openingBalance,
+    );
+    await _award(XpEventKeys.firstAccount);
+    await _refresh();
+    return account;
+  }
+
+  Future<void> archiveAccount(String id, {required bool archived}) async {
+    await _repo.archiveAccount(id, archived: archived);
+    await _refresh();
+  }
+
+  /// Updates editable account metadata. The opening balance and creation date
+  /// are intentionally immutable so historical derived balances cannot change
+  /// retroactively.
+  ///
+  /// Selecting [AccountType.liability] always yields [AccountKind.liability].
+  /// Every other type preserves the account's existing kind, so a custom
+  /// account that was explicitly declared a liability stays a liability when
+  /// it is renamed or re-typed.
+  Future<Account> updateAccount({
+    required String id,
+    required String name,
+    required AccountType type,
+  }) async {
+    final existing = await _repo.findAccount(id);
+    if (existing == null) {
+      throw ArgumentError('Account not found: $id');
+    }
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Account name must not be empty');
+    }
+    final updated = existing.copyWith(
+      name: trimmed,
+      type: type,
+      kind: type == AccountType.liability
+          ? AccountKind.liability
+          : existing.kind,
+      updatedAt: DateTime.now(),
+    );
+    await _repo.updateAccount(updated);
+    await _refresh();
+    return updated;
+  }
+
+  /// Attempts a permanent deletion. If any ledger row references the account
+  /// (including as a transfer/borrowing counterpart) the deletion is refused
+  /// and the caller must offer archiving instead. Financial history is never
+  /// deleted or detached implicitly.
+  Future<AccountDeletionResult> deleteAccount(String id) async {
+    final existing = await _repo.findAccount(id);
+    if (existing == null) return AccountDeletionResult.notFound;
+    final historyCount = await _repo.countTransactionsForAccount(id);
+    if (historyCount > 0) return AccountDeletionResult.blockedByHistory;
+    try {
+      await _repo.deleteAccount(id);
+    } on StateError {
+      // A concurrent write added history after the check above.
+      return AccountDeletionResult.blockedByHistory;
+    }
+    await _refresh();
+    return AccountDeletionResult.deleted;
+  }
+
+  // -- Assets ---------------------------------------------------------------
+  Future<Asset> createAsset({
+    required String name,
+    required AssetType type,
+    required int quantityScaled,
+    required String unit,
+    required Money purchaseCost,
+    required DateTime purchaseDate,
+    String? notes,
+  }) async {
+    final asset = await _createAsset.call(
+      name: name,
+      type: type,
+      quantityScaled: quantityScaled,
+      unit: unit,
+      purchaseCost: purchaseCost,
+      purchaseDate: purchaseDate,
+      notes: notes,
+    );
+    await _award(XpEventKeys.firstAsset);
+    await _refresh();
+    return asset;
+  }
+
+  Future<Asset> updateAsset({
+    required String id,
+    required String name,
+    required AssetType type,
+    required int quantityScaled,
+    required String unit,
+    String? notes,
+  }) async {
+    final asset = await _updateAsset.call(
+      id: id,
+      name: name,
+      type: type,
+      quantityScaled: quantityScaled,
+      unit: unit,
+      notes: notes,
+    );
+    await _refresh();
+    return asset;
+  }
+
+  Future<void> archiveAsset(String id, {required bool archived}) async {
+    await _assetRepo.archiveAsset(id, archived: archived);
+    await _refresh();
+  }
+
+  /// Deletes an asset and its own valuation history atomically. Accounts and
+  /// financial transaction history are never touched.
+  Future<void> deleteAsset(String id) async {
+    await _assetRepo.deleteAsset(id);
+    await _refresh();
+  }
+
+  Future<AssetValuation> recordValuation({
+    required String assetId,
+    required Money value,
+    required DateTime valuedAt,
+    String? notes,
+  }) async {
+    final valuation = await _recordAssetValuation.call(
+      assetId: assetId,
+      value: value,
+      valuedAt: valuedAt,
+      notes: notes,
+    );
+    await _award(XpEventKeys.firstAssetValuation);
+    await _refresh();
+    return valuation;
+  }
+
+  List<AssetValuation> valuationsForAsset(String assetId) => _valuations
+      .where((valuation) => valuation.assetId == assetId)
+      .toList(growable: false);
+
+  // -- Operations ---------------------------------------------------------------
+  Future<void> addIncome({
+    required String accountId,
+    required String categoryId,
+    required int amountMinorUnits,
+    DateTime? date,
+    String notes = '',
+  }) async {
+    await _addIncome.call(
+      accountId: accountId,
+      categoryId: categoryId,
+      amountMinorUnits: amountMinorUnits,
+      date: date ?? DateTime.now(),
+      notes: notes,
+    );
+    await _award(XpEventKeys.firstIncome);
+    await _refresh();
+  }
+
+  Future<void> addExpense({
+    required String accountId,
+    required String categoryId,
+    required int amountMinorUnits,
+    DateTime? date,
+    String notes = '',
+  }) async {
+    await _addExpense.call(
+      accountId: accountId,
+      categoryId: categoryId,
+      amountMinorUnits: amountMinorUnits,
+      date: date ?? DateTime.now(),
+      notes: notes,
+    );
+    await _award(XpEventKeys.firstExpense);
+    await _refresh();
+  }
+
+  Future<void> addFee({
+    required String accountId,
+    required String categoryId,
+    required int amountMinorUnits,
+    DateTime? date,
+    String notes = '',
+  }) async {
+    await _addFee.call(
+      accountId: accountId,
+      categoryId: categoryId,
+      amountMinorUnits: amountMinorUnits,
+      date: date ?? DateTime.now(),
+      notes: notes,
+    );
+    await _refresh();
+  }
+
+  Future<void> addTransfer({
+    required String fromAccountId,
+    required String toAccountId,
+    required int amountMinorUnits,
+    DateTime? date,
+    String notes = '',
+  }) async {
+    await _addTransfer.call(
+      fromAccountId: fromAccountId,
+      toAccountId: toAccountId,
+      amountMinorUnits: amountMinorUnits,
+      date: date ?? DateTime.now(),
+      notes: notes,
+    );
+    await _award(XpEventKeys.firstTransfer);
+    await _refresh();
+  }
+
+  Future<void> addBorrowing({
+    required String assetAccountId,
+    required String liabilityAccountId,
+    required int amountMinorUnits,
+    DateTime? date,
+    String notes = '',
+  }) async {
+    await _addBorrowing.call(
+      assetAccountId: assetAccountId,
+      liabilityAccountId: liabilityAccountId,
+      amountMinorUnits: amountMinorUnits,
+      date: date ?? DateTime.now(),
+      notes: notes,
+    );
+    await _award(XpEventKeys.firstBorrowing);
+    await _refresh();
+  }
+
+  Future<void> addRepayment({
+    required String assetAccountId,
+    required String liabilityAccountId,
+    required int amountMinorUnits,
+    DateTime? date,
+    String notes = '',
+  }) async {
+    await _addRepayment.call(
+      assetAccountId: assetAccountId,
+      liabilityAccountId: liabilityAccountId,
+      amountMinorUnits: amountMinorUnits,
+      date: date ?? DateTime.now(),
+      notes: notes,
+    );
+    await _award(XpEventKeys.firstRepayment);
+    await _refresh();
+  }
+
+  // -- Transactions --------------------------------------------------------------
+  Future<void> updateTransaction(Transaction transaction) async {
+    await _repo.updateTransaction(transaction);
+    await _refresh();
+  }
+
+  Future<void> deleteTransaction(String id) async {
+    await _repo.deleteTransaction(id);
+    await _refresh();
+  }
+
+  // -- Demo mode --------------------------------------------------------------
+  /// Whether the service should present demonstration data.
+  bool get demoMode => settings.demoData;
+
+  /// Demo summary used when demo mode is active. These values are clearly
+  /// labelled demonstration data, never real user records.
+  FinanceSummary get demoSummary => const FinanceSummary(
+    totalAssets: Money(12843000, Currency.egp),
+    totalLiabilities: Money(695000, Currency.egp),
+    netWorth: Money(12148000, Currency.egp),
+    availableLiquidFunds: Money(10343000, Currency.egp),
+    monthlyIncome: Money(824000, Currency.egp),
+    monthlyExpenses: Money(318000, Currency.egp),
+    netCashFlow: Money(506000, Currency.egp),
+  );
+
+  /// Formatted demo values for display, clearly labelled as demo.
+  Map<String, String> demoValues(Locale locale, String currency) => {
+    'netWorth': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.netWorth),
+      locale: locale,
+      symbol: currency,
+    ),
+    'totalBalance': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.availableLiquidFunds),
+      locale: locale,
+      symbol: currency,
+    ),
+    'income': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.monthlyIncome),
+      locale: locale,
+      symbol: currency,
+    ),
+    'expenses': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.monthlyExpenses),
+      locale: locale,
+      symbol: currency,
+    ),
+    'assets': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.totalAssets),
+      locale: locale,
+      symbol: currency,
+    ),
+    'liabilities': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.totalLiabilities),
+      locale: locale,
+      symbol: currency,
+    ),
+    'liquid': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.availableLiquidFunds),
+      locale: locale,
+      symbol: currency,
+    ),
+    'netCashFlow': AppFinanceFormat.currency(
+      _moneyToText(demoSummary.netCashFlow),
+      locale: locale,
+      symbol: currency,
+    ),
+  };
+
+  /// Converts a [Money] amount in minor units to a major-unit string with the
+  /// correct number of decimal places. Used for display formatting only;
+  /// accounting always stays in integer minor units.
+  static String _moneyToText(Money m) {
+    final sign = m.amount < 0 ? '-' : '';
+    final abs = m.amount.abs();
+    final pow = Money.pow10(m.currency.decimalDigits);
+    final major = abs ~/ pow;
+    final minor = abs % pow;
+    final minorStr = minor.toString().padLeft(m.currency.decimalDigits, '0');
+    return '$sign$major.$minorStr';
+  }
+
+  bool _closed = false;
+
+  /// Closes the underlying database, awaiting its release before notifying
+  /// listeners that the service is gone. Tests should await this to avoid
+  /// overlapping database instances.
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _db.close();
+    super.dispose();
+  }
+
+  @override
+  void dispose() {
+    // [dispose] cannot be asynchronous. The close future is intentionally
+    // started here; callers that need an ordered shutdown (for example tests
+    // opening the same file again) should await [close] instead.
+    if (_closed) return;
+    _closed = true;
+    unawaited(_db.close());
+    super.dispose();
+  }
+}
