@@ -50,6 +50,9 @@ dependencies:
   sqlite3: ^3.9.0
   # Sprint 2: stable unique ids for financial records.
   uuid: ^4.5.0
+  # PBKDF2-HMAC-SHA256 for the local passcode hash. Pure Dart, Dart team
+  # package, no native code.
+  crypto: ^3.0.7
   # Riverpod 3 is the approved state-management standard (ADR-001).
   flutter_riverpod: ^3.5.0
 

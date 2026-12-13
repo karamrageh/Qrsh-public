@@ -8,6 +8,8 @@ import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 
+import '../support/identity_fixtures.dart';
+
 /// Verifies the approved root integration (ADR-001): `QrshApp` must boot
 /// unchanged underneath a single `ProviderScope`.
 ///
@@ -25,7 +27,11 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        child: QrshApp(settingsController: settings, financeService: finance),
+        child: QrshApp(
+          settingsController: settings,
+          financeService: finance,
+          identityService: testIdentity(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

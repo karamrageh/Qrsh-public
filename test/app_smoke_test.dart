@@ -8,6 +8,8 @@ import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 
+import 'support/identity_fixtures.dart';
+
 /// Builds a hermetic finance service backed by a private in-memory database.
 /// Tests never touch the real application database.
 FinanceService _testFinance(AppSettingsController settings) {
@@ -33,6 +35,7 @@ void main() {
         QrshApp(
           settingsController: settings,
           financeService: _testFinance(settings),
+          identityService: testIdentity(),
         ),
       );
       await tester.pumpAndSettle();
@@ -63,6 +66,7 @@ void main() {
       QrshApp(
         settingsController: settings,
         financeService: _testFinance(settings),
+        identityService: testIdentity(),
       ),
     );
     await tester.pumpAndSettle();

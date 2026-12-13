@@ -65,6 +65,56 @@ class AppStrings {
   String get balanceVisible => t('balanceVisible');
   String get balanceHidden => t('balanceHidden');
   String get language => t('language');
+
+  // -- Front door ------------------------------------------------------------
+  String get authAppName => t('authAppName');
+  String get authSignInTitle => t('authSignInTitle');
+  String get authSignInSubtitle => t('authSignInSubtitle');
+  String get authCreateTitle => t('authCreateTitle');
+  String get authCreateSubtitle => t('authCreateSubtitle');
+  String get authIdentifierLabel => t('authIdentifierLabel');
+  String get authIdentifierHint => t('authIdentifierHint');
+  String get authPasswordLabel => t('authPasswordLabel');
+  String get authPasswordHint => t('authPasswordHint');
+  String get authForgotPassword => t('authForgotPassword');
+  String get authSignIn => t('authSignIn');
+  String get authCreate => t('authCreate');
+  String get authOr => t('authOr');
+  String get authSignInWithCode => t('authSignInWithCode');
+  String get authNoAccount => t('authNoAccount');
+  String get authCreateOne => t('authCreateOne');
+  String get authHaveAccount => t('authHaveAccount');
+  String get authSignInInstead => t('authSignInInstead');
+  String get authLegal => t('authLegal');
+  String get authShowPassword => t('authShowPassword');
+  String get authHidePassword => t('authHidePassword');
+  String get authIdentifierInvalid => t('authIdentifierInvalid');
+  String get authPasswordRequired => t('authPasswordRequired');
+  String get authPasswordTooShort => t('authPasswordTooShort');
+  String get authAccountExists => t('authAccountExists');
+  String get authUnknownAccount => t('authUnknownAccount');
+  String get authWrongPassword => t('authWrongPassword');
+  String get authForgotTitle => t('authForgotTitle');
+  String get authForgotBody => t('authForgotBody');
+  String get authResetLock => t('authResetLock');
+  String get authCancel => t('authCancel');
+  String get authLockApp => t('authLockApp');
+  String get authLockBody => t('authLockBody');
+  String get otpTitle => t('otpTitle');
+  String get otpSentTo => t('otpSentTo');
+  String get otpEnterCode => t('otpEnterCode');
+  String get otpResendIn => t('otpResendIn');
+  String get otpSecondsSuffix => t('otpSecondsSuffix');
+  String get otpResend => t('otpResend');
+  String get otpChangeNumber => t('otpChangeNumber');
+  String get otpUsePassword => t('otpUsePassword');
+  String get otpConfirm => t('otpConfirm');
+  String get otpYourCode => t('otpYourCode');
+  String get otpDeviceDelivery => t('otpDeviceDelivery');
+  String get otpWrongCode => t('otpWrongCode');
+  String get otpExpired => t('otpExpired');
+  String get otpBack => t('otpBack');
+  String get otpCodeField => t('otpCodeField');
   String get theme => t('theme');
   String get system => t('system');
   String get light => t('light');
@@ -354,6 +404,61 @@ class AppStrings {
 }
 
 const Map<String, String> _en = {
+  'authAppName': 'Qrsh',
+  'authSignInTitle': 'Welcome back',
+  'authSignInSubtitle': 'Sign in to pick up where you left off.',
+  'authCreateTitle': 'Create your account',
+  'authCreateSubtitle': 'It stays on this phone. Nothing is sent anywhere.',
+  'authIdentifierLabel': 'Email or phone number',
+  'authIdentifierHint': 'you@example.com',
+  'authPasswordLabel': 'Password',
+  'authPasswordHint': 'At least 8 characters',
+  'authForgotPassword': 'Forgot your password?',
+  'authSignIn': 'Sign in',
+  'authCreate': 'Create account',
+  'authOr': 'or',
+  'authSignInWithCode': 'Sign in with a code on your phone',
+  'authNoAccount': 'No account yet?',
+  'authCreateOne': 'Create one',
+  'authHaveAccount': 'Already have an account?',
+  'authSignInInstead': 'Sign in',
+  'authLegal': 'By continuing you agree to the terms and the privacy policy.',
+  'authShowPassword': 'Show password',
+  'authHidePassword': 'Hide password',
+  'authIdentifierInvalid': 'Enter an email address or a phone number.',
+  'authPasswordRequired': 'Enter your password.',
+  'authPasswordTooShort': 'Use at least 8 characters.',
+  'authAccountExists': 'This device already has an account.',
+  'authUnknownAccount':
+      'No account on this device for that email or phone number.',
+  'authWrongPassword': 'That password does not match the one on this device.',
+  'authForgotTitle': 'There is no server to reset it',
+  'authForgotBody':
+      'The password is checked on this phone only, so nothing can send you a '
+      'reset link. You can remove the lock from this phone; your records stay.',
+  'authResetLock': 'Remove the lock',
+  'authCancel': 'Cancel',
+  'authLockApp': 'Lock the app',
+  'authLockBody':
+      'The passcode is checked on this phone. Your records stay on it.',
+  'otpTitle': 'Sign in with a code',
+  'otpSentTo': 'Sent to',
+  'otpEnterCode': 'Enter the 4-digit code',
+  'otpResendIn': 'Resend in',
+  'otpSecondsSuffix': 's',
+  'otpResend': 'Resend the code',
+  'otpChangeNumber': 'Change number',
+  'otpUsePassword': 'Sign in with your password instead',
+  'otpConfirm': 'Confirm',
+  'otpYourCode': 'Your code',
+  'otpDeviceDelivery':
+      'This build has no SMS service. The code is made on this phone and shown '
+      'here, so the screen works today and turns into a real texted code when '
+      'the account service is connected.',
+  'otpWrongCode': 'That code is not right.',
+  'otpExpired': 'That code has expired. Request a new one.',
+  'otpBack': 'Back',
+  'otpCodeField': 'Sign-in code',
   'appName': 'QRSH',
   'getStarted': 'Get started',
   'onboardingTitle': 'Your money, made clear',
@@ -613,6 +718,58 @@ const Map<String, String> _en = {
 };
 
 const Map<String, String> _ar = {
+  'authAppName': 'قرش',
+  'authSignInTitle': 'أهلًا برجوعك',
+  'authSignInSubtitle': 'سجّل دخولك وكمّل من حيث وقفت.',
+  'authCreateTitle': 'اعمل حسابك',
+  'authCreateSubtitle': 'الحساب يفضل على الجهاز، ومفيش حاجة بتتبعت لأي مكان.',
+  'authIdentifierLabel': 'البريد الإلكتروني أو رقم الهاتف',
+  'authIdentifierHint': 'name@example.com',
+  'authPasswordLabel': 'كلمة السر',
+  'authPasswordHint': '8 حروف على الأقل',
+  'authForgotPassword': 'نسيت كلمة السر؟',
+  'authSignIn': 'دخول',
+  'authCreate': 'اعمل حساب',
+  'authOr': 'أو',
+  'authSignInWithCode': 'الدخول بكود على الهاتف',
+  'authNoAccount': 'مفيش حساب؟',
+  'authCreateOne': 'اعمل حساب جديد',
+  'authHaveAccount': 'عندك حساب؟',
+  'authSignInInstead': 'دخول',
+  'authLegal': 'بالمتابعة أنت موافق على الشروط وسياسة الخصوصية.',
+  'authShowPassword': 'إظهار كلمة السر',
+  'authHidePassword': 'إخفاء كلمة السر',
+  'authIdentifierInvalid': 'اكتب بريد إلكتروني أو رقم هاتف.',
+  'authPasswordRequired': 'اكتب كلمة السر.',
+  'authPasswordTooShort': 'استخدم 8 حروف على الأقل.',
+  'authAccountExists': 'الجهاز عليه حساب بالفعل.',
+  'authUnknownAccount': 'مفيش حساب على الجهاز بالبريد أو الرقم ده.',
+  'authWrongPassword': 'كلمة السر مش مطابقة للي على الجهاز.',
+  'authForgotTitle': 'مفيش سيرفر يعمل إعادة تعيين',
+  'authForgotBody':
+      'كلمة السر بتتأكد على الجهاز بس، فمفيش حاجة تبعتلك رابط إعادة تعيين. '
+      'تقدر تشيل القفل من الجهاز، وبياناتك بتفضل زي ما هي.',
+  'authResetLock': 'شيل القفل',
+  'authCancel': 'إلغاء',
+  'authLockApp': 'اقفل التطبيق',
+  'authLockBody': 'كلمة السر بتتأكد على الجهاز، وبياناتك بتفضل عليه.',
+  'otpTitle': 'الدخول بكود',
+  'otpSentTo': 'أرسلناه على',
+  'otpEnterCode': 'اكتب الكود المكوّن من 4 أرقام',
+  'otpResendIn': 'إعادة الإرسال بعد',
+  'otpSecondsSuffix': ' ثانية',
+  'otpResend': 'إعادة إرسال الكود',
+  'otpChangeNumber': 'تغيير الرقم',
+  'otpUsePassword': 'الدخول بكلمة السر بدلًا من الكود',
+  'otpConfirm': 'تأكيد',
+  'otpYourCode': 'الكود بتاعك',
+  'otpDeviceDelivery':
+      'النسخة دي مش بتبعت رسالة نصية. الكود بيتولد على الجهاز وبيظهر هنا، '
+      'فالشاشة شغالة دلوقتي وتبقى كود حقيقي على الرسائل لما خدمة الحساب تتوصل.',
+  'otpWrongCode': 'الكود مش صح.',
+  'otpExpired': 'الكود انتهت صلاحيته. اطلب كود جديد.',
+  'otpBack': 'رجوع',
+  'otpCodeField': 'كود الدخول',
   'appName': 'كورش',
   'getStarted': 'ابدأ الآن',
   'onboardingTitle': 'أموالك، بوضوح',

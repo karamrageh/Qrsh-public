@@ -114,6 +114,22 @@ class SettingsPage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
+                  Text(
+                    s.authLockApp,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppDimensions.spaceXs),
+                  QrshCard(
+                    child: ListTile(
+                      key: const ValueKey('lock-app'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.lock_outline),
+                      title: Text(s.authLockApp),
+                      subtitle: Text(s.authLockBody),
+                      onTap: () => ref.read(identityProvider).lock(),
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
                   Text(s.about, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: AppDimensions.spaceXs),
                   Text(

@@ -8,6 +8,8 @@ import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 
+import '../support/identity_fixtures.dart';
+
 AppSettingsController _controller({
   required String locale,
   ThemeMode theme = ThemeMode.light,
@@ -45,7 +47,11 @@ Future<void> _pumpApp(
   _activeFinance = finance;
   await controller.load();
   await tester.pumpWidget(
-    QrshApp(settingsController: controller, financeService: finance),
+    QrshApp(
+      settingsController: controller,
+      financeService: finance,
+      identityService: testIdentity(),
+    ),
   );
   await tester.pumpAndSettle();
 }

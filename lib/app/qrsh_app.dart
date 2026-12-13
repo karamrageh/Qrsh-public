@@ -10,6 +10,8 @@ import '../core/design_tokens/design_tokens.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/settings/app_settings_controller.dart';
 import '../features/finance/finance_service.dart';
+import '../features/identity/domain/identity_service.dart';
+import '../features/identity/presentation/pages/login_page.dart';
 import '../features/shell/presentation/app_shell.dart';
 import '../features/splash/presentation/splash_page.dart';
 import '../shared/widgets/qrsh_widgets.dart';
@@ -21,12 +23,18 @@ import 'providers.dart';
 /// persistence service, and selects either the first-launch onboarding shell
 /// or the persistent application shell.
 class QrshApp extends StatefulWidget {
-  const QrshApp({super.key, this.settingsController, this.financeService});
+  const QrshApp({
+    super.key,
+    this.settingsController,
+    this.financeService,
+    this.identityService,
+  });
 
-  /// Injectable for tests and previews. The app creates its own controller
-  /// and finance service when none are supplied.
+  /// Injectable for tests and previews. The app creates its own controller,
+  /// finance service and front door when none are supplied.
   final AppSettingsController? settingsController;
   final FinanceService? financeService;
+  final IdentityService? identityService;
 
   @override
   State<QrshApp> createState() => _QrshAppState();
@@ -37,6 +45,8 @@ class _QrshAppState extends State<QrshApp> {
   late final FinanceService _finance;
   late final bool _ownsController;
   late final bool _ownsFinance;
+  late final IdentityService _identity;
+  late final bool _ownsIdentity;
 
   /// False until settings and the finance service have both finished loading.
   /// The splash covers exactly that window.
@@ -53,12 +63,15 @@ class _QrshAppState extends State<QrshApp> {
     _settings = widget.settingsController ?? AppSettingsController();
     _ownsFinance = widget.financeService == null;
     _finance = widget.financeService ?? FinanceService(settings: _settings);
+    _ownsIdentity = widget.identityService == null;
+    _identity = widget.identityService ?? IdentityService();
     unawaited(_bootstrap());
   }
 
   Future<void> _bootstrap() async {
     await _settings.load();
     applyPreviewOverrides(_settings);
+    await _identity.load();
     await _finance.initialize();
     if (!mounted) return;
     setState(() => _ready = true);
@@ -69,12 +82,18 @@ class _QrshAppState extends State<QrshApp> {
   Widget _startScreen() {
     final preview = previewScreen(_settings);
     if (preview != null) return preview;
-    return _settings.onboardingComplete
-        ? AppShell(autoOpenQuickAdd: _startWithAdd)
-        : OnboardingPage(
-            settings: _settings,
-            onFinish: () => setState(() => _startWithAdd = true),
-          );
+    if (!_settings.onboardingComplete) {
+      return OnboardingPage(
+        settings: _settings,
+        onFinish: () => setState(() => _startWithAdd = true),
+      );
+    }
+    // Onboarding collects nothing personal; the front door is where the
+    // account is made, and the app does not open until it is unlocked.
+    if (!_identity.unlocked) {
+      return LoginPage(settings: _settings, identity: _identity);
+    }
+    return AppShell(autoOpenQuickAdd: _startWithAdd);
   }
 
   @override
@@ -85,13 +104,16 @@ class _QrshAppState extends State<QrshApp> {
     if (_ownsFinance) {
       _finance.dispose();
     }
+    if (_ownsIdentity) {
+      _identity.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _settings,
+      animation: Listenable.merge([_settings, _identity]),
       builder: (context, _) {
         // The two services this widget owns are the ones every screen sees.
         return ProviderScope(
@@ -102,6 +124,10 @@ class _QrshAppState extends State<QrshApp> {
             ),
             financeProvider.overrideWith(
               (ref) => _finance,
+              disposeNotifier: false,
+            ),
+            identityProvider.overrideWith(
+              (ref) => _identity,
               disposeNotifier: false,
             ),
           ],

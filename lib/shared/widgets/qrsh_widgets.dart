@@ -277,9 +277,14 @@ class QrshLoadingState extends StatelessWidget {
 
 /// Temporary text wordmark until the approved shark-Q asset is supplied.
 class QrshWordmark extends StatelessWidget {
-  const QrshWordmark({super.key, this.compact = false});
+  const QrshWordmark({super.key, this.compact = false, this.label = 'QRSH'});
 
   final bool compact;
+
+  /// The name set beside the mark. The lockup is all caps in the app; the login
+  /// design sets it as "Qrsh" in Latin and "قرش" in Arabic, so the front door
+  /// passes its own name rather than the mark being swapped for text.
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +301,7 @@ class QrshWordmark extends StatelessWidget {
         ),
         SizedBox(width: compact ? 8 : 12),
         Text(
-          'QRSH',
+          label,
           style: AppTypography.number(
             size: compact ? 20 : 28,
             color: Theme.of(context).colorScheme.onSurface,
