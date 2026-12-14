@@ -266,6 +266,54 @@ class AppStrings {
   String creditUsedOf(String used, String limit) =>
       isArabic ? 'المستخدم $used من $limit' : '$used used of $limit';
 
+  /// "7 of 10 days this month", the stage card's deciding number.
+  String daysOfTarget(int done, int target) =>
+      isArabic ? '$done من $target' : '$done of $target';
+
+  /// "from 98,000 on 13 November to 103,430 today".
+  String journeyFromToAmount(String from, String fromDate, String to) =>
+      isArabic
+      ? 'من $from في $fromDate إلى $to اليوم'
+      : 'from $from on $fromDate to $to today';
+
+  /// "from 47 days recorded".
+  String journeyCoverageLine(int days) =>
+      isArabic ? 'من $days يوماً مسجّلاً' : 'from $days recorded days';
+
+  /// "Stage 2 of 5".
+  String stagePosition(int position, int total) =>
+      isArabic ? 'المرحلة $position من $total' : 'Stage $position of $total';
+
+  /// "Next: Financial stability, two months of positive net flow".
+  String journeyNextLine(String stage, String criterion) =>
+      isArabic ? 'التالي: $stage، $criterion' : 'Next: $stage, $criterion';
+
+  /// "Fill in 12 December".
+  String journeyRepairLine(String date) =>
+      isArabic ? 'أكمل سجل $date' : 'Fill in $date';
+
+  /// "42 days in a row".
+  String journeyStreakLine(int days) =>
+      isArabic ? '$days يوماً متصلاً' : '$days days in a row';
+
+  /// "Longest streak 58 days".
+  String journeyLongestLine(int days) =>
+      isArabic ? 'أطول سلسلة $days يوماً' : 'Longest streak $days days';
+
+  /// "19 days recorded of 31".
+  String journeyMonthLine(int done, int total) => isArabic
+      ? '$done يوماً مسجّلاً من $total'
+      : '$done days recorded of $total';
+
+  /// "Completed stage 1 on 3 December".
+  String journeyStageCompletedLine(int stage, String date) => isArabic
+      ? 'اكتملت المرحلة $stage في $date'
+      : 'Stage $stage completed on $date';
+
+  /// "First account, 1,000.00 EGP on 3 December".
+  String milestoneLine(String name, String detail, String date) =>
+      isArabic ? '$name، $detail في $date' : '$name, $detail on $date';
+
   String verdictCheaper(String offer, String points, String saving) => isArabic
       ? '$offer أرخص بـ $points نقطة في الفايدة الفعلية، وتوفر $saving على المدى.'
       : '$offer is $points points cheaper on the effective rate, saving $saving over the term.';
@@ -395,6 +443,44 @@ class AppStrings {
     _ => eventKey,
   };
 
+  String get journeySinceFirst => t('journeySinceFirst');
+  String get journeyFirstNotRecorded => t('journeyFirstNotRecorded');
+  String get journeyFirstOnly => t('journeyFirstOnly');
+  String get journeyRecordFirstAccount => t('journeyRecordFirstAccount');
+  String get journeyRose => t('journeyRose');
+  String get journeyFell => t('journeyFell');
+  String get journeyFromTo => t('journeyFromTo');
+  String get journeyCoverage => t('journeyCoverage');
+  String get journeyStageOf => t('journeyStageOf');
+  String get journeyNext => t('journeyNext');
+  String get journeyStageDone => t('journeyStageDone');
+  String get journeyStageCurrent => t('journeyStageCurrent');
+  String get journeyStageNext => t('journeyStageNext');
+  String get journeyStreak => t('journeyStreak');
+  String get journeyStreakNone => t('journeyStreakNone');
+  String get journeyStreakNoneHint => t('journeyStreakNoneHint');
+  String get journeyLongest => t('journeyLongest');
+  String get journeyThisWeek => t('journeyThisWeek');
+  String get journeyRepair => t('journeyRepair');
+  String get journeyStreakRestarted => t('journeyStreakRestarted');
+  String get journeyMonthView => t('journeyMonthView');
+  String get journeyMilestones => t('journeyMilestones');
+  String get journeyNextMilestone => t('journeyNextMilestone');
+  String get journeyNoMilestones => t('journeyNoMilestones');
+  String get journeyDaysRecorded => t('journeyDaysRecorded');
+  String get stage1Criterion => t('stage1Criterion');
+  String get stage2Criterion => t('stage2Criterion');
+  String get stage3Criterion => t('stage3Criterion');
+  String get stage4Criterion => t('stage4Criterion');
+  String get stage5Criterion => t('stage5Criterion');
+  String get milestoneFirstAccount => t('milestoneFirstAccount');
+  String get milestoneFirstIncome => t('milestoneFirstIncome');
+  String get milestoneFirstExpense => t('milestoneFirstExpense');
+  String get milestoneFirstTransfer => t('milestoneFirstTransfer');
+  String get milestoneFirstBorrowing => t('milestoneFirstBorrowing');
+  String get milestoneFirstRepayment => t('milestoneFirstRepayment');
+  String get milestoneFirstAsset => t('milestoneFirstAsset');
+  String get milestoneFirstValuation => t('milestoneFirstValuation');
   String get stage1 => t('stage1');
   String get stage2 => t('stage2');
   String get stage3 => t('stage3');
@@ -634,6 +720,45 @@ const Map<String, String> _en = {
   'creditSetLimit': 'Set limit',
   'creditEditLimit': 'Edit limit',
   'creditAddCard': 'Add a card',
+  'journeySinceFirst': 'Since the first record',
+  'journeyFirstNotRecorded': 'Your first reading is not recorded yet',
+  'journeyFirstOnly': 'This is your first reading',
+  'journeyRecordFirstAccount': 'Record your first account',
+  'journeyRose': 'up',
+  'journeyFell': 'down',
+  'journeyFromTo': 'From',
+  'journeyCoverage': 'Coverage',
+  'journeyStageOf': 'Stage',
+  'journeyNext': 'Next',
+  'journeyStageDone': 'Completed',
+  'journeyStageCurrent': 'Current',
+  'journeyStageNext': 'Next',
+  'journeyStreak': 'Days in a row',
+  'journeyStreakNone': 'The run has not started',
+  'journeyStreakNoneHint': 'The first day you record starts it.',
+  'journeyLongest': 'Longest run',
+  'journeyThisWeek': 'This week',
+  'journeyRepair': 'Fill in',
+  'journeyStreakRestarted': 'A new run started today',
+  'journeyMonthView': 'This month',
+  'journeyMilestones': 'Milestones',
+  'journeyNextMilestone': 'Next',
+  'journeyNoMilestones': 'Nothing recorded yet',
+  'journeyDaysRecorded': 'days recorded',
+  'stage1Criterion': 'one account and one transaction',
+  'stage2Criterion': '10 days with an entry in one month',
+  'stage3Criterion': 'two months in a row with no negative net flow',
+  'stage4Criterion': 'two months in a row where net worth rose',
+  'stage5Criterion': 'six months of your expenses',
+  'milestoneFirstAccount': 'First account',
+  'milestoneFirstIncome': 'First income',
+  'milestoneFirstExpense': 'First expense',
+  'milestoneFirstTransfer': 'First transfer',
+  'milestoneFirstBorrowing': 'First borrowing',
+  'milestoneFirstRepayment': 'First repayment',
+  'milestoneFirstAsset': 'First asset',
+  'milestoneFirstValuation': 'First valuation',
+
   'creditCardName': 'Card name',
   'creditNameRequired': 'Give the card a name.',
   'creditLimitField': 'Limit',
@@ -1083,6 +1208,45 @@ const Map<String, String> _ar = {
   'creditSetLimit': 'حدّد الحد',
   'creditEditLimit': 'عدّل الحد',
   'creditAddCard': 'ضيف بطاقة',
+  'journeySinceFirst': 'منذ أول قراءة',
+  'journeyFirstNotRecorded': 'أول قراءة ليك لسه متسجلتش',
+  'journeyFirstOnly': 'دي أول قراءة ليك',
+  'journeyRecordFirstAccount': 'سجّل حسابك الأول',
+  'journeyRose': 'ارتفعت',
+  'journeyFell': 'انخفضت',
+  'journeyFromTo': 'من',
+  'journeyCoverage': 'التغطية',
+  'journeyStageOf': 'المرحلة',
+  'journeyNext': 'التالي',
+  'journeyStageDone': 'مكتملة',
+  'journeyStageCurrent': 'الحالية',
+  'journeyStageNext': 'التالية',
+  'journeyStreak': 'أيام متصلة',
+  'journeyStreakNone': 'السلسلة لسه مبدأتش',
+  'journeyStreakNoneHint': 'أول يوم تسجّله هو اللي يبدأها.',
+  'journeyLongest': 'أطول سلسلة',
+  'journeyThisWeek': 'الأسبوع ده',
+  'journeyRepair': 'أكمل سجل',
+  'journeyStreakRestarted': 'بدأت سلسلة جديدة النهاردة',
+  'journeyMonthView': 'الشهر ده',
+  'journeyMilestones': 'المحطات',
+  'journeyNextMilestone': 'التالي',
+  'journeyNoMilestones': 'لسه مفيش حاجة متسجلة',
+  'journeyDaysRecorded': 'يوم مسجّل',
+  'stage1Criterion': 'حساب واحد وحركة واحدة',
+  'stage2Criterion': '١٠ أيام فيها تسجيل في شهر واحد',
+  'stage3Criterion': 'شهرين ورا بعض من غير صافي سلبي',
+  'stage4Criterion': 'شهرين ورا بعض صافي الثروة زاد فيهم',
+  'stage5Criterion': 'ستة شهور من مصاريفك',
+  'milestoneFirstAccount': 'أول حساب',
+  'milestoneFirstIncome': 'أول دخل',
+  'milestoneFirstExpense': 'أول مصروف',
+  'milestoneFirstTransfer': 'أول تحويل',
+  'milestoneFirstBorrowing': 'أول اقتراض',
+  'milestoneFirstRepayment': 'أول سداد',
+  'milestoneFirstAsset': 'أول أصل',
+  'milestoneFirstValuation': 'أول تقييم',
+
   'creditCardName': 'اسم البطاقة',
   'creditNameRequired': 'اكتب اسم للبطاقة.',
   'creditLimitField': 'الحد',

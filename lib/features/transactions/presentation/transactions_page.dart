@@ -16,7 +16,11 @@ import '../../../app/providers.dart';
 /// Full transaction history with search, type/account/category/date filters,
 /// and per-transaction edit / delete actions.
 class TransactionsPage extends ConsumerStatefulWidget {
-  const TransactionsPage({super.key});
+  const TransactionsPage({super.key, this.initialDate});
+
+  /// A single day to open on. The Journey screen's week cells open the day
+  /// they name, not the whole ledger.
+  final DateTime? initialDate;
 
   @override
   ConsumerState<TransactionsPage> createState() => _TransactionsPageState();
@@ -35,6 +39,13 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialDate;
+    if (initial != null) {
+      _dateFilter = DateTimeRange(
+        start: DateTime(initial.year, initial.month, initial.day),
+        end: DateTime(initial.year, initial.month, initial.day, 23, 59, 59),
+      );
+    }
     _searchController.addListener(_onSearchChange);
   }
 

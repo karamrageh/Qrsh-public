@@ -19,11 +19,20 @@ import '../../../app/providers.dart';
 /// repayment and fees. All values are captured as integer minor currency units
 /// and persisted through [FinanceService]. No financial action is a preview.
 class QuickAddSheet extends ConsumerStatefulWidget {
-  const QuickAddSheet({super.key, this.startWithTransfer = false});
+  const QuickAddSheet({
+    super.key,
+    this.startWithTransfer = false,
+    this.initialDate,
+  });
 
   /// Opens on the transfer operation. The money screen's Transfer action is
   /// the same sheet, one tap further in, rather than a second form.
   final bool startWithTransfer;
+
+  /// The date the entry is dated when the sheet opens. The Journey screen uses
+  /// it to fill a missed day, because an entry dated today does not close a
+  /// gap that was yesterday.
+  final DateTime? initialDate;
 
   @override
   ConsumerState<QuickAddSheet> createState() => _QuickAddSheetState();
@@ -45,7 +54,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   /// Expenses default to today and cannot be dated in the future: a record of
   /// money already spent is not a plan, and a future-dated expense would land
   /// in a month the user has not lived yet.
-  DateTime _date = DateTime.now();
+  late DateTime _date = widget.initialDate ?? DateTime.now();
 
   String? _accountError;
   String? _counterpartError;

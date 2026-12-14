@@ -85,7 +85,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         onOpenTransactions: _openTransactions,
         onOpenWealth: _goToWealth,
       ),
-      const JourneyPage(),
+      JourneyPage(
+        onOpenWealth: _goToWealth,
+        onOpenMoney: () => setState(() => _slot = _moneySlot),
+      ),
       const WealthPage(),
     ];
   }
