@@ -9,6 +9,19 @@ abstract final class XpEventKeys {
   static const String firstRepayment = 'first_repayment';
   static const String firstAsset = 'first_asset';
   static const String firstAssetValuation = 'first_asset_valuation';
+
+  /// Every key, in the order a user is likely to earn them. The Journey screen
+  /// uses this to name the next milestone that has not been recorded.
+  static const List<String> all = [
+    firstAccount,
+    firstIncome,
+    firstExpense,
+    firstTransfer,
+    firstBorrowing,
+    firstRepayment,
+    firstAsset,
+    firstAssetValuation,
+  ];
 }
 
 /// Centralized, configurable XP award table.
