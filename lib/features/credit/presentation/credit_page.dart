@@ -64,6 +64,12 @@ class CreditPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppDimensions.spaceMs),
                     ],
+                  const SizedBox(height: AppDimensions.spaceLg),
+                  QrshPrimaryButton(
+                    key: const ValueKey('credit-add-card'),
+                    label: s.creditAddCard,
+                    onPressed: () => _addCard(context, ref),
+                  ),
                   const SizedBox(height: AppDimensions.spaceSm),
                   Text(
                     s.creditNotDebt,
@@ -81,6 +87,141 @@ class CreditPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Adds a card with its limit in one flow: the two facts the screen is
+  /// about are asked for together, not spread over two places.
+  static Future<void> _addCard(BuildContext context, WidgetRef ref) async {
+    final finance = ref.read(financeProvider);
+    final s = AppLocalizations.of(context);
+    final name = TextEditingController();
+    final limit = TextEditingController();
+    var error = false;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(s.creditAddCard),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              QrshTextField(controller: name, label: s.creditCardName),
+              const SizedBox(height: AppDimensions.spaceSm),
+              QrshTextField(controller: limit, label: s.creditLimitField),
+              if (error) ...[
+                const SizedBox(height: AppDimensions.spaceSm),
+                Text(
+                  s.creditNameRequired,
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(s.close),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (name.text.trim().isEmpty) {
+                  setDialogState(() => error = true);
+                  return;
+                }
+                Navigator.pop(context, true);
+              },
+              child: Text(s.save),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+
+    final minor = AppFinanceFormat.parseMinorUnits(limit.text.trim());
+    await finance.createAccount(
+      name: name.text.trim(),
+      type: AccountType.liability,
+      creditLimit: minor == null || minor <= 0
+          ? null
+          : Money(minor, Currency.egp),
+    );
+  }
+
+  /// Removes a card. History is never destroyed: a card with transactions is
+  /// archived out of the live accounts, and the app says why before it does it.
+  /// An empty card is deleted outright, after asking.
+  static Future<void> _deleteCard(
+    BuildContext context,
+    WidgetRef ref,
+    Account account,
+  ) async {
+    final finance = ref.read(financeProvider);
+    final s = AppLocalizations.of(context);
+    final history = finance.transactionCountForAccount(account.id);
+
+    if (history > 0) {
+      final archive = await _confirmArchive(context, s, history);
+      if (archive) await finance.archiveAccount(account.id, archived: true);
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.deleteAccount),
+        content: Text(s.deleteAccountConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(s.close),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final result = await finance.deleteAccount(account.id);
+    if (result == AccountDeletionResult.blockedByHistory) {
+      if (!context.mounted) return;
+      final archive = await _confirmArchive(
+        context,
+        s,
+        finance.transactionCountForAccount(account.id),
+      );
+      if (archive) await finance.archiveAccount(account.id, archived: true);
+    }
+  }
+
+  static Future<bool> _confirmArchive(
+    BuildContext context,
+    AppStrings s,
+    int count,
+  ) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.accountDeleteBlockedTitle),
+        content: Text(s.accountDeleteBlockedBody(count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(s.close),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s.archiveInstead),
+          ),
+        ],
+      ),
+    );
+    return result == true;
   }
 
   /// What is owed on an account, in the account's own direction: a card
@@ -139,6 +280,28 @@ class _CreditAccountCard extends ConsumerWidget {
                       ? strings.creditSetLimit
                       : strings.creditEditLimit,
                 ),
+              ),
+              PopupMenuButton<String>(
+                key: ValueKey('credit-menu-${account.id}'),
+                onSelected: (value) async {
+                  if (value == 'archive') {
+                    await ref
+                        .read(financeProvider)
+                        .archiveAccount(account.id, archived: true);
+                  } else if (value == 'delete') {
+                    await CreditPage._deleteCard(context, ref, account);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: Text(strings.archiveAccount),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(strings.deleteAccount),
+                  ),
+                ],
               ),
             ],
           ),

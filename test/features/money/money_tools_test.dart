@@ -147,6 +147,100 @@ void main() {
     expect(find.textContaining('5,000.00'), findsWidgets);
   });
 
+  testWidgets('a card and its limit are added in one flow', (tester) async {
+    final settings = _settings();
+    await settings.load();
+    final finance = await _finance(settings);
+
+    await tester.pumpWidget(
+      withProviders(
+        _app(const CreditPage()),
+        settings: settings,
+        finance: finance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('credit-add-card')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'ماستر');
+    await tester.enterText(find.byType(TextField).at(1), '8000');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+
+    final card = finance.accounts.single;
+    expect(card.name, 'ماستر');
+    expect(card.type, AccountType.liability);
+    expect(card.creditLimit?.amount, 800000);
+  });
+
+  testWidgets('an empty card is deleted outright', (tester) async {
+    final settings = _settings();
+    await settings.load();
+    final finance = await _finance(settings);
+    final card = await finance.createAccount(
+      name: 'Visa',
+      type: AccountType.liability,
+    );
+
+    await tester.pumpWidget(
+      withProviders(
+        _app(const CreditPage()),
+        settings: settings,
+        finance: finance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('credit-menu-${card.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الحساب'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف'));
+    await tester.pumpAndSettle();
+
+    expect(finance.accounts.where((a) => a.id == card.id), isEmpty);
+  });
+
+  testWidgets('a card with history is archived, not erased', (tester) async {
+    final settings = _settings();
+    await settings.load();
+    final finance = await _finance(settings);
+    final card = await finance.createAccount(
+      name: 'Visa',
+      type: AccountType.liability,
+      openingBalance: const Money(-50000, Currency.egp),
+    );
+    await finance.addExpense(
+      accountId: card.id,
+      categoryId: 'cat-expense',
+      amountMinorUnits: 25000,
+    );
+
+    await tester.pumpWidget(
+      withProviders(
+        _app(const CreditPage()),
+        settings: settings,
+        finance: finance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('credit-menu-${card.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الحساب'));
+    await tester.pumpAndSettle();
+
+    // The ledger keeps its history: the card is archived, and the app says so
+    // before anything happens.
+    expect(find.textContaining('أرشفة'), findsWidgets);
+    await tester.tap(find.text('أرشفة بدلاً من ذلك'));
+    await tester.pumpAndSettle();
+
+    final archived = finance.accounts.firstWhere((a) => a.id == card.id);
+    expect(archived.archived, isTrue);
+  });
+
   testWidgets('a limit can be set from the credit screen', (tester) async {
     final settings = _settings();
     await settings.load();

@@ -13,6 +13,7 @@ class Gameya {
     required this.memberCount,
     this.feeTotalMinorUnits = 0,
     this.roundsPerYear = 12,
+    this.remainderMinorUnits = 0,
   });
 
   /// What every member pays every round.
@@ -27,6 +28,41 @@ class Gameya {
   final int feeTotalMinorUnits;
 
   final int roundsPerYear;
+
+  /// A gam'eya entered the way a member actually knows it: the size of the pot,
+  /// the monthly instalment, and the fee.
+  ///
+  /// Many Egyptian gam'eyas are run by companies that manage the group, so the
+  /// member is never told how many people are in it. The count is derived here,
+  /// and when the pot does not divide evenly by the instalment the remainder is
+  /// kept and reported rather than rounded away: inventing a member who does
+  /// not exist would put a number on the screen that is simply false.
+  factory Gameya.fromPot({
+    required int potMinorUnits,
+    required int installmentMinorUnits,
+    int feeTotalMinorUnits = 0,
+    int roundsPerYear = 12,
+  }) {
+    final members = installmentMinorUnits <= 0
+        ? 0
+        : potMinorUnits ~/ installmentMinorUnits;
+    return Gameya(
+      contributionMinorUnits: installmentMinorUnits,
+      memberCount: members,
+      feeTotalMinorUnits: feeTotalMinorUnits,
+      roundsPerYear: roundsPerYear,
+      remainderMinorUnits: installmentMinorUnits <= 0
+          ? 0
+          : potMinorUnits % installmentMinorUnits,
+    );
+  }
+
+  /// What the pot leaves over when divided by the instalment. Zero when the
+  /// division is exact.
+  final int remainderMinorUnits;
+
+  /// Whether the pot divided exactly by the instalment.
+  bool get isExact => remainderMinorUnits == 0;
 
   /// What the member whose turn it is receives: every member's contribution for
   /// that round. The fee is charged to the member separately, not taken out of

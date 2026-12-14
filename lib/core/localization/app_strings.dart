@@ -62,11 +62,31 @@ class AppStrings {
   String get creditEmptyBody => t('creditEmptyBody');
   String get creditSetLimit => t('creditSetLimit');
   String get creditEditLimit => t('creditEditLimit');
+  String get creditAddCard => t('creditAddCard');
+  String get creditCardName => t('creditCardName');
+  String get creditNameRequired => t('creditNameRequired');
   String get creditLimitField => t('creditLimitField');
   String get creditLimitInvalid => t('creditLimitInvalid');
   String get creditNoLimitSet => t('creditNoLimitSet');
   String get clearLimitAction => t('clearLimitAction');
   String get gameyaYourSeat => t('gameyaYourSeat');
+  String get gameyaPot => t('gameyaPot');
+  String get gameyaInstallment => t('gameyaInstallment');
+
+  /// The member count is derived from the pot and the instalment, so the
+  /// screen states it rather than asking for it.
+  String gameyaDerivedMembers(int members) => isArabic
+      ? 'عدد الأعضاء: $members، محسوب من المبلغ والقسط.'
+      : 'Members: $members, worked out from the pot and the instalment.';
+
+  /// Said when the pot does not divide evenly: the app does not round a member
+  /// into existence to make the arithmetic tidy.
+  String gameyaUnevenPot(String remainder) => isArabic
+      ? 'المبلغ مش بينقسم على القسط بالظبط: فاضل $remainder. الحساب مبني على '
+            'عدد صحيح من الأعضاء، والباقي مش عضو زيادة.'
+      : 'The pot does not divide evenly by the instalment: $remainder left '
+            'over. The figures use whole members, and the remainder is not a '
+            'member.';
   String get gameyaSeatCost => t('gameyaSeatCost');
   String get gameyaSeatGain => t('gameyaSeatGain');
   String get gameyaSeatLabel => t('gameyaSeatLabel');
@@ -613,11 +633,16 @@ const Map<String, String> _en = {
       'left, and what it would cost you.',
   'creditSetLimit': 'Set limit',
   'creditEditLimit': 'Edit limit',
+  'creditAddCard': 'Add a card',
+  'creditCardName': 'Card name',
+  'creditNameRequired': 'Give the card a name.',
   'creditLimitField': 'Limit',
   'creditLimitInvalid': 'Enter a limit above zero, or leave it empty.',
   'creditNoLimitSet': 'No limit set',
   'clearLimitAction': 'Clear limit',
   'gameyaYourSeat': 'Your seat',
+  'gameyaPot': 'Pot total',
+  'gameyaInstallment': 'Monthly instalment',
   'gameyaSeatCost': 'What that seat costs you a year.',
   'gameyaSeatGain': 'What that seat earns you a year.',
   'gameyaSeatLabel': 'Seat',
@@ -1057,11 +1082,16 @@ const Map<String, String> _ar = {
       'حدّد حد بطاقتك، والشاشة دي هتوريك المستخدم والمتاح وتكلفة اللي عليك.',
   'creditSetLimit': 'حدّد الحد',
   'creditEditLimit': 'عدّل الحد',
+  'creditAddCard': 'ضيف بطاقة',
+  'creditCardName': 'اسم البطاقة',
+  'creditNameRequired': 'اكتب اسم للبطاقة.',
   'creditLimitField': 'الحد',
   'creditLimitInvalid': 'اكتب حد أكبر من صفر، أو سيبها فاضية.',
   'creditNoLimitSet': 'مفيش حد متسجل',
   'clearLimitAction': 'امسح الحد',
   'gameyaYourSeat': 'دورك',
+  'gameyaPot': 'إجمالي المبلغ',
+  'gameyaInstallment': 'القسط الشهري',
   'gameyaSeatCost': 'ده اللي الدور ده بيكلفك في السنة.',
   'gameyaSeatGain': 'ده اللي الدور ده بيكسبك في السنة.',
   'gameyaSeatLabel': 'الدور',

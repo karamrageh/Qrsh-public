@@ -37,6 +37,32 @@ void main() {
     expect(texts.first, isNot(texts.last));
   });
 
+  testWidgets('the member count is derived, not asked for', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    // 6,000 pot over a 1,000 instalment: six members, stated by the screen.
+    expect(find.byKey(const ValueKey('gameya-pot')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gameya-installment')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gameya-members')), findsNothing);
+    expect(find.textContaining('Members: 6'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gameya-uneven')), findsNothing);
+  });
+
+  testWidgets('an uneven pot says so instead of inventing a member', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const ValueKey('gameya-pot')), '6050');
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Members: 6'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gameya-uneven')), findsOneWidget);
+    expect(find.textContaining('50.00'), findsWidgets);
+  });
+
   testWidgets('the screen says an early seat borrows and a late seat lends', (
     tester,
   ) async {

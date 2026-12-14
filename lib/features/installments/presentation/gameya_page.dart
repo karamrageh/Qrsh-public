@@ -4,6 +4,7 @@ import '../../../core/design_tokens/design_tokens.dart';
 import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
+import '../../finance/domain/entities/money.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../finance/domain/ledger/gameya.dart';
 
@@ -25,30 +26,37 @@ class _GameyaPageState extends State<GameyaPage> {
   /// needs an answer at the top, not only four rows to read.
   int _seat = 1;
 
-  final TextEditingController _contribution = TextEditingController(
+  /// The three facts a member of a company-run gam'eya actually knows: the
+  /// pot, what they pay every month, and the fee. The number of members is not
+  /// one of them; it is derived.
+  final TextEditingController _pot = TextEditingController(text: '6000');
+  final TextEditingController _installment = TextEditingController(
     text: '1000',
   );
-  final TextEditingController _members = TextEditingController(text: '6');
   final TextEditingController _fee = TextEditingController(text: '600');
 
   @override
   void dispose() {
-    _contribution.dispose();
-    _members.dispose();
+    _pot.dispose();
+    _installment.dispose();
     _fee.dispose();
     super.dispose();
   }
 
   Gameya? get _gameya {
-    final contribution = AppFinanceFormat.parseMinorUnits(_contribution.text);
-    final members = int.tryParse(_members.text.trim());
+    final pot = AppFinanceFormat.parseMinorUnits(_pot.text);
+    final installment = AppFinanceFormat.parseMinorUnits(_installment.text);
     final fee = AppFinanceFormat.parseMinorUnits(_fee.text) ?? 0;
-    if (contribution == null || members == null || members < 2) return null;
-    return Gameya(
-      contributionMinorUnits: contribution,
-      memberCount: members,
+    if (pot == null || installment == null || installment <= 0) return null;
+    final gameya = Gameya.fromPot(
+      potMinorUnits: pot,
+      installmentMinorUnits: installment,
       feeTotalMinorUnits: fee,
     );
+    // A group of one is not a gam'eya: the pot has to cover at least two
+    // instalments for anyone to be paying into anyone else's turn.
+    if (gameya.memberCount < 2) return null;
+    return gameya;
   }
 
   @override
@@ -78,23 +86,24 @@ class _GameyaPageState extends State<GameyaPage> {
                     child: Column(
                       children: [
                         TextField(
-                          key: const ValueKey('gameya-contribution'),
-                          controller: _contribution,
+                          key: const ValueKey('gameya-pot'),
+                          controller: _pot,
                           keyboardType: TextInputType.number,
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
-                            labelText: s.gameyaContribution,
+                            labelText: s.gameyaPot,
                             suffixText: s.currency,
                           ),
                         ),
                         const SizedBox(height: AppDimensions.spaceSm),
                         TextField(
-                          key: const ValueKey('gameya-members'),
-                          controller: _members,
+                          key: const ValueKey('gameya-installment'),
+                          controller: _installment,
                           keyboardType: TextInputType.number,
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
-                            labelText: s.gameyaMembers,
+                            labelText: s.gameyaInstallment,
+                            suffixText: s.currency,
                           ),
                         ),
                         const SizedBox(height: AppDimensions.spaceSm),
@@ -111,6 +120,32 @@ class _GameyaPageState extends State<GameyaPage> {
                       ],
                     ),
                   ),
+                  if (gameya != null) ...[
+                    const SizedBox(height: AppDimensions.spaceSm),
+                    Text(
+                      s.gameyaDerivedMembers(gameya.memberCount),
+                      key: const ValueKey('gameya-derived-members'),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (!gameya.isExact) ...[
+                      const SizedBox(height: AppDimensions.spaceXs),
+                      Text(
+                        s.gameyaUnevenPot(
+                          AppFinanceFormat.money(
+                            Money(gameya.remainderMinorUnits, Currency.egp),
+                            locale: s.locale,
+                            symbol: s.currency,
+                          ),
+                        ),
+                        key: const ValueKey('gameya-uneven'),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ],
                   if (positions.isNotEmpty) ...[
                     const SizedBox(height: AppDimensions.spaceLg),
                     Text(s.gameyaYourSeat, style: theme.textTheme.titleSmall),
