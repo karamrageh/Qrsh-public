@@ -15,18 +15,44 @@ class BackupUnreadable implements Exception {
   String toString() => 'BackupUnreadable($reason)';
 }
 
+/// How a backup can be opened. A file carries one wrap per secret it was
+/// written with, and any single one of them opens it.
+enum BackupSecret {
+  /// A passphrase the user chose. Survives the phone.
+  passphrase(1),
+
+  /// A recovery code the app generated once and showed him. Survives the phone.
+  recoveryCode(2),
+
+  /// A key held by the device keystore. Makes an unattended, scheduled backup
+  /// possible, and dies with the phone that holds it.
+  deviceKey(3);
+
+  const BackupSecret(this.code);
+
+  final int code;
+
+  static BackupSecret? fromCode(int code) {
+    for (final value in values) {
+      if (value.code == code) return value;
+    }
+    return null;
+  }
+}
+
 /// The encrypted container a backup is written into.
 ///
 /// A random 256-bit data key encrypts the payload with AES-256-GCM. That key is
-/// wrapped twice in the header: once under a key derived from the user's
-/// passphrase, once under a key derived from a recovery code the app generates.
-/// Either opens the file, which is what makes losing the phone survivable and
-/// losing both secrets fatal.
+/// wrapped once per secret in the header: the passphrase, the recovery code,
+/// and the device key. Any one opens the file, which is what makes a lost phone
+/// survivable, a scheduled backup possible, and losing every secret fatal.
 ///
 /// Nothing here is stored by the app. There is no key in the binary, no reset,
 /// and no way for anyone else to read a backup.
 abstract final class BackupEnvelope {
-  static const List<int> magic = [0x51, 0x52, 0x53, 0x48, 0x42, 0x4B, 0x01];
+  /// Format 2: the header names its wraps, so a restore offers the secrets the
+  /// file actually has instead of guessing.
+  static const List<int> magic = [0x51, 0x52, 0x53, 0x48, 0x42, 0x4B, 0x02];
 
   /// PBKDF2 rounds. High enough to make a guessed passphrase expensive, low
   /// enough that a backup on a mid-range phone finishes in a second or two.
@@ -35,7 +61,7 @@ abstract final class BackupEnvelope {
   /// The floor a file may declare. A backup that says it used fewer rounds
   /// than this is not opened: the header is attacker-writable, and a file that
   /// claims cheap key derivation is asking to be brute forced.
-  static const int _minimumIterations = 100000;
+  static const int minimumIterations = 100000;
 
   static const int _saltBytes = 16;
   static const int _nonceBytes = 12;
@@ -60,29 +86,49 @@ abstract final class BackupEnvelope {
     return groups.join('-');
   }
 
+  /// Writes a backup that any of the supplied secrets opens.
+  ///
+  /// [deviceKey] is raw key material from the platform keystore. It is used
+  /// here and never stored: the keystore keeps it, which is why a scheduled
+  /// backup can be written with nobody present and why it stops being readable
+  /// on this phone the moment the keystore key is gone.
   static Future<Uint8List> seal({
     required List<int> payload,
-    required String passphrase,
-    required String recoveryCode,
+    String? passphrase,
+    String? recoveryCode,
+    List<int>? deviceKey,
     int rounds = iterations,
   }) async {
+    if (passphrase == null && recoveryCode == null && deviceKey == null) {
+      throw ArgumentError('A backup needs at least one secret to open it');
+    }
     final rng = Random.secure();
     final salt = _randomBytes(rng, _saltBytes);
     final dataKey = SecretKey(_randomBytes(rng, _keyBytes));
+    final dataKeyBytes = await dataKey.extractBytes();
 
-    final passKey = await _derive(passphrase, salt, rounds);
-    final recoveryKey = await _derive(_normalise(recoveryCode), salt, rounds);
-
-    final passWrap = await _aes.encrypt(
-      await dataKey.extractBytes(),
-      secretKey: passKey,
-      nonce: _randomBytes(rng, _nonceBytes),
-    );
-    final recoveryWrap = await _aes.encrypt(
-      await dataKey.extractBytes(),
-      secretKey: recoveryKey,
-      nonce: _randomBytes(rng, _nonceBytes),
-    );
+    final wraps = <BackupSecret, SecretBox>{};
+    if (passphrase != null) {
+      wraps[BackupSecret.passphrase] = await _aes.encrypt(
+        dataKeyBytes,
+        secretKey: await _derive(passphrase, salt, rounds),
+        nonce: _randomBytes(rng, _nonceBytes),
+      );
+    }
+    if (recoveryCode != null) {
+      wraps[BackupSecret.recoveryCode] = await _aes.encrypt(
+        dataKeyBytes,
+        secretKey: await _derive(_normalise(recoveryCode), salt, rounds),
+        nonce: _randomBytes(rng, _nonceBytes),
+      );
+    }
+    if (deviceKey != null) {
+      wraps[BackupSecret.deviceKey] = await _aes.encrypt(
+        dataKeyBytes,
+        secretKey: SecretKey(deviceKey),
+        nonce: _randomBytes(rng, _nonceBytes),
+      );
+    }
 
     final payloadNonce = _randomBytes(rng, _nonceBytes);
     final body = await _aes.encrypt(
@@ -95,32 +141,54 @@ abstract final class BackupEnvelope {
       ..add(magic)
       ..add(_u32(rounds))
       ..add(salt)
-      ..add(_writeWrapped(passWrap))
-      ..add(_writeWrapped(recoveryWrap))
+      ..addByte(wraps.length);
+    for (final entry in wraps.entries) {
+      builder
+        ..addByte(entry.key.code)
+        ..add(_writeWrapped(entry.value));
+    }
+    builder
       ..add(payloadNonce)
       ..add(body.cipherText)
       ..add(body.mac.bytes);
     return builder.toBytes();
   }
 
+  /// Which secrets this file can be opened with, without asking for any.
+  static Set<BackupSecret> availableSecrets(Uint8List file) {
+    final parsed = _parse(file);
+    return parsed.wraps.keys.toSet();
+  }
+
   static Future<Uint8List> openWithPassphrase({
     required Uint8List file,
     required String passphrase,
-  }) => _open(file, passphrase, useRecovery: false);
+  }) => _open(file, BackupSecret.passphrase, passphrase);
 
   static Future<Uint8List> openWithRecoveryCode({
     required Uint8List file,
     required String recoveryCode,
-  }) => _open(file, _normalise(recoveryCode), useRecovery: true);
+  }) => _open(file, BackupSecret.recoveryCode, _normalise(recoveryCode));
+
+  static Future<Uint8List> openWithDeviceKey({
+    required Uint8List file,
+    required List<int> deviceKey,
+  }) => _open(file, BackupSecret.deviceKey, deviceKey);
 
   static Future<Uint8List> _open(
     Uint8List file,
-    String secret, {
-    required bool useRecovery,
-  }) async {
+    BackupSecret kind,
+    Object secret,
+  ) async {
     final parsed = _parse(file);
-    final key = await _derive(secret, parsed.salt, parsed.iterations);
-    final wrapped = useRecovery ? parsed.recoveryWrap : parsed.passWrap;
+    final wrapped = parsed.wraps[kind];
+    if (wrapped == null) {
+      throw BackupUnreadable('this backup has no ${kind.name} wrap');
+    }
+    final key = kind == BackupSecret.deviceKey
+        ? SecretKey(secret as List<int>)
+        : await _derive(secret as String, parsed.salt, parsed.iterations);
+
     List<int> dataKeyBytes;
     try {
       dataKeyBytes = await _aes.decrypt(wrapped, secretKey: key);
@@ -142,6 +210,30 @@ abstract final class BackupEnvelope {
     } on SecretBoxAuthenticationError {
       throw const BackupUnreadable('altered file');
     }
+  }
+
+  /// Rewrites a backup with a new device key, keeping every other wrap as it
+  /// was, so a keystore key that has been invalidated - by a factory reset or a
+  /// changed lock screen - costs one automatic backup and nothing else.
+  ///
+  /// The payload is re-encrypted under a fresh data key, because the old one
+  /// cannot be read without a secret: this takes an already-open payload.
+  static Future<Uint8List> rewrap({
+    required List<int> payload,
+    required Uint8List previousFile,
+    required List<int> newDeviceKey,
+    String? passphrase,
+    String? recoveryCode,
+    int? rounds,
+  }) {
+    final parsed = _parse(previousFile);
+    return seal(
+      payload: payload,
+      passphrase: passphrase,
+      recoveryCode: recoveryCode,
+      deviceKey: newDeviceKey,
+      rounds: rounds ?? parsed.iterations,
+    );
   }
 
   /// Whether this looks like a Qrsh backup at all, before asking for a secret.
@@ -216,30 +308,34 @@ abstract final class BackupEnvelope {
     }
 
     final storedIterations = readInt();
+    if (storedIterations < minimumIterations) {
+      throw const BackupUnreadable('weakened key derivation');
+    }
     final salt = read(_saltBytes);
-    SecretBox wrapped() {
+    final wrapCount = file[offset];
+    offset += 1;
+    final wraps = <BackupSecret, SecretBox>{};
+    for (var i = 0; i < wrapCount; i++) {
+      final kind = BackupSecret.fromCode(file[offset]);
+      offset += 1;
       final nonce = read(_nonceBytes);
       final cipherText = read(_keyBytes);
       final mac = read(_tagBytes);
-      return SecretBox(cipherText, nonce: nonce, mac: Mac(mac));
+      if (kind == null) throw const BackupUnreadable('unknown wrap');
+      wraps[kind] = SecretBox(cipherText, nonce: nonce, mac: Mac(mac));
     }
+    if (wraps.isEmpty) throw const BackupUnreadable('no wraps');
 
-    final passWrap = wrapped();
-    final recoveryWrap = wrapped();
     final payloadNonce = read(_nonceBytes);
     final remaining = file.length - offset - _tagBytes;
     if (remaining < 0) throw const BackupUnreadable('truncated');
     final payload = read(remaining);
     final payloadMac = read(_tagBytes);
 
-    if (storedIterations < _minimumIterations) {
-      throw const BackupUnreadable('weakened key derivation');
-    }
     return _Parsed(
       iterations: storedIterations,
       salt: salt,
-      passWrap: passWrap,
-      recoveryWrap: recoveryWrap,
+      wraps: wraps,
       payloadNonce: payloadNonce,
       payload: payload,
       payloadMac: payloadMac,
@@ -251,8 +347,7 @@ class _Parsed {
   const _Parsed({
     required this.iterations,
     required this.salt,
-    required this.passWrap,
-    required this.recoveryWrap,
+    required this.wraps,
     required this.payloadNonce,
     required this.payload,
     required this.payloadMac,
@@ -260,8 +355,7 @@ class _Parsed {
 
   final int iterations;
   final Uint8List salt;
-  final SecretBox passWrap;
-  final SecretBox recoveryWrap;
+  final Map<BackupSecret, SecretBox> wraps;
   final Uint8List payloadNonce;
   final Uint8List payload;
   final Uint8List payloadMac;
