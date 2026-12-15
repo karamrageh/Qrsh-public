@@ -346,26 +346,56 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                         if (showDemo)
                           QrshCard(
                             child: Column(
+                              // A row rather than a ListTile with a trailing
+                              // figure: at 200% text the name and the amount
+                              // together were wider than the card, and a
+                              // ListTile cannot shrink its trailing widget.
                               children: DemoFinanceData.accounts(s)
                                   .map(
-                                    (a) => ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      leading: const Icon(
-                                        Icons.account_balance_outlined,
+                                    (a) => Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: AppDimensions.spaceSm,
                                       ),
-                                      title: Text(a.name),
-                                      trailing: Text(
-                                        AppFinanceFormat.currency(
-                                          a.balance,
-                                          locale: s.locale,
-                                          symbol: s.currency,
-                                        ),
-                                        style: AppTypography.number(
-                                          size: 14,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                        ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.account_balance_outlined,
+                                          ),
+                                          const SizedBox(
+                                            width: AppDimensions.spaceMs,
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              a.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(
+                                            width: AppDimensions.spaceSm,
+                                          ),
+                                          Flexible(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: AlignmentDirectional
+                                                  .centerEnd,
+                                              child: Text(
+                                                AppFinanceFormat.currency(
+                                                  a.balance,
+                                                  locale: s.locale,
+                                                  symbol: s.currency,
+                                                ),
+                                                maxLines: 1,
+                                                style: AppTypography.number(
+                                                  size: 14,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   )

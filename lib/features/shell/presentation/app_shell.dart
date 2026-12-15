@@ -42,16 +42,19 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   static const int _homeSlot = 0;
   static const int _moneySlot = 1;
-  static const int _learnSlot = 3;
-  static const int _wealthSlot = 4;
+
+  /// Journey sits at the far end of the bar, mirrored against Home at the
+  /// other end: the two screens he thinks of as the ends of the product.
+  static const int _journeySlot = 4;
+  static const int _wealthSlot = 3;
 
   /// Slot index to position in [_pages]. The Add slot, index 2, has no page
   /// and is therefore absent from this map.
   static const Map<int, int> _slotToPage = {
     _homeSlot: 0,
     _moneySlot: 1,
-    _learnSlot: 2,
-    _wealthSlot: 3,
+    _wealthSlot: 2,
+    _journeySlot: 3,
   };
 
   late int _slot;
@@ -85,11 +88,11 @@ class _AppShellState extends ConsumerState<AppShell> {
         onOpenTransactions: _openTransactions,
         onOpenWealth: _goToWealth,
       ),
+      const WealthPage(),
       JourneyPage(
         onOpenWealth: _goToWealth,
         onOpenMoney: () => setState(() => _slot = _moneySlot),
       ),
-      const WealthPage(),
     ];
   }
 
@@ -193,18 +196,18 @@ class _BottomBar extends StatelessWidget {
               ),
               _AddButton(label: addLabel, onTap: onAdd),
               _NavButton(
-                icon: Icons.school_outlined,
-                activeIcon: Icons.school,
-                label: journeyLabel,
-                selected: slot == _AppShellState._learnSlot,
-                onTap: () => onDestination(_AppShellState._learnSlot),
-              ),
-              _NavButton(
                 icon: Icons.show_chart_outlined,
                 activeIcon: Icons.show_chart,
                 label: wealthLabel,
                 selected: slot == _AppShellState._wealthSlot,
                 onTap: () => onDestination(_AppShellState._wealthSlot),
+              ),
+              _NavButton(
+                icon: Icons.route_outlined,
+                activeIcon: Icons.route,
+                label: journeyLabel,
+                selected: slot == _AppShellState._journeySlot,
+                onTap: () => onDestination(_AppShellState._journeySlot),
               ),
             ],
           ),

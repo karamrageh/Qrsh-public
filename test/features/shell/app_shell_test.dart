@@ -41,7 +41,7 @@ double _leftOf(WidgetTester tester, String label) =>
     tester.getTopLeft(find.text(label).last).dx;
 
 void main() {
-  testWidgets('the five slots are Home, Money, Add, Journey, Wealth in order', (
+  testWidgets('the five slots are Home, Money, Add, Wealth, Journey in order', (
     tester,
   ) async {
     await _pumpShell(tester);
@@ -49,15 +49,16 @@ void main() {
     final home = _leftOf(tester, 'Home');
     final money = _leftOf(tester, 'Money');
     final add = _leftOf(tester, 'Add');
-    final journey = _leftOf(tester, 'Journey');
     final wealth = _leftOf(tester, 'Wealth');
+    final journey = _leftOf(tester, 'Journey');
 
-    // Left to right in a left-to-right locale. A tab bar that renders all five
-    // but in the wrong order is the failure this catches.
+    // Left to right in a left-to-right locale. Journey is the far end, mirrored
+    // against Home at the other end. A tab bar that renders all five but in the
+    // wrong order is the failure this catches.
     expect(home, lessThan(money));
     expect(money, lessThan(add));
-    expect(add, lessThan(journey));
-    expect(journey, lessThan(wealth));
+    expect(add, lessThan(wealth));
+    expect(wealth, lessThan(journey));
   });
 
   testWidgets('the bar grows with its labels instead of clipping them', (
@@ -129,11 +130,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<IndexedStack>(stack).index, 1);
 
-    await tester.tap(find.text('Journey'));
+    await tester.tap(find.text('Wealth'));
     await tester.pumpAndSettle();
     expect(tester.widget<IndexedStack>(stack).index, 2);
 
-    await tester.tap(find.text('Wealth'));
+    await tester.tap(find.text('Journey'));
     await tester.pumpAndSettle();
     expect(tester.widget<IndexedStack>(stack).index, 3);
 
