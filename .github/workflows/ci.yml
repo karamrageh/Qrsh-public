@@ -62,6 +62,12 @@ jobs:
   build-apk:
     name: Build debug APK
     runs-on: ubuntu-latest
+    # The two APK jobs run one after the other: two Gradle builds at once on a
+    # two-core runner is what failed the debug job while the release job next to
+    # it succeeded.
+    concurrency:
+      group: apk-build
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -137,6 +143,9 @@ jobs:
   build-release-apk:
     name: Build release APK (arm64)
     runs-on: ubuntu-latest
+    concurrency:
+      group: apk-build
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
