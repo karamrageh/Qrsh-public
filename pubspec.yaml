@@ -55,6 +55,7 @@ dependencies:
   crypto: ^3.0.7
   # Riverpod 3 is the approved state-management standard (ADR-001).
   flutter_riverpod: ^3.5.0
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:
