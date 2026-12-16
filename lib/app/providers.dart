@@ -1,9 +1,16 @@
 // ChangeNotifierProvider lives in the legacy entry point in Riverpod 3.
 // The services are plain ChangeNotifiers; converting them to Notifier is a
 // separate change and not one a provider graph needs.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:path_provider/path_provider.dart';
+
+import '../core/persistence/app_database_factory.dart';
 import '../core/settings/app_settings_controller.dart';
+import '../features/backup/domain/backup_folder.dart';
+import '../features/backup/domain/backup_service.dart';
+import '../features/backup/domain/device_key.dart';
 import '../features/finance/finance_service.dart';
 import '../features/identity/domain/identity_service.dart';
 
@@ -32,3 +39,30 @@ final identityProvider = ChangeNotifierProvider<IdentityService>(
     'identityProvider must be overridden by the root widget',
   ),
 );
+
+/// The backup service, once the database and the documents directory are
+/// known. Null when the app is running without a durable database (a preview,
+/// or a test that only exercises screens), which is why it is nullable rather
+/// than throwing: a screen with no database has nothing to back up.
+final backupServiceProvider = FutureProvider<BackupService?>((ref) async {
+  final finance = ref.watch(financeProvider);
+  final database = finance.database;
+  if (database == null) return null;
+  final settings = ref.watch(settingsProvider);
+  final documents = await getApplicationDocumentsDirectory();
+  return BackupService(
+    database: database,
+    folder: const PlatformBackupFolder(),
+    deviceKey: const PlatformDeviceKey(),
+    storage: settings.storage,
+    scratchDirectory: documents.path,
+    databasePath: backupDatabasePath(documents.path),
+  );
+});
+
+/// Where drift_flutter keeps the ledger on this platform: the documents
+/// directory and the database name from [FinanceDatabaseFactory], with the
+/// extension drift uses. Restore replaces this file, so it has to be the same
+/// path the app opened.
+String backupDatabasePath(String documentsPath) =>
+    '$documentsPath/${FinanceDatabaseFactory.databaseName}.sqlite';

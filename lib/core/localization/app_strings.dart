@@ -56,6 +56,33 @@ class AppStrings {
   String get toolGameyaHint => t('toolGameyaHint');
   String get toolCreditHint => t('toolCreditHint');
   String get periodNoMovements => t('periodNoMovements');
+  String get backupTitle => t('backupTitle');
+  String get backupIntro => t('backupIntro');
+  String get backupNever => t('backupNever');
+  String get backupNeverBody => t('backupNeverBody');
+  String get backupLast => t('backupLast');
+  String get backupNow => t('backupNow');
+  String get backupFolder => t('backupFolder');
+  String get backupFolderNone => t('backupFolderNone');
+  String get backupFolderGranted => t('backupFolderGranted');
+  String get backupChooseFolder => t('backupChooseFolder');
+  String get backupStopped => t('backupStopped');
+  String get backupAutomaticUnavailable => t('backupAutomaticUnavailable');
+  String get backupPassphrase => t('backupPassphrase');
+  String get backupPassphraseHint => t('backupPassphraseHint');
+  String get backupRecoveryCode => t('backupRecoveryCode');
+  String get backupRecoveryBody => t('backupRecoveryBody');
+  String get backupRecoverySaved => t('backupRecoverySaved');
+  String get backupWhichSecret => t('backupWhichSecret');
+  String get backupWhatIsIn => t('backupWhatIsIn');
+  String get backupWhatIsOut => t('backupWhatIsOut');
+  String get backupDone => t('backupDone');
+  String get backupFailed => t('backupFailed');
+  String get backupRestore => t('backupRestore');
+  String get backupNoBackups => t('backupNoBackups');
+  String get backupOpenBackup => t('backupOpenBackup');
+  String get backupRestored => t('backupRestored');
+  String get backupOpen => t('backupOpen');
   String get creditTitle => t('creditTitle');
   String get creditIntro => t('creditIntro');
   String get creditEmptyTitle => t('creditEmptyTitle');
@@ -267,6 +294,10 @@ class AppStrings {
       isArabic ? 'المستخدم $used من $limit' : '$used used of $limit';
 
   /// "7 of 10 days this month", the stage card's deciding number.
+  /// "Last backup: 2026-12-16 · 11,103,599 B".
+  String backupLastLine(String when, String size) =>
+      isArabic ? 'آخر نسخة: $when · $size' : 'Last backup: $when · $size';
+
   String daysOfTarget(int done, int target) =>
       isArabic ? '$done من $target' : '$done of $target';
 
@@ -710,6 +741,50 @@ const Map<String, String> _en = {
   'toolCreditHint': 'Set your card limit to see what is used and available.',
   'periodNoMovements': 'No movements in this period. Record income or an expense and it shows up here.',
   'creditTitle': 'Credit limit',
+  'backupTitle': 'Backup',
+  'backupIntro':
+      'An encrypted copy of your ledger, written to a folder you pick.',
+  'backupNever': 'No backup yet',
+  'backupNeverBody':
+      'Your ledger is on this phone only. One folder and one passphrase, and '
+      'it stops being the only copy.',
+  'backupLast': 'Last backup',
+  'backupNow': 'Back up now',
+  'backupFolder': 'Folder',
+  'backupFolderNone': 'No folder chosen',
+  'backupFolderGranted': 'Folder granted',
+  'backupChooseFolder': 'Choose a folder',
+  'backupStopped':
+      'Backups have stopped: the folder is gone or no longer allowed.',
+  'backupAutomaticUnavailable':
+      'This phone cannot hold a backup key, so a backup is only written when '
+      'you ask for one.',
+  'backupPassphrase': 'Passphrase',
+  'backupPassphraseHint':
+      'Something you will remember. It is not stored anywhere, and without it '
+      'or the recovery code nobody can open the backup.',
+  'backupRecoveryCode': 'Recovery code',
+  'backupRecoveryBody':
+      'Keep this somewhere that is not this phone. Either it or your '
+      'passphrase opens the backup. If you lose both, the data is gone and no '
+      'one can bring it back.',
+  'backupRecoverySaved': 'I have saved it',
+  'backupWhichSecret': 'Open it with',
+  'backupWhatIsIn':
+      'In the backup: accounts, movements, assets, commitments, readings and '
+      'milestone events.',
+  'backupWhatIsOut':
+      'Not in it: demonstration data and app settings. The copy opens on the '
+      'phone that wrote it; once that phone is gone, only your passphrase or '
+      'recovery code will open it.',
+  'backupDone': 'Backup written',
+  'backupFailed': 'That did not work: check the secret and try again.',
+  'backupRestore': 'Restore',
+  'backupNoBackups': 'No backups in that folder',
+  'backupOpenBackup': 'Open a backup',
+  'backupRestored': 'Restored. Reopen the app to see it.',
+  'backupOpen': 'Backup',
+
   'creditIntro':
       'A limit is not money. It is the most you could borrow, and what is '
       'already used is what you owe.',
@@ -1200,6 +1275,43 @@ const Map<String, String> _ar = {
   'toolCreditHint': 'حدّد حد بطاقتك عشان تشوف المستخدم والمتاح.',
   'periodNoMovements': 'مفيش حركات في الفترة دي. سجّل دخل أو مصروف وهيبان هنا.',
   'creditTitle': 'حد الائتمان',
+  'backupTitle': 'النسخ الاحتياطي',
+  'backupIntro': 'نسخة مشفّرة من سجلك، بتتكتب في فولدر انت تختاره.',
+  'backupNever': 'مفيش نسخة احتياطية لسه',
+  'backupNeverBody':
+      'سجلك على الموبايل ده بس. فولدر وكلمة سر، وبطّل يبقى النسخة الوحيدة.',
+  'backupLast': 'آخر نسخة',
+  'backupNow': 'خد نسخة دلوقتي',
+  'backupFolder': 'الفولدر',
+  'backupFolderNone': 'مفيش فولدر متختار',
+  'backupFolderGranted': 'الفولدر متاح',
+  'backupChooseFolder': 'اختار فولدر',
+  'backupStopped': 'النسخ وقف: الفولدر مش موجود أو الإذن اتلغى.',
+  'backupAutomaticUnavailable':
+      'الموبايل ده مش قادر يحتفظ بمفتاح للنسخ، فالنسخة بتتكتب لما تطلبها بس.',
+  'backupPassphrase': 'كلمة السر',
+  'backupPassphraseHint':
+      'حاجة تفتكرها. مش متخزنة في أي مكان، ومن غيرها أو من غير كود الاستعادة '
+      'محدش يقدر يفتح النسخة.',
+  'backupRecoveryCode': 'كود الاستعادة',
+  'backupRecoveryBody':
+      'احفظه في مكان مش على الموبايل ده. هو أو كلمة السر بيفتحوا النسخة. لو '
+      'ضاعوا الاتنين، البيانات راحت ومحدش يقدر يرجعها.',
+  'backupRecoverySaved': 'حفظته',
+  'backupWhichSecret': 'افتحها بـ',
+  'backupWhatIsIn': 'في النسخة: الحسابات والحركات والأصول والالتزامات والقراءات ومحطات السجل.',
+  'backupWhatIsOut':
+      'مش في النسخة: بيانات العرض وإعدادات التطبيق. النسخة بتتفتح على الموبايل '
+      'اللي كتبها؛ ولما الموبايل ده يروح، مش هيفتحها غير كلمة السر أو كود '
+      'الاستعادة.',
+  'backupDone': 'النسخة اتكتبت',
+  'backupFailed': 'محصلش: راجع كلمة السر وجرب تاني.',
+  'backupRestore': 'استعادة',
+  'backupNoBackups': 'مفيش نسخ في الفولدر ده',
+  'backupOpenBackup': 'افتح نسخة',
+  'backupRestored': 'اترجعت. اقفل التطبيق وافتحه تاني.',
+  'backupOpen': 'النسخ الاحتياطي',
+
   'creditIntro':
       'الحد مش فلوس. هو أقصى اللي تقدر تستلفه، واللي اتستخدم منه هو اللي عليك.',
   'creditEmptyTitle': 'مفيش حد متسجل على أي بطاقة',

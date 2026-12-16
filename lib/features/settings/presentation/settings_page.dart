@@ -5,8 +5,10 @@ import '../../../core/config/app_build_info.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/routing/qrsh_page_route.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
+import '../../backup/presentation/backup_page.dart';
 import '../../../app/providers.dart';
 
 /// The switch that turns demonstration data on and off, on every screen.
@@ -132,6 +134,23 @@ class SettingsPage extends ConsumerWidget {
                           onChanged: settings.setDemoData,
                         ),
                         onTap: () => settings.setDemoData(!settings.demoData),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+
+                  _SettingsSection(
+                    title: s.backupTitle,
+                    rows: [
+                      _SettingsRow(
+                        key: const ValueKey('settings-backup-row'),
+                        icon: Icons.backup_outlined,
+                        title: s.backupOpen,
+                        subtitle: s.backupIntro,
+                        onTap: () => QrshPageRoute.push<void>(
+                          context,
+                          const BackupPage(),
+                        ),
                       ),
                     ],
                   ),

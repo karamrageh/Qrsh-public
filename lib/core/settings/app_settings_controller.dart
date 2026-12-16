@@ -44,6 +44,11 @@ class AppSettingsController extends ChangeNotifier {
   bool get onboardingComplete => _onboardingComplete;
   AppStrings get strings => AppStrings(_locale);
 
+  /// The same key/value store the settings use. Exposed so a service that
+  /// records one fact - when the last backup was written - does not need a
+  /// second storage of its own.
+  SettingsStorage get storage => _storage;
+
   Future<void> load() async {
     final theme = await _storage.read(themeKey);
     final language = await _storage.read(localeKey);
