@@ -244,4 +244,30 @@ void main() {
 
     expect(find.text('No backups in that folder'), findsOneWidget);
   });
+  testWidgets(
+    'at a larger text scale nothing overflows and every row is whole',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: MaterialApp(
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                fl.GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+                AppLocalizations(),
+              ],
+              home: BackupPage(service: service),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('backup-never')), findsOneWidget);
+    },
+  );
 }
