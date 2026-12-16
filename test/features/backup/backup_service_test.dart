@@ -226,6 +226,39 @@ void main() {
     expect(folder.files, isEmpty);
   });
 
+  test('a written backup can be read back by name and opened', () async {
+    await service.backupNow(passphrase: 'p', recoveryCode: 'r');
+    final name = (await service.listBackups()).single;
+
+    final file = await service.readBackup(name);
+    expect(file, isNotNull);
+
+    final opened = await service.openBackup(
+      file: file!,
+      secret: 'p',
+      kind: BackupSecret.passphrase,
+    );
+    expect(opened, isNotEmpty);
+  });
+
+  test('a name that is not there reads as null', () async {
+    expect(await service.readBackup('qrsh-backup-missing.qrshbackup'), isNull);
+  });
+
+  test('a device key is never offered as something to type', () async {
+    await service.backupNow(passphrase: 'p', recoveryCode: 'r');
+    final file = await service.readBackup((await service.listBackups()).single);
+
+    expect(
+      () => service.openBackup(
+        file: file!,
+        secret: 'anything',
+        kind: BackupSecret.deviceKey,
+      ),
+      throwsA(isA<BackupUnreadable>()),
+    );
+  });
+
   test('the status survives a restart', () async {
     await service.backupNow(passphrase: 'p', recoveryCode: 'r');
 

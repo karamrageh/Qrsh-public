@@ -203,6 +203,11 @@ class BackupService {
   /// The backups in the folder, newest first.
   Future<List<String>> listBackups() => _folder.list();
 
+  /// Reads a backup by name from the granted folder, or null when it is not
+  /// there. A missing file is a state the restore dialog reports, not an
+  /// exception it throws at the user.
+  Future<Uint8List?> readBackup(String name) => _folder.read(name);
+
   static String _fileNameFor(DateTime when) {
     final year = when.year.toString().padLeft(4, '0');
     final month = when.month.toString().padLeft(2, '0');
