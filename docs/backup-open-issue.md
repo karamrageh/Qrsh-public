@@ -76,10 +76,25 @@ Ruled out at the same time, locally:
   the same const declaration. So `String.fromEnvironment` is fine and the
   const folding is fine; it is the `flutter build apk` path that drops it.
 
-Fix in flight: both APK jobs now pass the two values as explicit
-`--dart-define=NAME=value` flags taken straight from the workflow `env`, as well
-as keeping `.env` for local builds. The check stays, so the next run either
-passes or names the next layer down.
+Second result, 22:35: with explicit `--dart-define=NAME=value` on the build
+command (run 50149201387, verified in the job log), the check still says the
+value is not in `libapp.so`. So the flag itself is not landing, not just the
+file form.
+
+How the check was validated: downloading the previous release APK and grepping
+its extracted `libapp.so` finds `qrsh-copy.qrshbackup` (a const string the app
+uses at runtime) and does not find the client ID. The method works; the value
+is genuinely absent. An empty const has no bytes to find, which is consistent
+with `String.fromEnvironment` returning its default.
+
+Recommended fix, and the reason to stop trusting defines for this: generate a
+Dart source file at build time instead. A script writes
+`lib/generated/build_config.dart` from the environment before the build, the app
+imports it, and nothing depends on define plumbing. It is deterministic, it is
+greppable, and it behaves the same on every platform. A checked-in default with
+empty strings keeps local builds and tests working; CI overwrites it.
+
+Until then the check is a warning, not a failure, so artifacts keep flowing.
 
 ## What to do when this is picked up
 
