@@ -320,6 +320,42 @@ void main() {
     expect(status.hasCopy, isFalse);
   });
 
+  test('a copy is written by itself when the last one is old', () async {
+    account.email = 'him@example.com';
+    final service = await build();
+    await service.load();
+    await service.backupNow();
+    final firstKey = destination.files[AccountBackupService.keyName]!;
+
+    // The clock in build() is the same instant as the copy, so nothing is due.
+    final fresh = await service.backupIfDue();
+    expect(fresh.lastWrittenAt, DateTime(2026, 12, 17, 9, 30));
+
+    final due = await AccountBackupService(
+      database: database,
+      account: account,
+      destination: destination,
+      storage: storage,
+      scratchDirectory: scratch.path,
+      databasePath: '${scratch.path}/live.db',
+      clock: () => DateTime(2026, 12, 18, 9, 30),
+    ).backupIfDue();
+
+    expect(due.failure, isNull);
+    expect(due.lastWrittenAt, DateTime(2026, 12, 18, 9, 30));
+    expect(destination.files[AccountBackupService.keyName], firstKey);
+  });
+
+  test('an automatic copy does not run when nobody is signed in', () async {
+    final service = await build();
+
+    final status = await service.backupIfDue();
+
+    expect(status.failure, isNull);
+    expect(destination.puts, 0);
+    expect(account.signInCalls, 0);
+  });
+
   test(
     'signing in records the account, signing out forgets it here only',
     () async {

@@ -240,6 +240,21 @@ class AccountBackupService {
     }
   }
 
+  /// A copy written without anyone asking, when the last one is old enough.
+  ///
+  /// It never opens a sign-in sheet: with no account it records that it could
+  /// not run and leaves the screen to say so. This is what makes "it backs up
+  /// by itself" true rather than a claim on a card.
+  Future<BackupStatus> backupIfDue({
+    Duration every = const Duration(hours: 12),
+  }) async {
+    final status = _status.checkedAt == null ? await load() : _status;
+    if (!status.signedIn) return status;
+    final last = status.lastWrittenAt;
+    if (last != null && _clock().difference(last) < every) return status;
+    return backupAutomatically();
+  }
+
   Future<BackupStatus> _write() async {
     try {
       final key = await _keyForWriting();

@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../backup/presentation/automatic_backup.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
@@ -124,7 +127,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     final pageIndex = _slotToPage[_slot] ?? 0;
 
     return Scaffold(
-      body: IndexedStack(index: pageIndex, children: _pages),
+      body: Stack(
+        children: [
+          IndexedStack(index: pageIndex, children: _pages),
+          // The copy nobody asked for: it decides whether one is due.
+          const AutomaticBackup(),
+        ],
+      ),
       bottomNavigationBar: _BottomBar(
         slot: _slot,
         homeLabel: s.home,
