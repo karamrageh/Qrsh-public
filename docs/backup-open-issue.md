@@ -57,14 +57,29 @@ So the value is not reaching Dart. Everything up to the binary looks right.
 4. **The installed APK is older than the fix.** The refusal was reported twice;
    the second report may predate the build that carried both IDs.
 
-## First result, 17 December, 22:07
+## Result, 17 December, 22:20 - the value never reaches Dart
 
-The new check failed on run 50143162406, but that failure proves nothing yet:
-the first version of the check grepped the APK itself, and the Dart code lives
-in `libapp.so`, which is compressed inside it. A compressed archive always
-answers "not found". The check now extracts the APK and greps `libapp.so`,
-which is the only place the folded string can be. The next release run answers
-the question properly.
+Run 50146222777, job "Build release APK (arm64)":
+
+```
+##[error]a client ID is missing from libapp.so: the build did not carry it into Dart
+```
+
+That check extracts the APK and greps `libapp.so`, which is the only place the
+folded constant can live, so this is a real answer: with
+`--dart-define-from-file=.env` the values do not arrive.
+
+Ruled out at the same time, locally:
+
+- The mechanism works. `flutter test --dart-define-from-file=/tmp/t.env` with
+  `QRSH_GOOGLE_SERVER_CLIENT_ID=probe-value-12345` prints the value back from
+  the same const declaration. So `String.fromEnvironment` is fine and the
+  const folding is fine; it is the `flutter build apk` path that drops it.
+
+Fix in flight: both APK jobs now pass the two values as explicit
+`--dart-define=NAME=value` flags taken straight from the workflow `env`, as well
+as keeping `.env` for local builds. The check stays, so the next run either
+passes or names the next layer down.
 
 ## What to do when this is picked up
 

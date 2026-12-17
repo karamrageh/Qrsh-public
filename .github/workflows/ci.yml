@@ -158,7 +158,10 @@ jobs:
           echo "QRSH_GOOGLE_SERVER_CLIENT_ID=$SERVER" >> .env
           echo "Configuration written for both clients."
 
-      - run: flutter build apk --debug --dart-define-from-file=.env
+      - run: >-
+          flutter build apk --debug
+          --dart-define=QRSH_GOOGLE_CLIENT_ID="$QRSH_GOOGLE_CLIENT_ID"
+          --dart-define=QRSH_GOOGLE_SERVER_CLIENT_ID="$QRSH_GOOGLE_SERVER_CLIENT_ID"
 
       - name: Upload the installable APK
         uses: actions/upload-artifact@v4
@@ -247,7 +250,10 @@ jobs:
 
       # One ABI, so the download is the size of the app rather than the size of
       # three apps.
-      - run: flutter build apk --release --target-platform android-arm64 --dart-define-from-file=.env
+      - run: >-
+          flutter build apk --release --target-platform android-arm64
+          --dart-define=QRSH_GOOGLE_CLIENT_ID="$QRSH_GOOGLE_CLIENT_ID"
+          --dart-define=QRSH_GOOGLE_SERVER_CLIENT_ID="$QRSH_GOOGLE_SERVER_CLIENT_ID"
 
       # Empirical, not a reading of the workflow: the define has to be inside
       # the built binary, or the app runs with an empty string and refuses to
