@@ -46,6 +46,7 @@ class GoogleIdentityPlugin implements GoogleIdentityGateway {
   /// and shared. A failed attempt is forgotten so a retry can try again.
   static Future<GoogleIdentityPlugin> create({
     String? clientId,
+    String? serverClientId,
     Duration deadline = initDeadline,
   }) {
     final existing = _creating;
@@ -61,12 +62,18 @@ class GoogleIdentityPlugin implements GoogleIdentityGateway {
 
   static Future<GoogleIdentityPlugin> _initialize({
     String? clientId,
+    String? serverClientId,
     required Duration deadline,
   }) async {
     final signIn = GoogleSignIn.instance;
     await signIn
         .initialize(
           clientId: (clientId == null || clientId.isEmpty) ? null : clientId,
+          // Android refuses to initialise without this one, and it must be the
+          // Web client: the id token is issued to a server client.
+          serverClientId: (serverClientId == null || serverClientId.isEmpty)
+              ? null
+              : serverClientId,
         )
         .timeout(deadline);
     return GoogleIdentityPlugin._(signIn);

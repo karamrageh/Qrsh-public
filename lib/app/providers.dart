@@ -70,6 +70,7 @@ Future<AccountBackupService?> buildBackupService({
   final documents = await getApplicationDocumentsDirectory();
   final identity = await GoogleIdentityPlugin.create(
     clientId: googleOAuthClientId,
+    serverClientId: googleOAuthServerClientId,
   );
   final account = GoogleBackupAccount(identity: identity);
   return AccountBackupService(
