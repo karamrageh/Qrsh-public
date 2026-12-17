@@ -15,6 +15,7 @@ import '../../transactions/presentation/transactions_page.dart';
 import '../../wealth/presentation/wealth_page.dart';
 import '../domain/journey_progress.dart';
 import 'journey_sheets.dart';
+import 'stage_flourish.dart';
 
 /// رحلة: the record of what the user has done with money, and the evidence it
 /// is getting better.
@@ -375,67 +376,73 @@ class _StageBlock extends StatelessWidget {
     final nextIndex = index + 1;
     final completedOn = stage.completedOn;
 
-    return QrshCard(
-      key: const ValueKey('journey-stage'),
-      onTap: onOpenSheet,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(names[index], style: theme.textTheme.titleLarge),
-          const SizedBox(height: 2),
-          Text(
-            s.stagePosition(index + 1, names.length),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.spaceXs),
-          Text(
-            criteria[index],
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.spaceSm),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-                  child: LinearProgressIndicator(
-                    value: stage.fraction,
-                    minHeight: 6,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppDimensions.spaceSm),
-              Text(
-                s.daysOfTarget(stage.done, stage.target),
-                key: const ValueKey('journey-stage-numbers'),
-                style: AppTypography.number(size: 14),
-              ),
-            ],
-          ),
-          if (completedOn != null) ...[
-            const SizedBox(height: AppDimensions.spaceXs),
+    return StageFlourish(
+      completed: completedOn != null,
+      child: QrshCard(
+        key: const ValueKey('journey-stage'),
+        onTap: onOpenSheet,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(names[index], style: theme.textTheme.titleLarge),
+            const SizedBox(height: 2),
             Text(
-              s.journeyStageCompletedLine(index + 1, _date(s, completedOn)),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.tertiary,
-              ),
-            ),
-          ] else if (nextIndex < names.length) ...[
-            const SizedBox(height: AppDimensions.spaceXs),
-            Text(
-              s.journeyNextLine(names[nextIndex], criteria[nextIndex]),
+              s.stagePosition(index + 1, names.length),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Text(
+              criteria[index],
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusFull,
+                    ),
+                    child: LinearProgressIndicator(
+                      value: stage.fraction,
+                      minHeight: 6,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppDimensions.spaceSm),
+                Text(
+                  s.daysOfTarget(stage.done, stage.target),
+                  key: const ValueKey('journey-stage-numbers'),
+                  style: AppTypography.number(size: 14),
+                ),
+              ],
+            ),
+            if (completedOn != null) ...[
+              const SizedBox(height: AppDimensions.spaceXs),
+              Text(
+                s.journeyStageCompletedLine(index + 1, _date(s, completedOn)),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.tertiary,
+                ),
+              ),
+            ] else if (nextIndex < names.length) ...[
+              const SizedBox(height: AppDimensions.spaceXs),
+              Text(
+                s.journeyNextLine(names[nextIndex], criteria[nextIndex]),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
