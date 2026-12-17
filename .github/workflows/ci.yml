@@ -191,6 +191,13 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      # Configuration comes from the repository, never from source. An empty
+      # value is fine: the app builds and says what is missing.
+      - name: Write .env from the repository configuration
+        run: |
+          : > .env
+          echo "QRSH_GOOGLE_CLIENT_ID=${{ vars.QRSH_GOOGLE_CLIENT_ID }}" >> .env
+
       # One ABI, so the download is the size of the app rather than the size of
       # three apps.
       - run: flutter build apk --release --target-platform android-arm64 --dart-define-from-file=.env
