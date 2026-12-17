@@ -17,6 +17,7 @@ import 'package:qrsh/features/finance/finance_service.dart';
 class _Account implements BackupAccount {
   String? email;
   bool refuse = false;
+  BackupAccountRefused? refusal;
   int signInCalls = 0;
   int signOutCalls = 0;
 
@@ -26,7 +27,14 @@ class _Account implements BackupAccount {
   @override
   Future<String> signIn() async {
     signInCalls++;
-    if (refuse) throw const BackupAccountRefused('backed out');
+    final refused = refusal;
+    if (refused != null) throw refused;
+    if (refuse) {
+      throw const BackupAccountRefused(
+        'backed out',
+        kind: SignInRefusal.canceled,
+      );
+    }
     email = 'him@example.com';
     return email!;
   }
@@ -367,9 +375,39 @@ void main() {
       final signedOut = await service.signOut();
       expect(signedOut.signedInAs, isNull);
       expect(account.signOutCalls, 1);
-      expect(destination.files, isEmpty);
+      // Signing out forgets the account on this phone. The copy stays in the
+      // account, and nothing here deletes it.
+      expect(destination.files, isNotEmpty);
     },
   );
+
+  test('signing in writes the first copy without a second button', () async {
+    final service = await build();
+
+    final status = await service.signIn();
+
+    expect(status.signedInAs, 'him@example.com');
+    expect(status.failure, isNull);
+    expect(status.hasCopy, isTrue);
+    expect(destination.files[AccountBackupService.copyName], isNotNull);
+  });
+
+  test('a sign-in that fails says which problem it was', () async {
+    account.email = 'him@example.com';
+    account.refusal = const BackupAccountRefused(
+      'no network',
+      kind: SignInRefusal.noNetwork,
+    );
+    final service = await build();
+
+    expect((await service.signIn()).failure, BackupFailure.signInNoNetwork);
+
+    account.refusal = const BackupAccountRefused(
+      'access blocked',
+      kind: SignInRefusal.notAllowed,
+    );
+    expect((await service.signIn()).failure, BackupFailure.signInNotAllowed);
+  });
 
   test('backing out of the sign-in sheet is not a failure card', () async {
     account.refuse = true;

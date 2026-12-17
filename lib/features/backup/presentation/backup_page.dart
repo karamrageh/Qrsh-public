@@ -346,6 +346,9 @@ class _FailureCard extends StatelessWidget {
       BackupFailure.unreachable => strings.backupFailUnreachable,
       BackupFailure.unreadable => strings.backupFailUnreadable,
       BackupFailure.noCopy => strings.backupFailNoCopy,
+      BackupFailure.signInNoNetwork => strings.backupFailSignInNetwork,
+      BackupFailure.signInNotAllowed => strings.backupFailSignInNotAllowed,
+      BackupFailure.signInRefused => strings.backupFailSignInRefused,
       BackupFailure.unknown => strings.backupFailUnknown,
     };
 

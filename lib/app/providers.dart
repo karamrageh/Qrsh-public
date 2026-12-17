@@ -12,6 +12,7 @@ import '../core/settings/app_settings_controller.dart';
 import '../features/backup/data/drive_destination.dart';
 import '../features/backup/data/google_backup_account.dart';
 import '../features/backup/data/google_identity.dart';
+import '../features/backup/data/google_oauth.dart';
 import '../features/backup/domain/account_backup_service.dart';
 import '../features/finance/finance_service.dart';
 import '../features/identity/domain/identity_service.dart';
@@ -55,7 +56,7 @@ final backupServiceProvider = FutureProvider<AccountBackupService?>((
   final settings = ref.watch(settingsProvider);
   final documents = await getApplicationDocumentsDirectory();
   final identity = await GoogleIdentityPlugin.create(
-    clientId: const String.fromEnvironment('QRSH_GOOGLE_CLIENT_ID'),
+    clientId: googleAndroidClientId,
   );
   final account = GoogleBackupAccount(identity: identity);
   return AccountBackupService(

@@ -25,13 +25,32 @@ abstract interface class BackupAccount {
   Future<Map<String, String>> authorizationHeaders();
 }
 
+/// Why a sign-in did not happen. These are different problems with different
+/// fixes, so the screen says which one it was instead of one grey message.
+enum SignInRefusal {
+  /// He closed the sheet. Nothing to report.
+  canceled,
+
+  /// There was no connection to Google.
+  noNetwork,
+
+  /// Google refused the account: it is not on the app's test-user list, or the
+  /// permission was not granted.
+  notAllowed,
+
+  /// Google answered and would not sign him in for another reason.
+  refused,
+}
+
 /// The person closed the sign-in sheet, or the account could not be reached.
 class BackupAccountRefused implements Exception {
-  const BackupAccountRefused(this.reason);
+  const BackupAccountRefused(this.reason, {this.kind = SignInRefusal.refused});
+
   final String reason;
+  final SignInRefusal kind;
 
   @override
-  String toString() => 'BackupAccountRefused($reason)';
+  String toString() => 'BackupAccountRefused($reason, ${kind.name})';
 }
 
 /// The account needs the person present before it can authorize anything: a

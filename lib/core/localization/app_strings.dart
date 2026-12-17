@@ -82,6 +82,9 @@ class AppStrings {
   String get backupFailUnreachable => t('backupFailUnreachable');
   String get backupFailUnreadable => t('backupFailUnreadable');
   String get backupFailNoCopy => t('backupFailNoCopy');
+  String get backupFailSignInNetwork => t('backupFailSignInNetwork');
+  String get backupFailSignInNotAllowed => t('backupFailSignInNotAllowed');
+  String get backupFailSignInRefused => t('backupFailSignInRefused');
   String get backupFailUnknown => t('backupFailUnknown');
   String get backupOpen => t('backupOpen');
   String get creditTitle => t('creditTitle');
@@ -781,6 +784,13 @@ const Map<String, String> _en = {
       'Your account could not be reached. Check the connection and try again.',
   'backupFailUnreadable': 'That copy will not open.',
   'backupFailNoCopy': 'There is no copy in your account yet.',
+  'backupFailSignInNetwork':
+      'No connection to Google. Check the network and sign in again.',
+  'backupFailSignInNotAllowed':
+      'Google refused this account: it is not on the app\'s test list yet. Add '
+      'it as a test user, then sign in again.',
+  'backupFailSignInRefused':
+      'Google did not sign you in. Try again, and pick the same account.',
   'backupFailUnknown': 'Something unexpected went wrong. Try again.',
   'backupOpen': 'Backup',
 
@@ -1312,6 +1322,11 @@ const Map<String, String> _ar = {
   'backupFailUnreachable': 'مش قادر أوصل لحسابك. اتأكد من النت وجرّب تاني.',
   'backupFailUnreadable': 'النسخة دي مش بتتفتح.',
   'backupFailNoCopy': 'مفيش نسخة في حسابك لسه.',
+  'backupFailSignInNetwork':
+      'مفيش اتصال بـ Google. اتأكد من النت وسجّل الدخول تاني.',
+  'backupFailSignInNotAllowed': 'Google رفضت الحساب ده: لسه مش مضاف في قائمة المختبرين. ضيفه وبيحاول تاني.',
+  'backupFailSignInRefused':
+      'Google ما سجّلتش الدخول. جرّب تاني واختار نفس الحساب.',
   'backupFailUnknown': 'حصلت مشكلة مش متوقعة. جرّب تاني.',
   'backupOpen': 'النسخ الاحتياطي',
 

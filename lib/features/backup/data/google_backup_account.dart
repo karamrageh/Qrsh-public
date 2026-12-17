@@ -42,8 +42,45 @@ class GoogleBackupAccount implements BackupAccount {
     try {
       return await _identity.authenticate();
     } on GoogleSignInException catch (error) {
-      throw BackupAccountRefused(error.code.name);
+      throw BackupAccountRefused(
+        '${error.code.name}: ${error.description ?? ''}',
+        kind: refusalFor(error),
+      );
     }
+  }
+
+  /// Which of the three problems a sign-in failure is.
+  ///
+  /// The plugin has no code for "no network" or "not on the test list", so the
+  /// answer comes from its code and its own words. It is a pure function of the
+  /// exception on purpose: the screen's message is only as good as this, and a
+  /// wrong message here sends him looking in the wrong place.
+  static SignInRefusal refusalFor(GoogleSignInException error) {
+    if (error.code == GoogleSignInExceptionCode.canceled) {
+      return SignInRefusal.canceled;
+    }
+    final text = '${error.code.name} ${error.description ?? ''}'.toLowerCase();
+    if (text.contains('network') ||
+        text.contains('timeout') ||
+        text.contains('timed out') ||
+        text.contains('connection') ||
+        text.contains('unreachable') ||
+        text.contains('offline')) {
+      return SignInRefusal.noNetwork;
+    }
+    if (text.contains('access_denied') ||
+        text.contains('accessdenied') ||
+        text.contains('access blocked') ||
+        text.contains('accessblocked') ||
+        text.contains('not allowed') ||
+        text.contains('unauthorized') ||
+        text.contains('test user') ||
+        text.contains('403') ||
+        text.contains('invalid_client') ||
+        text.contains('unregistered')) {
+      return SignInRefusal.notAllowed;
+    }
+    return SignInRefusal.refused;
   }
 
   @override

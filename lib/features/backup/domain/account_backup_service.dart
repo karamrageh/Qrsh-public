@@ -29,6 +29,16 @@ enum BackupFailure {
   /// There is no copy to restore.
   noCopy,
 
+  /// Signing in failed because there was no connection to Google.
+  signInNoNetwork,
+
+  /// Google refused the account: not on the app's test-user list, or the
+  /// permission was not granted.
+  signInNotAllowed,
+
+  /// Google answered and would not sign him in.
+  signInRefused,
+
   /// Something the app did not expect. Named rather than swallowed, because a
   /// failure with no reason is what left the last screen stuck.
   unknown,
@@ -187,21 +197,41 @@ class AccountBackupService {
     return _status;
   }
 
-  /// Signs in and returns the account. A person backing out is not a failure
-  /// worth a red card, so the status keeps its last good state.
+  /// Signs in, and writes the first copy straight away.
+  ///
+  /// Nobody should have to press a second button after signing in: the point of
+  /// signing in is that the copy exists from that moment. A person backing out
+  /// is not a failure worth a red card, so the status keeps its last good state.
   Future<BackupStatus> signIn() async {
     try {
-      final email = await _account.signIn();
+      final email = await _account.signIn().timeout(_deadline);
       await _storage.write(lastEmailKey, email);
       _status = _status.copyWith(
         signedInAs: email,
         clearFailure: true,
         checkedAt: _clock(),
       );
-    } on BackupAccountRefused {
-      _status = _status.copyWith(checkedAt: _clock());
+    } on BackupAccountRefused catch (error) {
+      final failure = _failureFor(error.kind);
+      if (failure == null) {
+        // He closed the sheet: not a failure, and nothing to clear.
+        _status = _status.copyWith(checkedAt: _clock());
+        return _status;
+      }
+      return _record(failure: failure);
+    } on TimeoutException {
+      return _record(failure: BackupFailure.signInNoNetwork);
     }
-    return _status;
+    return _deadlined(_write);
+  }
+
+  static BackupFailure? _failureFor(SignInRefusal kind) {
+    return switch (kind) {
+      SignInRefusal.canceled => null,
+      SignInRefusal.noNetwork => BackupFailure.signInNoNetwork,
+      SignInRefusal.notAllowed => BackupFailure.signInNotAllowed,
+      SignInRefusal.refused => BackupFailure.signInRefused,
+    };
   }
 
   /// Forgets the account on this phone. The copy stays in the account.

@@ -28,7 +28,7 @@ class _Identity implements GoogleIdentityGateway {
   Future<String> authenticate() async {
     authenticateCalls++;
     if (refuse) {
-      throw GoogleSignInException(
+      throw const GoogleSignInException(
         code: GoogleSignInExceptionCode.canceled,
         description: 'backed out',
       );
@@ -94,6 +94,50 @@ void main() {
     await account.authorizationHeaders();
 
     expect(identity.askedScopes, [GoogleBackupAccount.appDataScope]);
+  });
+
+  test('a failure with no connection is named as one', () {
+    final kind = GoogleBackupAccount.refusalFor(
+      GoogleSignInException(
+        code: GoogleSignInExceptionCode.unknownError,
+        description: 'Unable to reach the network',
+      ),
+    );
+
+    expect(kind, SignInRefusal.noNetwork);
+  });
+
+  test('an account Google will not let in is named as that', () {
+    final kind = GoogleBackupAccount.refusalFor(
+      GoogleSignInException(
+        code: GoogleSignInExceptionCode.unknownError,
+        description: 'access_denied: the user is not on the test users list',
+      ),
+    );
+
+    expect(kind, SignInRefusal.notAllowed);
+  });
+
+  test('closing the sheet is not the same as being refused', () {
+    final kind = GoogleBackupAccount.refusalFor(
+      const GoogleSignInException(
+        code: GoogleSignInExceptionCode.canceled,
+        description: 'canceled',
+      ),
+    );
+
+    expect(kind, SignInRefusal.canceled);
+  });
+
+  test('anything else is Google refusing, and says so', () {
+    final kind = GoogleBackupAccount.refusalFor(
+      const GoogleSignInException(
+        code: GoogleSignInExceptionCode.providerConfigurationError,
+        description: 'something else entirely',
+      ),
+    );
+
+    expect(kind, SignInRefusal.refused);
   });
 
   test('no token without the person means a sign-in is needed', () async {
