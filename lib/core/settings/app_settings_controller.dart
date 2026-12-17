@@ -27,6 +27,7 @@ class AppSettingsController extends ChangeNotifier {
   static const String localeKey = 'qrsh.locale';
   static const String demoKey = 'qrsh.demo_data';
   static const String onboardingKey = 'qrsh.onboarding_complete';
+  static const String soundKey = 'qrsh.sound_enabled';
 
   final SettingsStorage _storage;
 
@@ -38,10 +39,16 @@ class AppSettingsController extends ChangeNotifier {
   bool _demoData = defaultDemoData;
   bool _onboardingComplete = false;
 
+  /// On by default: the sounds are quiet, one family, and only for things that
+  /// happened. Anyone who does not want them turns them off here, and the
+  /// device's silent mode silences them regardless.
+  bool _soundEnabled = true;
+
   ThemeMode get themeMode => _themeMode;
   Locale get locale => _locale;
   bool get demoData => _demoData;
   bool get onboardingComplete => _onboardingComplete;
+  bool get soundEnabled => _soundEnabled;
   AppStrings get strings => AppStrings(_locale);
 
   /// The same key/value store the settings use. Exposed so a service that
@@ -54,11 +61,13 @@ class AppSettingsController extends ChangeNotifier {
     final language = await _storage.read(localeKey);
     final demo = await _storage.read(demoKey);
     final onboarding = await _storage.read(onboardingKey);
+    final sound = await _storage.read(soundKey);
 
     _themeMode = themeModeFromString(theme) ?? ThemeMode.system;
     _locale = language == 'ar' ? const Locale('ar') : const Locale('en');
     _demoData = demo == null ? defaultDemoData : demo != 'false';
     _onboardingComplete = onboarding == 'true';
+    _soundEnabled = sound == null ? true : sound == 'true';
     notifyListeners();
   }
 
@@ -80,6 +89,12 @@ class AppSettingsController extends ChangeNotifier {
     _demoData = value;
     notifyListeners();
     await _storage.write(demoKey, value.toString());
+  }
+
+  Future<void> setSoundEnabled(bool value) async {
+    _soundEnabled = value;
+    notifyListeners();
+    await _storage.write(soundKey, value.toString());
   }
 
   Future<void> completeOnboarding() async {

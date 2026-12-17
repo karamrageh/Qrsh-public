@@ -13,6 +13,7 @@ import '../../../app/providers.dart';
 
 /// The switch that turns demonstration data on and off, on every screen.
 const demoDataSwitchKey = ValueKey('demo-data-switch');
+const soundSwitchKey = ValueKey('sound-switch');
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -116,6 +117,25 @@ class SettingsPage extends ConsumerWidget {
                             ? s.arabic
                             : s.english,
                         onTap: () => _pickLanguage(context, settings, s),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+
+                  _SettingsSection(
+                    title: s.soundSection,
+                    rows: [
+                      _SettingsRow(
+                        key: soundSwitchKey,
+                        icon: Icons.volume_up_outlined,
+                        title: s.soundTitle,
+                        subtitle: s.soundSubtitle,
+                        trailing: Switch(
+                          value: settings.soundEnabled,
+                          onChanged: settings.setSoundEnabled,
+                        ),
+                        onTap: () =>
+                            settings.setSoundEnabled(!settings.soundEnabled),
                       ),
                     ],
                   ),

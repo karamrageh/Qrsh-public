@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/app_motion.dart';
 import '../../core/design_tokens/design_tokens.dart';
 
 /// Reusable QRSH card with the approved calm surface treatment.
@@ -375,7 +376,7 @@ class QrshInlineError extends StatelessWidget {
 /// have an order of their own. Inside an Arabic paragraph the surrounding
 /// direction would otherwise reorder it, so the figure is isolated and always
 /// laid out LTR. The numerals stay Latin by design.
-class QrshMoneyText extends StatelessWidget {
+class QrshMoneyText extends StatefulWidget {
   const QrshMoneyText(
     this.text, {
     super.key,
@@ -390,20 +391,45 @@ class QrshMoneyText extends StatelessWidget {
   final String? semanticsLabel;
 
   @override
+  State<QrshMoneyText> createState() => _QrshMoneyTextState();
+}
+
+class _QrshMoneyTextState extends State<QrshMoneyText> {
+  @override
   Widget build(BuildContext context) {
+    final text = Text(
+      widget.text,
+      key: ValueKey(widget.text),
+      semanticsLabel: widget.semanticsLabel,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.start,
+      style: AppTypography.number(
+        size: widget.size,
+        color: widget.color ?? Theme.of(context).colorScheme.onSurface,
+      ),
+    );
+
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Text(
-        text,
-        semanticsLabel: semanticsLabel,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.start,
-        style: AppTypography.number(
-          size: size,
-          color: color ?? Theme.of(context).colorScheme.onSurface,
-        ),
-      ),
+      // A figure that changed says so: the new value comes in over 160ms while
+      // the old one leaves. It never counts up from zero, because the number
+      // that is true was never zero, and it always ends on the value itself.
+      child: AppMotion.reduce(context)
+          ? text
+          : AnimatedSwitcher(
+              duration: AppMotion.fast,
+              switchInCurve: AppMotion.curve,
+              switchOutCurve: AppMotion.curve,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.98, end: 1).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: text,
+            ),
     );
   }
 }

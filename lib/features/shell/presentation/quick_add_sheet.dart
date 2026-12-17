@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/sound/app_sound.dart';
+import '../../../core/sound/sound_service.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
@@ -238,6 +244,19 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       if (mounted) {
         Navigator.of(context).pop();
       }
+      // Something happened: a sound marks it, and the screen shows it too. It
+      // is not awaited - a sound must never hold up the screen it belongs to -
+      // and a transfer gets its own so the two are distinguishable with the
+      // phone in a pocket.
+      unawaited(
+        ref
+            .read(soundServiceProvider)
+            .play(
+              _operation == _OperationType.transfer
+                  ? AppSound.transfer
+                  : AppSound.recorded,
+            ),
+      );
     } on AccountNotFoundException {
       if (mounted) {
         setState(() => _submitError = s.accountNoLongerExists);

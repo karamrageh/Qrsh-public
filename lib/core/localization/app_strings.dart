@@ -84,6 +84,9 @@ class AppStrings {
   String get backupFailNoCopy => t('backupFailNoCopy');
   String get backupRetry => t('backupRetry');
   String get backupDetails => t('backupDetails');
+  String get soundSection => t('soundSection');
+  String get soundTitle => t('soundTitle');
+  String get soundSubtitle => t('soundSubtitle');
   String get backupFailNotConfigured => t('backupFailNotConfigured');
   String get backupFailedAt => t('backupFailedAt');
   String get backupStepLoad => t('backupStepLoad');
@@ -794,6 +797,12 @@ const Map<String, String> _en = {
   'backupFailNoCopy': 'There is no copy in your account yet.',
   'backupRetry': 'Try again',
   'backupDetails': 'Details',
+  'soundSection': 'Sound',
+  'soundTitle': 'Sounds for what happened',
+  'soundSubtitle':
+      'A short tone when a transaction is recorded, a transfer completes, a '
+      'goal is reached or a stage is completed. Nothing else makes a sound, and '
+      'the phone\'s silent mode silences these too.',
   'backupFailNotConfigured':
       'This build is missing its Google sign-in configuration, so signing in '
       'cannot work. That is a build problem, not something you did.',
@@ -1342,6 +1351,11 @@ const Map<String, String> _ar = {
   'backupFailNoCopy': 'مفيش نسخة في حسابك لسه.',
   'backupRetry': 'جرّب تاني',
   'backupDetails': 'تفاصيل',
+  'soundSection': 'الصوت',
+  'soundTitle': 'أصوات للأحداث',
+  'soundSubtitle':
+      'نغمة قصيرة لما تتسجل حركة، أو تخلص تحويلة، أو توصل لهدف، أو تخلص محطة. '
+      'مفيش صوت غير كده، والوضع الصامت في التليفون بيسكّتها برضه.',
   'backupFailNotConfigured':
       'النسخة دي من التطبيق ناقصها إعداد تسجيل الدخول، فتسجيل الدخول مش هينفع. '
       'دي مشكلة في البناء، مش حاجة عملتها.',
