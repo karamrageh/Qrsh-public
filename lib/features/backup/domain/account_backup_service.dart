@@ -39,6 +39,10 @@ enum BackupFailure {
   /// Google answered and would not sign him in.
   signInRefused,
 
+  /// This build carries no client ID, so signing in cannot work at all. A build
+  /// problem, not his: the screen says so in those words.
+  notConfigured,
+
   /// Something the app did not expect. Named rather than swallowed, because a
   /// failure with no reason is what left the last screen stuck.
   unknown,
@@ -135,6 +139,7 @@ class AccountBackupService {
     required String databasePath,
     DateTime Function()? clock,
     Duration deadline = const Duration(seconds: 20),
+    bool configured = true,
   }) : _database = database,
        _account = account,
        _destination = destination,
@@ -142,7 +147,8 @@ class AccountBackupService {
        _scratchDirectory = scratchDirectory,
        _databasePath = databasePath,
        _clock = clock ?? DateTime.now,
-       _deadline = deadline;
+       _deadline = deadline,
+       _configured = configured;
 
   /// The copy. One name, always the newest: a restore has nothing to choose
   /// between, and a phone that comes back from a lost install gets the latest
@@ -172,6 +178,10 @@ class AccountBackupService {
   /// this screen spun until the app was killed, and nobody could say why.
   final Duration _deadline;
 
+  /// False when the build carries no client IDs. Every entry point then says so
+  /// immediately rather than calling a plugin that is certain to refuse.
+  final bool _configured;
+
   BackupStatus _status = const BackupStatus();
   BackupStatus get status => _status;
 
@@ -183,6 +193,7 @@ class AccountBackupService {
   /// shows the last known state, with the reason the account could not be
   /// asked.
   Future<BackupStatus> load() async {
+    if (!_configured) return _record(failure: BackupFailure.notConfigured);
     final written = DateTime.tryParse(
       await _storage.read(lastWrittenKey) ?? '',
     );
@@ -232,6 +243,7 @@ class AccountBackupService {
   /// signing in is that the copy exists from that moment. A person backing out
   /// is not a failure worth a red card, so the status keeps its last good state.
   Future<BackupStatus> signIn() async {
+    if (!_configured) return _record(failure: BackupFailure.notConfigured);
     try {
       // No deadline on the interactive call: a chooser he takes a minute to
       // answer is not a network failure. The screen draws its own state either
@@ -284,6 +296,7 @@ class AccountBackupService {
 
   /// A copy the person asked for.
   Future<BackupStatus> backupNow() async {
+    if (!_configured) return _record(failure: BackupFailure.notConfigured);
     if (!_status.signedIn) {
       final email = await _safeCurrentEmail();
       if (email == null) return _record(failure: BackupFailure.notSignedIn);
@@ -295,6 +308,7 @@ class AccountBackupService {
   /// A copy written with nobody present. It never opens a sign-in sheet: with
   /// no account it records that it could not run, and the screen says so.
   Future<BackupStatus> backupAutomatically() async {
+    if (!_configured) return _record(failure: BackupFailure.notConfigured);
     final email = await _safeCurrentEmail();
     if (email == null) return _record(failure: BackupFailure.notSignedIn);
     return _deadlined(_write);

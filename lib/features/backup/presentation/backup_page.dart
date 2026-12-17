@@ -540,6 +540,7 @@ class _FailureCardState extends State<_FailureCard> {
       BackupFailure.signInNoNetwork => strings.backupFailSignInNetwork,
       BackupFailure.signInNotAllowed => strings.backupFailSignInNotAllowed,
       BackupFailure.signInRefused => strings.backupFailSignInRefused,
+      BackupFailure.notConfigured => strings.backupFailNotConfigured,
       BackupFailure.unknown => strings.backupFailUnknown,
     };
   }

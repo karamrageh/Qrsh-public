@@ -84,6 +84,7 @@ class AppStrings {
   String get backupFailNoCopy => t('backupFailNoCopy');
   String get backupRetry => t('backupRetry');
   String get backupDetails => t('backupDetails');
+  String get backupFailNotConfigured => t('backupFailNotConfigured');
   String get backupFailedAt => t('backupFailedAt');
   String get backupStepLoad => t('backupStepLoad');
   String get backupStepSignIn => t('backupStepSignIn');
@@ -793,6 +794,9 @@ const Map<String, String> _en = {
   'backupFailNoCopy': 'There is no copy in your account yet.',
   'backupRetry': 'Try again',
   'backupDetails': 'Details',
+  'backupFailNotConfigured':
+      'This build is missing its Google sign-in configuration, so signing in '
+      'cannot work. That is a build problem, not something you did.',
   'backupFailedAt': 'Failed while:',
   'backupStepLoad': 'loading the status',
   'backupStepSignIn': 'signing in',
@@ -1338,6 +1342,9 @@ const Map<String, String> _ar = {
   'backupFailNoCopy': 'مفيش نسخة في حسابك لسه.',
   'backupRetry': 'جرّب تاني',
   'backupDetails': 'تفاصيل',
+  'backupFailNotConfigured':
+      'النسخة دي من التطبيق ناقصها إعداد تسجيل الدخول، فتسجيل الدخول مش هينفع. '
+      'دي مشكلة في البناء، مش حاجة عملتها.',
   'backupFailedAt': 'فشل في:',
   'backupStepLoad': 'تحميل الحالة',
   'backupStepSignIn': 'تسجيل الدخول',

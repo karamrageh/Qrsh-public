@@ -68,6 +68,10 @@ Future<AccountBackupService?> buildBackupService({
 }) async {
   if (database == null) return null;
   final documents = await getApplicationDocumentsDirectory();
+  // A build without both client IDs cannot sign in at all. The service says so
+  // in words instead of letting Google refuse on his account's behalf.
+  final configured =
+      googleOAuthClientId.isNotEmpty && googleOAuthServerClientId.isNotEmpty;
   final identity = await GoogleIdentityPlugin.create(
     clientId: googleOAuthClientId,
     serverClientId: googleOAuthServerClientId,
@@ -80,6 +84,7 @@ Future<AccountBackupService?> buildBackupService({
     storage: storage,
     scratchDirectory: documents.path,
     databasePath: backupDatabasePath(documents.path),
+    configured: configured,
   );
 }
 
