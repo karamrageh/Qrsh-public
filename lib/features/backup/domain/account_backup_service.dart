@@ -44,6 +44,10 @@ enum BackupFailure {
   unknown,
 }
 
+/// Which step failed. The screen says this out loud, and the retry button
+/// repeats that step rather than starting the whole screen again.
+enum BackupStep { load, signIn, write, restore }
+
 /// What the app knows about the copy in the account.
 class BackupStatus {
   const BackupStatus({
@@ -51,6 +55,8 @@ class BackupStatus {
     this.lastWrittenAt,
     this.lastSizeBytes,
     this.failure,
+    this.failedStep,
+    this.details,
     this.checkedAt,
   });
 
@@ -67,6 +73,16 @@ class BackupStatus {
   /// Why the last attempt failed. Null after a success.
   final BackupFailure? failure;
 
+  /// Which step failed: loading, signing in, writing the copy, restoring.
+  final BackupStep? failedStep;
+
+  /// The exception's own words, short and raw.
+  ///
+  /// He is the only tester and he cannot debug what he cannot see: this is what
+  /// he screenshots when something goes wrong, and it is what turns "it did not
+  /// work" into a line someone can act on.
+  final String? details;
+
   /// When the account was last asked, so the screen can be honest about how
   /// current what it is showing is.
   final DateTime? checkedAt;
@@ -80,6 +96,8 @@ class BackupStatus {
     DateTime? lastWrittenAt,
     int? lastSizeBytes,
     BackupFailure? failure,
+    BackupStep? failedStep,
+    String? details,
     bool clearFailure = false,
     DateTime? checkedAt,
   }) {
@@ -88,6 +106,8 @@ class BackupStatus {
       lastWrittenAt: lastWrittenAt ?? this.lastWrittenAt,
       lastSizeBytes: lastSizeBytes ?? this.lastSizeBytes,
       failure: clearFailure ? null : (failure ?? this.failure),
+      failedStep: clearFailure ? null : (failedStep ?? this.failedStep),
+      details: clearFailure ? null : (details ?? this.details),
       checkedAt: checkedAt ?? this.checkedAt,
     );
   }
@@ -178,11 +198,16 @@ class AccountBackupService {
     }
 
     RemoteCopy? remote;
+    String? loadDetails;
     if (email != null) {
       try {
         remote = await _destination.describe(copyName).timeout(_deadline);
-      } on Object {
+      } on Object catch (error) {
+        // The copy's store could not be asked. That is a named state, not a
+        // silent zero: the screen says it could not reach the store, and the
+        // line under it carries the exception's own words.
         remote = null;
+        loadDetails = _describe(error);
       }
     }
 
@@ -190,7 +215,11 @@ class AccountBackupService {
       signedInAs: email,
       lastWrittenAt: remote?.modifiedAt ?? written,
       lastSizeBytes: remote?.sizeBytes ?? size,
-      failure: failure,
+      failure: loadDetails == null ? failure : BackupFailure.unreachable,
+      failedStep: loadDetails == null
+          ? (failure == null ? null : BackupStep.load)
+          : BackupStep.load,
+      details: loadDetails,
       checkedAt: _clock(),
     );
     if (email != null) await _storage.write(lastEmailKey, email);
@@ -221,7 +250,17 @@ class AccountBackupService {
         _status = _status.copyWith(checkedAt: _clock());
         return _status;
       }
-      return _record(failure: failure);
+      return _record(
+        failure: failure,
+        step: BackupStep.signIn,
+        details: _describe(error),
+      );
+    } on Object catch (error) {
+      return _record(
+        failure: BackupFailure.signInRefused,
+        step: BackupStep.signIn,
+        details: _describe(error),
+      );
     }
     return _deadlined(_write);
   }
@@ -296,15 +335,43 @@ class AccountBackupService {
       final sealed = await BackupSeal.seal(payload: databaseBytes, key: key);
       await _destination.put(copyName, sealed);
       return await _record(writtenAt: _clock(), sizeBytes: sealed.length);
-    } on BackupAccountNeedsSignIn {
-      return _record(failure: BackupFailure.needsSignIn);
-    } on BackupDestinationUnavailable {
-      return _record(failure: BackupFailure.unreachable);
-    } on CopyUnreadable {
-      return _record(failure: BackupFailure.unreadable);
-    } on Object {
-      return _record(failure: BackupFailure.unknown);
+    } on BackupAccountNeedsSignIn catch (error) {
+      return _record(
+        failure: BackupFailure.needsSignIn,
+        step: BackupStep.write,
+        details: _describe(error),
+      );
+    } on BackupDestinationUnavailable catch (error) {
+      return _record(
+        failure: BackupFailure.unreachable,
+        step: BackupStep.write,
+        details: _describe(error),
+      );
+    } on CopyUnreadable catch (error) {
+      return _record(
+        failure: BackupFailure.unreadable,
+        step: BackupStep.write,
+        details: _describe(error),
+      );
+    } on Object catch (error) {
+      return _record(
+        failure: BackupFailure.unknown,
+        step: BackupStep.write,
+        details: _describe(error),
+      );
     }
+  }
+
+  /// The exception's own words, on one short line.
+  ///
+  /// Raw on purpose: this is what he sends when something fails, and a tidy
+  /// sentence here would be a worse bug report than the exception's own text.
+  static String _describe(Object error) {
+    final text = error is TimeoutException
+        ? 'TimeoutException: no answer from ${error.message}'
+        : '$error';
+    final oneLine = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return oneLine.length <= 300 ? oneLine : '${oneLine.substring(0, 300)}...';
   }
 
   /// The key a new copy is written with. The key already in the account wins,
@@ -330,8 +397,12 @@ class AccountBackupService {
   Future<String?> restore() async {
     try {
       return await _restore().timeout(_deadline);
-    } on TimeoutException {
-      await _record(failure: BackupFailure.unreachable);
+    } on TimeoutException catch (error) {
+      await _record(
+        failure: BackupFailure.unreachable,
+        step: BackupStep.restore,
+        details: _describe(error),
+      );
       return null;
     }
   }
@@ -341,11 +412,19 @@ class AccountBackupService {
       final keyFile = await _destination.get(keyName);
       final copy = await _destination.get(copyName);
       if (copy == null) {
-        await _record(failure: BackupFailure.noCopy);
+        await _record(
+          failure: BackupFailure.noCopy,
+          step: BackupStep.restore,
+          details: 'no $copyName in the store',
+        );
         return null;
       }
       if (keyFile == null) {
-        await _record(failure: BackupFailure.unreadable);
+        await _record(
+          failure: BackupFailure.unreadable,
+          step: BackupStep.restore,
+          details: 'no $keyName beside it',
+        );
         return null;
       }
       final databaseBytes = await BackupSeal.open(
@@ -355,17 +434,33 @@ class AccountBackupService {
       await DatabaseFile.write(databaseBytes, _databasePath);
       await _record(writtenAt: _clock(), sizeBytes: copy.length);
       return _databasePath;
-    } on BackupAccountNeedsSignIn {
-      await _record(failure: BackupFailure.needsSignIn);
+    } on BackupAccountNeedsSignIn catch (error) {
+      await _record(
+        failure: BackupFailure.needsSignIn,
+        step: BackupStep.restore,
+        details: _describe(error),
+      );
       return null;
-    } on BackupDestinationUnavailable {
-      await _record(failure: BackupFailure.unreachable);
+    } on BackupDestinationUnavailable catch (error) {
+      await _record(
+        failure: BackupFailure.unreachable,
+        step: BackupStep.restore,
+        details: _describe(error),
+      );
       return null;
-    } on CopyUnreadable {
-      await _record(failure: BackupFailure.unreadable);
+    } on CopyUnreadable catch (error) {
+      await _record(
+        failure: BackupFailure.unreadable,
+        step: BackupStep.restore,
+        details: _describe(error),
+      );
       return null;
-    } on Object {
-      await _record(failure: BackupFailure.unknown);
+    } on Object catch (error) {
+      await _record(
+        failure: BackupFailure.unknown,
+        step: BackupStep.restore,
+        details: _describe(error),
+      );
       return null;
     }
   }
@@ -390,12 +485,16 @@ class AccountBackupService {
     DateTime? writtenAt,
     int? sizeBytes,
     BackupFailure? failure,
+    BackupStep? step,
+    String? details,
   }) async {
     _status = BackupStatus(
       signedInAs: _status.signedInAs,
       lastWrittenAt: writtenAt ?? _status.lastWrittenAt,
       lastSizeBytes: sizeBytes ?? _status.lastSizeBytes,
       failure: failure,
+      failedStep: failure == null ? null : step,
+      details: failure == null ? null : details,
       checkedAt: _clock(),
     );
     if (writtenAt != null) {

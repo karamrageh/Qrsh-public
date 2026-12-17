@@ -50,7 +50,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   /// Set when the screen could not get a state at all: the service never came
   /// up, or the account never answered. The screen draws this as a card with a
   /// retry, never as a spinner.
-  BackupFailure? _bootFailure;
+  BackupStatus? _bootProblem;
 
   @override
   void didChangeDependencies() {
@@ -64,7 +64,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     if (mounted) {
       setState(() {
         _status = null;
-        _bootFailure = null;
+        _bootProblem = null;
       });
     }
     final injected = widget.service;
@@ -75,14 +75,20 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           .timeout(widget.readyDeadline);
       if (!mounted) return;
       if (service == null) {
-        setState(() => _bootFailure = BackupFailure.unknown);
+        setState(() => _bootProblem = _boot(BackupFailure.unknown, null));
         return;
       }
       await _load(service);
-    } on TimeoutException {
-      if (mounted) setState(() => _bootFailure = BackupFailure.unreachable);
-    } on Object {
-      if (mounted) setState(() => _bootFailure = BackupFailure.unknown);
+    } on TimeoutException catch (error) {
+      if (mounted) {
+        setState(
+          () => _bootProblem = _boot(BackupFailure.unreachable, '$error'),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _bootProblem = _boot(BackupFailure.unknown, '$error'));
+      }
     }
   }
 
@@ -91,10 +97,41 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     try {
       final status = await service.load().timeout(widget.readyDeadline);
       if (mounted) setState(() => _status = status);
-    } on TimeoutException {
-      if (mounted) setState(() => _bootFailure = BackupFailure.unreachable);
-    } on Object {
-      if (mounted) setState(() => _bootFailure = BackupFailure.unknown);
+    } on TimeoutException catch (error) {
+      if (mounted) {
+        setState(
+          () => _bootProblem = _boot(BackupFailure.unreachable, '$error'),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _bootProblem = _boot(BackupFailure.unknown, '$error'));
+      }
+    }
+  }
+
+  /// A problem with the screen itself rather than with the copy: it carries the
+  /// step so the card can say what it was doing, and the words so he can send
+  /// them.
+  BackupStatus _boot(BackupFailure failure, String? details) => BackupStatus(
+    failure: failure,
+    failedStep: BackupStep.load,
+    details: details,
+  );
+
+  /// Repeats the step that failed, rather than starting the screen over: a copy
+  /// that failed to write does not need the status read again.
+  void _retryStep(BackupStatus status) {
+    switch (status.failedStep) {
+      case BackupStep.signIn:
+        _signIn();
+      case BackupStep.write:
+        _backupNow();
+      case BackupStep.restore:
+        _restore();
+      case BackupStep.load:
+      case null:
+        _retry();
     }
   }
 
@@ -210,13 +247,11 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 children: [
                   Text(s.backupIntro, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: AppDimensions.spaceLg),
-                  if (status == null && _bootFailure != null) ...[
-                    _FailureCard(failure: _bootFailure!, strings: s),
-                    const SizedBox(height: AppDimensions.spaceMd),
-                    QrshPrimaryButton(
-                      key: const ValueKey('backup-retry'),
-                      label: s.backupRetry,
-                      onPressed: _retry,
+                  if (status == null && _bootProblem != null) ...[
+                    _FailureCard(
+                      status: _bootProblem!,
+                      strings: s,
+                      onRetry: _retry,
                     ),
                   ] else if (status == null)
                     QrshLoadingState(label: s.backupTitle)
@@ -239,7 +274,11 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                       ),
                     if (status.failure != null) ...[
                       const SizedBox(height: AppDimensions.spaceMd),
-                      _FailureCard(failure: status.failure!, strings: s),
+                      _FailureCard(
+                        status: status,
+                        strings: s,
+                        onRetry: _busy ? null : () => _retryStep(status),
+                      ),
                     ],
                     const SizedBox(height: AppDimensions.spaceMd),
                     _WhatCard(strings: s),
@@ -391,16 +430,108 @@ class _CopyCard extends StatelessWidget {
   }
 }
 
-class _FailureCard extends StatelessWidget {
-  const _FailureCard({required this.failure, required this.strings});
+/// What went wrong, which step it was, and the raw line underneath.
+///
+/// The named sentence is for reading; the step is for knowing where to look;
+/// the details are for sending to someone who can fix it. All three exist
+/// because "something unexpected happened" was all the last version could say,
+/// and that is not a bug report.
+class _FailureCard extends StatefulWidget {
+  const _FailureCard({
+    required this.status,
+    required this.strings,
+    required this.onRetry,
+  });
 
-  final BackupFailure failure;
+  final BackupStatus status;
   final AppStrings strings;
+  final VoidCallback? onRetry;
+
+  @override
+  State<_FailureCard> createState() => _FailureCardState();
+}
+
+class _FailureCardState extends State<_FailureCard> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final message = switch (failure) {
+    final strings = widget.strings;
+    final status = widget.status;
+    final failure = status.failure ?? BackupFailure.unknown;
+    final details = status.details;
+
+    return QrshCard(
+      key: const ValueKey('backup-failure'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.error_outline, color: theme.colorScheme.error),
+              const SizedBox(width: AppDimensions.spaceSm),
+              Expanded(
+                child: Text(
+                  _messageFor(failure, strings),
+                  key: const ValueKey('backup-failure-message'),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+          if (status.failedStep != null) ...[
+            const SizedBox(height: AppDimensions.spaceXs),
+            Text(
+              '${strings.backupFailedAt} ${_stepLabel(status.failedStep!, strings)}',
+              key: const ValueKey('backup-failure-step'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          if (details != null && details.isNotEmpty) ...[
+            const SizedBox(height: AppDimensions.spaceXs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey('backup-details-toggle'),
+                onPressed: () => setState(() => _open = !_open),
+                child: Text(strings.backupDetails),
+              ),
+            ),
+            if (_open)
+              SelectableText(
+                details,
+                key: const ValueKey('backup-details'),
+                textDirection: TextDirection.ltr,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontFamily: 'monospace',
+                  fontFamilyFallback: const ['monospace'],
+                ),
+              ),
+          ],
+          const SizedBox(height: AppDimensions.spaceSm),
+          QrshPrimaryButton(
+            key: const ValueKey('backup-retry'),
+            label: strings.backupRetry,
+            onPressed: widget.onRetry,
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _stepLabel(BackupStep step, AppStrings strings) {
+    return switch (step) {
+      BackupStep.load => strings.backupStepLoad,
+      BackupStep.signIn => strings.backupStepSignIn,
+      BackupStep.write => strings.backupStepWrite,
+      BackupStep.restore => strings.backupStepRestore,
+    };
+  }
+
+  static String _messageFor(BackupFailure failure, AppStrings strings) {
+    return switch (failure) {
       BackupFailure.notSignedIn => strings.backupFailNotSignedIn,
       BackupFailure.needsSignIn => strings.backupFailNeedsSignIn,
       BackupFailure.unreachable => strings.backupFailUnreachable,
@@ -411,18 +542,6 @@ class _FailureCard extends StatelessWidget {
       BackupFailure.signInRefused => strings.backupFailSignInRefused,
       BackupFailure.unknown => strings.backupFailUnknown,
     };
-
-    return QrshCard(
-      key: const ValueKey('backup-failure'),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.error_outline, color: theme.colorScheme.error),
-          const SizedBox(width: AppDimensions.spaceSm),
-          Expanded(child: Text(message, style: theme.textTheme.bodyMedium)),
-        ],
-      ),
-    );
   }
 }
 

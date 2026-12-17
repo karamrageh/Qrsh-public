@@ -328,6 +328,47 @@ void main() {
     expect(status.hasCopy, isFalse);
   });
 
+  test('a failure names the step and keeps the words', () async {
+    account.email = 'him@example.com';
+    final service = await build();
+    await service.load();
+    destination.offline = true;
+
+    final status = await service.backupNow();
+
+    expect(status.failure, BackupFailure.unreachable);
+    expect(status.failedStep, BackupStep.write);
+    // The exception's own text, so the screen can show it verbatim.
+    expect(status.details, contains('offline'));
+  });
+
+  test('a load that cannot reach the store says so, and why', () async {
+    account.email = 'him@example.com';
+    destination.offline = true;
+    final service = await build();
+
+    final status = await service.load();
+
+    expect(status.failure, BackupFailure.unreachable);
+    expect(status.failedStep, BackupStep.load);
+    expect(status.details, contains('offline'));
+  });
+
+  test('a success clears the step and the words with the failure', () async {
+    account.email = 'him@example.com';
+    final service = await build();
+    await service.load();
+    destination.offline = true;
+    await service.backupNow();
+
+    destination.offline = false;
+    final status = await service.backupNow();
+
+    expect(status.failure, isNull);
+    expect(status.failedStep, isNull);
+    expect(status.details, isNull);
+  });
+
   test('a copy is written by itself when the last one is old', () async {
     account.email = 'him@example.com';
     final service = await build();

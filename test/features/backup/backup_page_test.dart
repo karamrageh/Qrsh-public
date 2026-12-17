@@ -194,6 +194,58 @@ void main() {
     expect(find.textContaining('connection'), findsOneWidget);
   });
 
+  testWidgets('a failure shows the step and the raw line behind details', (
+    tester,
+  ) async {
+    final service = _Service({
+      'load': const BackupStatus(
+        signedInAs: 'him@example.com',
+        failure: BackupFailure.unreachable,
+        failedStep: BackupStep.write,
+        details: 'BackupDestinationUnavailable: could not look for copy: 403',
+      ),
+    });
+    await pump(tester, service);
+
+    expect(
+      find.byKey(const ValueKey('backup-failure-message')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('writing the copy'), findsOneWidget);
+    // Closed until he asks for it.
+    expect(find.byKey(const ValueKey('backup-details')), findsNothing);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('backup-details-toggle')),
+    );
+    await tester.tap(find.byKey(const ValueKey('backup-details-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('backup-details')), findsOneWidget);
+    expect(find.textContaining('403'), findsOneWidget);
+  });
+
+  testWidgets('retry repeats the step that failed, not the whole screen', (
+    tester,
+  ) async {
+    final service = _Service({
+      'load': const BackupStatus(
+        signedInAs: 'him@example.com',
+        failure: BackupFailure.unreachable,
+        failedStep: BackupStep.write,
+        details: 'offline',
+      ),
+    });
+    await pump(tester, service);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('backup-retry')));
+    await tester.tap(find.byKey(const ValueKey('backup-retry')));
+    await tester.pumpAndSettle();
+
+    // A failed write retried is a write, not a reload of the status.
+    expect(service.calls, ['backupNow']);
+  });
+
   testWidgets('a load that never answers still draws a card and a retry', (
     tester,
   ) async {
