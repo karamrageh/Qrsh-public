@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/motion/app_motion.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 
 /// The front door.
@@ -10,7 +11,9 @@ import '../../../shared/widgets/qrsh_widgets.dart';
 /// that fills in behind them. It adds no delay of its own: the app shows it
 /// only while initialisation is genuinely incomplete.
 ///
-/// One 600ms fade, no motion that can stutter on a cold start.
+/// The mark settles in over 400ms and the name follows it: one arrival, the
+/// same curve as the rest of the app, and nothing that can stutter on a cold
+/// start. Reduced motion shows both at once.
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
 
@@ -22,7 +25,7 @@ class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 600),
+    duration: AppMotion.slow,
   );
 
   @override
@@ -49,9 +52,18 @@ class _SplashPageState extends State<SplashPage>
             : FadeTransition(
                 opacity: CurvedAnimation(
                   parent: _controller,
-                  curve: const Cubic(0.2, 0, 0, 1),
+                  curve: AppMotion.curve,
                 ),
-                child: const QrshWordmark(),
+                child: ScaleTransition(
+                  key: const ValueKey('splash-scale'),
+                  scale: Tween<double>(begin: 0.94, end: 1).animate(
+                    CurvedAnimation(
+                      parent: _controller,
+                      curve: AppMotion.curve,
+                    ),
+                  ),
+                  child: const QrshWordmark(),
+                ),
               ),
       ),
       bottomNavigationBar: SafeArea(
