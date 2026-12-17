@@ -57,6 +57,15 @@ So the value is not reaching Dart. Everything up to the binary looks right.
 4. **The installed APK is older than the fix.** The refusal was reported twice;
    the second report may predate the build that carried both IDs.
 
+## First result, 17 December, 22:07
+
+The new check failed on run 50143162406, but that failure proves nothing yet:
+the first version of the check grepped the APK itself, and the Dart code lives
+in `libapp.so`, which is compressed inside it. A compressed archive always
+answers "not found". The check now extracts the APK and greps `libapp.so`,
+which is the only place the folded string can be. The next release run answers
+the question properly.
+
 ## What to do when this is picked up
 
 1. Read the result of "Check the client IDs reached the binary" on the newest
