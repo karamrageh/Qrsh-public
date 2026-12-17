@@ -24,25 +24,30 @@ class _AutomaticBackupState extends ConsumerState<AutomaticBackup> {
   bool _started = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    final injected = widget.service;
-    if (injected != null) {
-      injected.backupIfDue();
-      return;
+  Widget build(BuildContext context) {
+    if (!_started) {
+      _started = true;
+      // After the frame, never during mount: a backup is the least important
+      // thing happening while the app opens, and reading a provider mid-mount
+      // is how this widget once crashed the app on its first screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _run());
     }
-    // A backup is never a reason for the app to fail to open: whatever goes
-    // wrong here is the backup screen's business, not the shell's.
-    ref
-        .read(backupServiceProvider.future)
-        .then((service) async {
-          await service?.backupIfDue();
-        })
-        .catchError((Object _) {});
+    return const SizedBox.shrink();
   }
 
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Future<void> _run() async {
+    try {
+      final injected = widget.service;
+      if (injected != null) {
+        await injected.backupIfDue();
+        return;
+      }
+      if (!mounted) return;
+      final service = await ref.read(backupServiceProvider.future);
+      await service?.backupIfDue();
+    } on Object {
+      // Whatever goes wrong here is the backup screen's business, never the
+      // shell's: a failed automatic copy must not take the app down with it.
+    }
+  }
 }

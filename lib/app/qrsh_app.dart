@@ -130,6 +130,15 @@ class _QrshAppState extends State<QrshApp> {
               (ref) => _identity,
               disposeNotifier: false,
             ),
+            // The backup service is built here, from the services this widget
+            // owns, so nothing below has to read a provider that only exists in
+            // this scope.
+            backupServiceProvider.overrideWith(
+              (ref) => buildBackupService(
+                database: _finance.database,
+                storage: _settings.storage,
+              ),
+            ),
           ],
           child: MaterialApp(
             title: 'QRSH',

@@ -7,8 +7,10 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/persistence/app_database.dart';
 import '../core/persistence/app_database_factory.dart';
 import '../core/settings/app_settings_controller.dart';
+import '../core/settings/settings_storage.dart';
 import '../features/backup/data/drive_destination.dart';
 import '../features/backup/data/google_backup_account.dart';
 import '../features/backup/data/google_identity.dart';
@@ -43,17 +45,28 @@ final identityProvider = ChangeNotifierProvider<IdentityService>(
   ),
 );
 
-/// The backup service, once the database and the documents directory are
-/// known. Null when the app is running without a durable database (a preview,
-/// or a test that only exercises screens), which is why it is nullable rather
-/// than throwing: a screen with no database has nothing to back up.
-final backupServiceProvider = FutureProvider<AccountBackupService?>((
-  ref,
-) async {
-  final finance = ref.watch(financeProvider);
-  final database = finance.database;
+/// The backup service.
+///
+/// The default is null, not a throw and not a construction: this provider is
+/// read by widgets that may mount in a scope the root widget has not overridden
+/// (a preview route, a test, the shell before the app is ready), and a provider
+/// that throws when it cannot build turns every one of those into a crash. The
+/// root widget overrides it with the real service, built from the services it
+/// owns.
+///
+/// It deliberately reads no other provider: a dependency that only exists under
+/// an override must not be reachable from a widget that can mount without it.
+final backupServiceProvider = FutureProvider<AccountBackupService?>(
+  (ref) async => null,
+);
+
+/// Builds the real backup service. Called by the root widget, which is the only
+/// place that owns the database, the settings and the documents directory.
+Future<AccountBackupService?> buildBackupService({
+  required AppDatabase? database,
+  required SettingsStorage storage,
+}) async {
   if (database == null) return null;
-  final settings = ref.watch(settingsProvider);
   final documents = await getApplicationDocumentsDirectory();
   final identity = await GoogleIdentityPlugin.create(
     clientId: googleOAuthClientId,
@@ -63,11 +76,11 @@ final backupServiceProvider = FutureProvider<AccountBackupService?>((
     database: database,
     account: account,
     destination: DriveDestination(client: http.Client(), account: account),
-    storage: settings.storage,
+    storage: storage,
     scratchDirectory: documents.path,
     databasePath: backupDatabasePath(documents.path),
   );
-});
+}
 
 /// Where drift_flutter keeps the ledger on this platform: the documents
 /// directory and the database name from [FinanceDatabaseFactory], with the
