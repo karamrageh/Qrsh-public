@@ -13,6 +13,17 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Public identifiers, not secrets. The Android client names the app for the
+# Android platform, which verifies it by package name and signing certificate;
+# the Web client is what google_sign_in requires on Android before it will
+# initialise. No client secret belongs in this file or anywhere else in the app:
+# anything compiled into an APK can be read out of it, so a flow that needs a
+# secret needs a server. A repository variable of the same name, when one
+# exists, wins over these defaults.
+env:
+  QRSH_GOOGLE_CLIENT_ID: 565855725530-p7jjesjfc7msulb67s1drsp8tb7a1i0a.apps.googleusercontent.com
+  QRSH_GOOGLE_SERVER_CLIENT_ID: 565855725530-in94la0huqg59ebns3mfjoh6s11fu559.apps.googleusercontent.com
+
 jobs:
   format:
     name: Dart format
@@ -124,11 +135,28 @@ jobs:
       # public (an OAuth client ID is not a secret); it lives here so that no
       # environment value is written into code. An empty variable is fine: the
       # app builds and says what is missing.
+      # Configuration comes from here or from a repository variable, never from
+      # source. A build with either value missing cannot sign in, so it fails
+      # here rather than reaching a phone and refusing after a tap.
       - name: Write .env from the repository configuration
         run: |
+          set -euo pipefail
+          ANDROID="${{ vars.QRSH_GOOGLE_CLIENT_ID }}"
+          SERVER="${{ vars.QRSH_GOOGLE_SERVER_CLIENT_ID }}"
+          ANDROID="${ANDROID:-$QRSH_GOOGLE_CLIENT_ID}"
+          SERVER="${SERVER:-$QRSH_GOOGLE_SERVER_CLIENT_ID}"
+          if [ -z "$ANDROID" ]; then
+            echo "::error::QRSH_GOOGLE_CLIENT_ID is empty: a build without it cannot sign in."
+            exit 1
+          fi
+          if [ -z "$SERVER" ]; then
+            echo "::error::QRSH_GOOGLE_SERVER_CLIENT_ID is empty: Android sign-in requires the Web client."
+            exit 1
+          fi
           : > .env
-          echo "QRSH_GOOGLE_CLIENT_ID=${{ vars.QRSH_GOOGLE_CLIENT_ID }}" >> .env
-          echo "QRSH_GOOGLE_SERVER_CLIENT_ID=${{ vars.QRSH_GOOGLE_SERVER_CLIENT_ID }}" >> .env
+          echo "QRSH_GOOGLE_CLIENT_ID=$ANDROID" >> .env
+          echo "QRSH_GOOGLE_SERVER_CLIENT_ID=$SERVER" >> .env
+          echo "Configuration written for both clients."
 
       - run: flutter build apk --debug --dart-define-from-file=.env
 
@@ -194,11 +222,28 @@ jobs:
 
       # Configuration comes from the repository, never from source. An empty
       # value is fine: the app builds and says what is missing.
+      # Configuration comes from here or from a repository variable, never from
+      # source. A build with either value missing cannot sign in, so it fails
+      # here rather than reaching a phone and refusing after a tap.
       - name: Write .env from the repository configuration
         run: |
+          set -euo pipefail
+          ANDROID="${{ vars.QRSH_GOOGLE_CLIENT_ID }}"
+          SERVER="${{ vars.QRSH_GOOGLE_SERVER_CLIENT_ID }}"
+          ANDROID="${ANDROID:-$QRSH_GOOGLE_CLIENT_ID}"
+          SERVER="${SERVER:-$QRSH_GOOGLE_SERVER_CLIENT_ID}"
+          if [ -z "$ANDROID" ]; then
+            echo "::error::QRSH_GOOGLE_CLIENT_ID is empty: a build without it cannot sign in."
+            exit 1
+          fi
+          if [ -z "$SERVER" ]; then
+            echo "::error::QRSH_GOOGLE_SERVER_CLIENT_ID is empty: Android sign-in requires the Web client."
+            exit 1
+          fi
           : > .env
-          echo "QRSH_GOOGLE_CLIENT_ID=${{ vars.QRSH_GOOGLE_CLIENT_ID }}" >> .env
-          echo "QRSH_GOOGLE_SERVER_CLIENT_ID=${{ vars.QRSH_GOOGLE_SERVER_CLIENT_ID }}" >> .env
+          echo "QRSH_GOOGLE_CLIENT_ID=$ANDROID" >> .env
+          echo "QRSH_GOOGLE_SERVER_CLIENT_ID=$SERVER" >> .env
+          echo "Configuration written for both clients."
 
       # One ABI, so the download is the size of the app rather than the size of
       # three apps.
