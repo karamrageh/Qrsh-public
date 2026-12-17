@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,10 +19,23 @@ import '../domain/account_backup_service.dart';
 /// to the same account gets it back. There is no folder to pick and no code to
 /// keep.
 class BackupPage extends ConsumerStatefulWidget {
-  const BackupPage({super.key, this.service});
+  const BackupPage({
+    super.key,
+    this.service,
+    this.readyDeadline = const Duration(seconds: 12),
+  });
 
   /// Injected by tests. In the app the service comes from the provider graph.
   final AccountBackupService? service;
+
+  /// The longest this screen may wait for anything before it draws a state.
+  ///
+  /// The deadline is the screen's own, not only the service's: a future that
+  /// never completes anywhere under this screen - the plugin setting itself up,
+  /// the service being built, the account being asked - must end in a card he
+  /// can read and a button he can press. A spinner with nothing behind it is
+  /// the defect this screen has now been twice.
+  final Duration readyDeadline;
 
   @override
   ConsumerState<BackupPage> createState() => _BackupPageState();
@@ -30,27 +45,64 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   AccountBackupService? _service;
   BackupStatus? _status;
   bool _busy = false;
-  bool _loadStarted = false;
+  bool _started = false;
+
+  /// Set when the screen could not get a state at all: the service never came
+  /// up, or the account never answered. The screen draws this as a card with a
+  /// retry, never as a spinner.
+  BackupFailure? _bootFailure;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_loadStarted) return;
-    _loadStarted = true;
-    final injected = widget.service;
-    if (injected != null) {
-      _load(injected);
-    } else {
-      ref.read(backupServiceProvider.future).then((service) {
-        if (service != null && mounted) _load(service);
+    if (_started) return;
+    _started = true;
+    _start();
+  }
+
+  Future<void> _start() async {
+    if (mounted) {
+      setState(() {
+        _status = null;
+        _bootFailure = null;
       });
+    }
+    final injected = widget.service;
+    if (injected != null) return _load(injected);
+    try {
+      final service = await ref
+          .read(backupServiceProvider.future)
+          .timeout(widget.readyDeadline);
+      if (!mounted) return;
+      if (service == null) {
+        setState(() => _bootFailure = BackupFailure.unknown);
+        return;
+      }
+      await _load(service);
+    } on TimeoutException {
+      if (mounted) setState(() => _bootFailure = BackupFailure.unreachable);
+    } on Object {
+      if (mounted) setState(() => _bootFailure = BackupFailure.unknown);
     }
   }
 
   Future<void> _load(AccountBackupService service) async {
     _service = service;
-    final status = await service.load();
-    if (mounted) setState(() => _status = status);
+    try {
+      final status = await service.load().timeout(widget.readyDeadline);
+      if (mounted) setState(() => _status = status);
+    } on TimeoutException {
+      if (mounted) setState(() => _bootFailure = BackupFailure.unreachable);
+    } on Object {
+      if (mounted) setState(() => _bootFailure = BackupFailure.unknown);
+    }
+  }
+
+  /// Tries the whole start again, from the provider down. The service is thrown
+  /// away first so a plugin that failed to set itself up gets a fresh attempt.
+  void _retry() {
+    ref.invalidate(backupServiceProvider);
+    _start();
   }
 
   Future<void> _run(
@@ -158,7 +210,15 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 children: [
                   Text(s.backupIntro, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: AppDimensions.spaceLg),
-                  if (status == null)
+                  if (status == null && _bootFailure != null) ...[
+                    _FailureCard(failure: _bootFailure!, strings: s),
+                    const SizedBox(height: AppDimensions.spaceMd),
+                    QrshPrimaryButton(
+                      key: const ValueKey('backup-retry'),
+                      label: s.backupRetry,
+                      onPressed: _retry,
+                    ),
+                  ] else if (status == null)
                     QrshLoadingState(label: s.backupTitle)
                   else ...[
                     _AccountCard(

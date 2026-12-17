@@ -82,6 +82,7 @@ class AppStrings {
   String get backupFailUnreachable => t('backupFailUnreachable');
   String get backupFailUnreadable => t('backupFailUnreadable');
   String get backupFailNoCopy => t('backupFailNoCopy');
+  String get backupRetry => t('backupRetry');
   String get backupFailSignInNetwork => t('backupFailSignInNetwork');
   String get backupFailSignInNotAllowed => t('backupFailSignInNotAllowed');
   String get backupFailSignInRefused => t('backupFailSignInRefused');
@@ -784,6 +785,7 @@ const Map<String, String> _en = {
       'Your account could not be reached. Check the connection and try again.',
   'backupFailUnreadable': 'That copy will not open.',
   'backupFailNoCopy': 'There is no copy in your account yet.',
+  'backupRetry': 'Try again',
   'backupFailSignInNetwork':
       'No connection to Google. Check the network and sign in again.',
   'backupFailSignInNotAllowed':
@@ -1322,6 +1324,7 @@ const Map<String, String> _ar = {
   'backupFailUnreachable': 'مش قادر أوصل لحسابك. اتأكد من النت وجرّب تاني.',
   'backupFailUnreadable': 'النسخة دي مش بتتفتح.',
   'backupFailNoCopy': 'مفيش نسخة في حسابك لسه.',
+  'backupRetry': 'جرّب تاني',
   'backupFailSignInNetwork':
       'مفيش اتصال بـ Google. اتأكد من النت وسجّل الدخول تاني.',
   'backupFailSignInNotAllowed': 'Google رفضت الحساب ده: لسه مش مضاف في قائمة المختبرين. ضيفه وبيحاول تاني.',

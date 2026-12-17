@@ -204,7 +204,10 @@ class AccountBackupService {
   /// is not a failure worth a red card, so the status keeps its last good state.
   Future<BackupStatus> signIn() async {
     try {
-      final email = await _account.signIn().timeout(_deadline);
+      // No deadline on the interactive call: a chooser he takes a minute to
+      // answer is not a network failure. The screen draws its own state either
+      // way, so a stuck sheet cannot leave it blank.
+      final email = await _account.signIn();
       await _storage.write(lastEmailKey, email);
       _status = _status.copyWith(
         signedInAs: email,
@@ -219,8 +222,6 @@ class AccountBackupService {
         return _status;
       }
       return _record(failure: failure);
-    } on TimeoutException {
-      return _record(failure: BackupFailure.signInNoNetwork);
     }
     return _deadlined(_write);
   }

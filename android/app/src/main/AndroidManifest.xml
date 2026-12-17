@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The backup is a copy in the person's own Google account, so the app
+         talks to Google. Without this the release build has no network at all:
+         Flutter only adds it to the debug and profile manifests, which is why
+         this was missing from the build he installed. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="QRSH"
         android:name="${applicationName}"

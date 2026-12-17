@@ -120,7 +120,16 @@ jobs:
 
       # A debug build is deliberately unsigned for release and installs on a
       # phone with "install unknown apps" allowed. It is not a store build.
-      - run: flutter build apk --debug
+      # Configuration comes from the repository, never from source. The value is
+      # public (an OAuth client ID is not a secret); it lives here so that no
+      # environment value is written into code. An empty variable is fine: the
+      # app builds and says what is missing.
+      - name: Write .env from the repository configuration
+        run: |
+          : > .env
+          echo "QRSH_GOOGLE_CLIENT_ID=${{ vars.QRSH_GOOGLE_CLIENT_ID }}" >> .env
+
+      - run: flutter build apk --debug --dart-define-from-file=.env
 
       - name: Upload the installable APK
         uses: actions/upload-artifact@v4
@@ -184,7 +193,7 @@ jobs:
 
       # One ABI, so the download is the size of the app rather than the size of
       # three apps.
-      - run: flutter build apk --release --target-platform android-arm64
+      - run: flutter build apk --release --target-platform android-arm64 --dart-define-from-file=.env
 
       - name: Upload the arm64 release APK
         uses: actions/upload-artifact@v4

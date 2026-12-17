@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -7,12 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/localization/app_localizations.dart';
+import 'package:qrsh/app/providers.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/features/backup/domain/account_backup_service.dart';
 import 'package:qrsh/features/backup/domain/backup_account.dart';
 import 'package:qrsh/features/backup/domain/backup_destination.dart';
 import 'package:qrsh/features/backup/presentation/backup_page.dart';
+import 'package:qrsh/shared/widgets/qrsh_widgets.dart';
 
 class _Account implements BackupAccount {
   String? email;
@@ -78,6 +81,14 @@ class _Service extends AccountBackupService {
     calls.add('backupNow');
     return answers['backupNow'] ?? answers['load']!;
   }
+}
+
+/// A service that is built but never answers: the state his screenshot showed.
+class _HangingService extends _Service {
+  _HangingService() : super({'load': const BackupStatus()});
+
+  @override
+  Future<BackupStatus> load() => Completer<BackupStatus>().future;
 }
 
 void main() {
@@ -181,6 +192,72 @@ void main() {
 
     expect(find.byKey(const ValueKey('backup-failure')), findsOneWidget);
     expect(find.textContaining('connection'), findsOneWidget);
+  });
+
+  testWidgets('a load that never answers still draws a card and a retry', (
+    tester,
+  ) async {
+    final service = _HangingService();
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            fl.GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            AppLocalizations(),
+          ],
+          home: BackupPage(
+            service: service,
+            readyDeadline: const Duration(milliseconds: 50),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // Still waiting, and that is allowed to be a spinner only for this long.
+    expect(find.byType(QrshLoadingState), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
+    // The deadline passed: the screen is a card and a button, never a spinner.
+    expect(find.byType(QrshLoadingState), findsNothing);
+    expect(find.byKey(const ValueKey('backup-failure')), findsOneWidget);
+    expect(find.byKey(const ValueKey('backup-retry')), findsOneWidget);
+  });
+
+  testWidgets('a service that never comes up is a card, not a spinner', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          // The exact defect he hit: the service is never built.
+          backupServiceProvider.overrideWith(
+            (ref) => Completer<AccountBackupService?>().future,
+          ),
+        ],
+        child: MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            fl.GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            AppLocalizations(),
+          ],
+          home: const BackupPage(readyDeadline: Duration(milliseconds: 50)),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QrshLoadingState), findsNothing);
+    expect(find.byKey(const ValueKey('backup-failure')), findsOneWidget);
+    expect(find.byKey(const ValueKey('backup-retry')), findsOneWidget);
   });
 
   testWidgets('at a larger text scale nothing overflows', (tester) async {

@@ -63,3 +63,6 @@ artifacts/*.zip
 *.hprof
 
 graphify-out/
+
+# Local configuration: real values, never committed.
+.env

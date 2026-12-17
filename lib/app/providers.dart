@@ -56,7 +56,7 @@ final backupServiceProvider = FutureProvider<AccountBackupService?>((
   final settings = ref.watch(settingsProvider);
   final documents = await getApplicationDocumentsDirectory();
   final identity = await GoogleIdentityPlugin.create(
-    clientId: googleAndroidClientId,
+    clientId: googleOAuthClientId,
   );
   final account = GoogleBackupAccount(identity: identity);
   return AccountBackupService(
