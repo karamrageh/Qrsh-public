@@ -7,25 +7,27 @@ import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
-import '../domain/backup_envelope.dart';
-import '../domain/backup_service.dart';
+import '../domain/account_backup_service.dart';
 
 /// The backup screen.
 ///
-/// It shows the state [BackupService] owns and calls it; it computes no figure
-/// of its own. A backup that silently stops is worse than none, so "no backup
-/// yet" and "backups have stopped" are as loud as the good state.
+/// It shows the state [AccountBackupService] owns and calls it; it computes no
+/// figure of its own. The model is the one everybody already knows: sign in
+/// once, the copy goes to your own account by itself, and a new phone signed in
+/// to the same account gets it back. There is no folder to pick and no code to
+/// keep.
 class BackupPage extends ConsumerStatefulWidget {
   const BackupPage({super.key, this.service});
 
   /// Injected by tests. In the app the service comes from the provider graph.
-  final BackupService? service;
+  final AccountBackupService? service;
 
   @override
   ConsumerState<BackupPage> createState() => _BackupPageState();
 }
 
 class _BackupPageState extends ConsumerState<BackupPage> {
+  AccountBackupService? _service;
   BackupStatus? _status;
   bool _busy = false;
   bool _loadStarted = false;
@@ -35,8 +37,6 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     super.didChangeDependencies();
     if (_loadStarted) return;
     _loadStarted = true;
-    // The service is a future in the app (it needs the documents directory) and
-    // a value in tests, so it is resolved once here rather than in build.
     final injected = widget.service;
     if (injected != null) {
       _load(injected);
@@ -47,12 +47,94 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     }
   }
 
-  BackupService? _service;
-
-  Future<void> _load(BackupService service) async {
+  Future<void> _load(AccountBackupService service) async {
     _service = service;
     final status = await service.load();
     if (mounted) setState(() => _status = status);
+  }
+
+  Future<void> _run(
+    Future<BackupStatus> Function(AccountBackupService) work,
+  ) async {
+    final service = _service;
+    if (service == null || _busy) return;
+    setState(() => _busy = true);
+    final status = await work(service);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _status = status;
+    });
+  }
+
+  Future<void> _signIn() => _run((service) => service.signIn());
+
+  Future<void> _signOut() => _run((service) => service.signOut());
+
+  Future<void> _backupNow() async {
+    await _run((service) => service.backupNow());
+    if (!mounted) return;
+    final failure = _status?.failure;
+    _say(failure == null ? AppLocalizations.of(context).backupDone : null);
+  }
+
+  Future<void> _restore() async {
+    final s = AppLocalizations.of(context);
+    final service = _service;
+    if (service == null || _busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.backupRestore),
+        content: Text(s.backupRestoreBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(s.backupCancel),
+          ),
+          FilledButton(
+            key: const ValueKey('backup-restore-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s.backupRestoreConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    // The database holds the file a restore replaces: close it first, or the
+    // write lands under an open connection and appears to do nothing.
+    await ref.read(financeProvider).close();
+    final path = await service.restore();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _status = service.status;
+    });
+    if (path != null) await _showReopen(s.backupRestored);
+  }
+
+  Future<void> _showReopen(String message) {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        content: Text(message),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).backupCancel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _say(String? message) {
+    if (message == null) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -79,40 +161,28 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                   if (status == null)
                     QrshLoadingState(label: s.backupTitle)
                   else ...[
-                    _StatusCard(status: status, strings: s),
-                    const SizedBox(height: AppDimensions.spaceMd),
-                    _FolderCard(
+                    _AccountCard(
                       status: status,
                       strings: s,
-                      onChoose: _busy ? null : _chooseFolder,
+                      busy: _busy,
+                      onSignIn: _signIn,
+                      onSignOut: _signOut,
                     ),
                     const SizedBox(height: AppDimensions.spaceMd),
-                    QrshPrimaryButton(
-                      key: const ValueKey('backup-now'),
-                      label: s.backupNow,
-                      onPressed: _busy ? null : _backupNow,
-                    ),
-                    const SizedBox(height: AppDimensions.spaceSm),
-                    QrshSecondaryButton(
-                      key: const ValueKey('backup-restore'),
-                      label: s.backupRestore,
-                      onPressed: _busy ? null : _restore,
-                    ),
-                    const SizedBox(height: AppDimensions.spaceLg),
-                    Text(
-                      s.backupWhatIsIn,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    if (status.signedIn)
+                      _CopyCard(
+                        status: status,
+                        strings: s,
+                        busy: _busy,
+                        onBackup: _backupNow,
+                        onRestore: _restore,
                       ),
-                    ),
-                    const SizedBox(height: AppDimensions.spaceXs),
-                    Text(
-                      s.backupWhatIsOut,
-                      key: const ValueKey('backup-what-is-out'),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    if (status.failure != null) ...[
+                      const SizedBox(height: AppDimensions.spaceMd),
+                      _FailureCard(failure: status.failure!, strings: s),
+                    ],
+                    const SizedBox(height: AppDimensions.spaceMd),
+                    _WhatCard(strings: s),
                   ],
                 ],
               ),
@@ -122,244 +192,137 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       ),
     );
   }
-
-  Future<void> _chooseFolder() async {
-    final service = _service;
-    if (service == null) return;
-    final granted = await service.chooseFolder();
-    if (!mounted) return;
-    await _load(service);
-    if (!granted && mounted) _say(AppLocalizations.of(context).backupStopped);
-  }
-
-  /// The first backup shows the recovery code once. It is generated here, shown
-  /// here, and never stored: this dialog is the only time he will see it.
-  Future<void> _backupNow() async {
-    final service = _service;
-    if (service == null) return;
-    final s = AppLocalizations.of(context);
-    final passphrase = TextEditingController();
-    final code = BackupEnvelope.generateRecoveryCode();
-    var saved = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          final ready = saved && passphrase.text.trim().isNotEmpty;
-          return AlertDialog(
-            title: Text(s.backupNow),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  QrshTextField(
-                    controller: passphrase,
-                    label: s.backupPassphrase,
-                  ),
-                  const SizedBox(height: AppDimensions.spaceXs),
-                  Text(
-                    s.backupPassphraseHint,
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: AppDimensions.spaceMd),
-                  Text(
-                    s.backupRecoveryCode,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: AppDimensions.spaceXs),
-                  SelectableText(
-                    code,
-                    key: const ValueKey('backup-recovery-code'),
-                    style: AppTypography.number(size: 18),
-                  ),
-                  const SizedBox(height: AppDimensions.spaceXs),
-                  Text(
-                    s.backupRecoveryBody,
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  CheckboxListTile(
-                    key: const ValueKey('backup-recovery-saved'),
-                    value: saved,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(s.backupRecoverySaved),
-                    onChanged: (value) =>
-                        setDialogState(() => saved = value ?? false),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(s.close),
-              ),
-              FilledButton(
-                onPressed: ready
-                    ? () {
-                        Navigator.pop(context);
-                        _runBackup(passphrase.text, code);
-                      }
-                    : null,
-                child: Text(s.save),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  /// Writes the backup the dialog asked for. Separate from the dialog so the
-  /// dialog's only job is to collect the secret and show the code once.
-  Future<void> _runBackup(String passphrase, String code) async {
-    final service = _service;
-    if (service == null) return;
-    final s = AppLocalizations.of(context);
-    setState(() => _busy = true);
-    final status = await service.backupNow(
-      passphrase: passphrase,
-      recoveryCode: code,
-    );
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _status = status;
-    });
-    _say(status.lastError == null ? s.backupDone : s.backupFailed);
-  }
-
-  Future<void> _restore() async {
-    final service = _service;
-    if (service == null) return;
-    final s = AppLocalizations.of(context);
-    final names = await service.listBackups();
-    if (!mounted) return;
-    if (names.isEmpty) {
-      _say(s.backupNoBackups);
-      return;
-    }
-
-    final chosen = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(s.backupOpenBackup),
-        children: [
-          for (final name in names)
-            SimpleDialogOption(
-              key: ValueKey('backup-file-$name'),
-              onPressed: () => Navigator.pop(context, name),
-              child: Text(name),
-            ),
-        ],
-      ),
-    );
-    if (chosen == null || !mounted) return;
-
-    final secret = TextEditingController();
-    final kind = await showDialog<BackupSecret>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.backupWhichSecret),
-        content: QrshTextField(controller: secret, label: s.backupPassphrase),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, BackupSecret.recoveryCode),
-            child: Text(s.backupRecoveryCode),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, BackupSecret.passphrase),
-            child: Text(s.backupPassphrase),
-          ),
-        ],
-      ),
-    );
-    if (kind == null || !mounted) return;
-
-    setState(() => _busy = true);
-    try {
-      final file = await service.readBackup(chosen);
-      if (file == null) throw const BackupUnreadable('missing file');
-      final bytes = await service.openBackup(
-        file: file,
-        secret: secret.text,
-        kind: kind,
-      );
-      await service.restore(databaseBytes: bytes);
-      if (mounted) _say(s.backupRestored);
-    } on BackupUnreadable {
-      if (mounted) _say(s.backupFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _say(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
 }
 
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.status, required this.strings});
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.status,
+    required this.strings,
+    required this.busy,
+    required this.onSignIn,
+    required this.onSignOut,
+  });
 
   final BackupStatus status;
   final AppStrings strings;
+  final bool busy;
+  final VoidCallback onSignIn;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = strings;
-    final written = status.lastWrittenAt;
+    final signedIn = status.signedIn;
 
-    if (written == null) {
-      return QrshCard(
-        key: const ValueKey('backup-never'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.backupNever, style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppDimensions.spaceXs),
+    return QrshCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                signedIn ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+                color: signedIn
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: AppDimensions.spaceSm),
+              Expanded(
+                child: Text(
+                  strings.backupAccount,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppDimensions.spaceSm),
+          if (signedIn) ...[
             Text(
-              s.backupNeverBody,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              '${strings.backupSignedIn} ${status.signedInAs}',
+              key: const ValueKey('backup-account'),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey('backup-sign-out'),
+                onPressed: busy ? null : onSignOut,
+                child: Text(strings.backupSignOut),
               ),
             ),
+          ] else ...[
+            Text(strings.backupSignInBody, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: AppDimensions.spaceMd),
+            QrshPrimaryButton(
+              key: const ValueKey('backup-sign-in'),
+              label: strings.backupSignIn,
+              onPressed: busy ? null : onSignIn,
+            ),
           ],
-        ),
-      );
-    }
+        ],
+      ),
+    );
+  }
+}
 
-    final size = status.lastSizeBytes;
-    final date = AppFinanceFormat.date(written, locale: s.locale);
+class _CopyCard extends StatelessWidget {
+  const _CopyCard({
+    required this.status,
+    required this.strings,
+    required this.busy,
+    required this.onBackup,
+    required this.onRestore,
+  });
+
+  final BackupStatus status;
+  final AppStrings strings;
+  final bool busy;
+  final VoidCallback onBackup;
+  final VoidCallback onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasCopy = status.hasCopy;
+
     return QrshCard(
       key: const ValueKey('backup-status'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            s.backupLast,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.spaceXs),
-          Text(
-            size == null ? date : s.backupLastLine(date, '$size B'),
-            key: const ValueKey('backup-last-line'),
-            style: theme.textTheme.titleSmall,
-          ),
-          if (!status.automaticPossible) ...[
-            const SizedBox(height: AppDimensions.spaceXs),
+          Text(strings.backupCopyTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppDimensions.spaceSm),
+          if (hasCopy)
             Text(
-              s.backupAutomaticUnavailable,
-              key: const ValueKey('backup-automatic-unavailable'),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              strings.backupLastLine(
+                _when(status.lastWrittenAt!),
+                _size(status.lastSizeBytes ?? 0),
               ),
+              key: const ValueKey('backup-last'),
+              style: theme.textTheme.bodyMedium,
+            )
+          else ...[
+            Text(
+              strings.backupCopyNever,
+              key: const ValueKey('backup-never'),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Text(strings.backupCopyNeverBody, style: theme.textTheme.bodySmall),
+          ],
+          const SizedBox(height: AppDimensions.spaceMd),
+          QrshPrimaryButton(
+            key: const ValueKey('backup-now'),
+            label: strings.backupNow,
+            onPressed: busy ? null : onBackup,
+          ),
+          if (hasCopy) ...[
+            const SizedBox(height: AppDimensions.spaceSm),
+            OutlinedButton(
+              key: const ValueKey('backup-restore'),
+              onPressed: busy ? null : onRestore,
+              child: Text(strings.backupRestore),
             ),
           ],
         ],
@@ -368,58 +331,78 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-class _FolderCard extends StatelessWidget {
-  const _FolderCard({
-    required this.status,
-    required this.strings,
-    required this.onChoose,
-  });
+class _FailureCard extends StatelessWidget {
+  const _FailureCard({required this.failure, required this.strings});
 
-  final BackupStatus status;
+  final BackupFailure failure;
   final AppStrings strings;
-  final VoidCallback? onChoose;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = strings;
+    final message = switch (failure) {
+      BackupFailure.notSignedIn => strings.backupFailNotSignedIn,
+      BackupFailure.needsSignIn => strings.backupFailNeedsSignIn,
+      BackupFailure.unreachable => strings.backupFailUnreachable,
+      BackupFailure.unreadable => strings.backupFailUnreadable,
+      BackupFailure.noCopy => strings.backupFailNoCopy,
+      BackupFailure.unknown => strings.backupFailUnknown,
+    };
+
     return QrshCard(
-      key: const ValueKey('backup-folder'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      key: const ValueKey('backup-failure'),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            s.backupFolder,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.spaceXs),
-          Text(
-            status.folderGranted ? s.backupFolderGranted : s.backupFolderNone,
-            style: theme.textTheme.titleSmall,
-          ),
-          if (!status.folderGranted) ...[
-            const SizedBox(height: AppDimensions.spaceXs),
-            Text(
-              s.backupStopped,
-              key: const ValueKey('backup-stopped'),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.spaceSm),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: QrshSecondaryButton(
-                key: const ValueKey('backup-choose-folder'),
-                label: s.backupChooseFolder,
-                onPressed: onChoose,
-              ),
-            ),
-          ],
+          Icon(Icons.error_outline, color: theme.colorScheme.error),
+          const SizedBox(width: AppDimensions.spaceSm),
+          Expanded(child: Text(message, style: theme.textTheme.bodyMedium)),
         ],
       ),
     );
   }
+}
+
+class _WhatCard extends StatelessWidget {
+  const _WhatCard({required this.strings});
+
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return QrshCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(strings.backupWhatIsIn, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(strings.backupWhatIsOut, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppDimensions.spaceSm),
+          Text(
+            strings.backupEncryption,
+            key: const ValueKey('backup-encryption'),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The copy's time, as a person reads it: the date the app already uses, then
+/// the clock time. Local time on purpose: he compares it to his own day.
+String _when(DateTime at) {
+  final hour = at.hour.toString().padLeft(2, '0');
+  final minute = at.minute.toString().padLeft(2, '0');
+  return '${AppFinanceFormat.date(at)} $hour:$minute';
+}
+
+/// A size a person can judge: bytes only while they are small, then KB, then MB.
+String _size(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  final kb = bytes / 1024;
+  if (kb < 1024) return '${kb.toStringAsFixed(0)} KB';
+  return '${(kb / 1024).toStringAsFixed(1)} MB';
 }

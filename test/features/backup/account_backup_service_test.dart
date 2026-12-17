@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -48,10 +49,12 @@ class _Destination implements BackupDestination {
   final Map<String, Uint8List> files = {};
   final Map<String, DateTime> times = {};
   bool offline = false;
+  bool hang = false;
   int puts = 0;
 
   @override
   Future<RemoteCopy?> describe(String name) async {
+    if (hang) return Completer<RemoteCopy?>().future;
     if (offline) throw const BackupDestinationUnavailable('offline');
     final bytes = files[name];
     if (bytes == null) return null;
@@ -64,6 +67,7 @@ class _Destination implements BackupDestination {
 
   @override
   Future<Uint8List?> get(String name) async {
+    if (hang) return Completer<Uint8List?>().future;
     if (offline) throw const BackupDestinationUnavailable('offline');
     return files[name];
   }
@@ -270,6 +274,50 @@ void main() {
 
     expect(restored, isNull);
     expect(service.status.failure, BackupFailure.unreadable);
+  });
+
+  test(
+    'a copy that never answers fails with a reason, not a spinner',
+    () async {
+      account.email = 'him@example.com';
+      final service = AccountBackupService(
+        database: database,
+        account: account,
+        destination: destination,
+        storage: storage,
+        scratchDirectory: scratch.path,
+        databasePath: '${scratch.path}/live.db',
+        clock: () => DateTime(2026, 12, 17, 9, 30),
+        deadline: const Duration(milliseconds: 50),
+      );
+      await service.load();
+      destination.hang = true;
+
+      final status = await service.backupNow();
+
+      // The screen shows a reason he can read and report. It never spins.
+      expect(status.failure, BackupFailure.unreachable);
+    },
+  );
+
+  test('a screen that opens while the account hangs still opens', () async {
+    account.email = 'him@example.com';
+    destination.hang = true;
+    final service = AccountBackupService(
+      database: database,
+      account: account,
+      destination: destination,
+      storage: storage,
+      scratchDirectory: scratch.path,
+      databasePath: '${scratch.path}/live.db',
+      clock: () => DateTime(2026, 12, 17, 9, 30),
+      deadline: const Duration(milliseconds: 50),
+    );
+
+    final status = await service.load();
+
+    expect(status.signedInAs, 'him@example.com');
+    expect(status.hasCopy, isFalse);
   });
 
   test(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import '../../../core/persistence/app_database.dart';
@@ -103,13 +104,15 @@ class AccountBackupService {
     required String scratchDirectory,
     required String databasePath,
     DateTime Function()? clock,
+    Duration deadline = const Duration(seconds: 20),
   }) : _database = database,
        _account = account,
        _destination = destination,
        _storage = storage,
        _scratchDirectory = scratchDirectory,
        _databasePath = databasePath,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _deadline = deadline;
 
   /// The copy. One name, always the newest: a restore has nothing to choose
   /// between, and a phone that comes back from a lost install gets the latest
@@ -134,6 +137,11 @@ class AccountBackupService {
   final String _databasePath;
   final DateTime Function() _clock;
 
+  /// The longest any outside call may take. A screen that waits forever is
+  /// worse than one that shows an error: with no deadline the last version of
+  /// this screen spun until the app was killed, and nobody could say why.
+  final Duration _deadline;
+
   BackupStatus _status = const BackupStatus();
   BackupStatus get status => _status;
 
@@ -154,7 +162,7 @@ class AccountBackupService {
 
     String? email;
     try {
-      email = await _account.currentEmail();
+      email = await _account.currentEmail().timeout(_deadline);
     } on Object {
       email = storedEmail;
     }
@@ -162,7 +170,7 @@ class AccountBackupService {
     RemoteCopy? remote;
     if (email != null) {
       try {
-        remote = await _destination.describe(copyName);
+        remote = await _destination.describe(copyName).timeout(_deadline);
       } on Object {
         remote = null;
       }
@@ -211,7 +219,7 @@ class AccountBackupService {
       if (email == null) return _record(failure: BackupFailure.notSignedIn);
       _status = _status.copyWith(signedInAs: email);
     }
-    return _write();
+    return _deadlined(_write);
   }
 
   /// A copy written with nobody present. It never opens a sign-in sheet: with
@@ -219,7 +227,17 @@ class AccountBackupService {
   Future<BackupStatus> backupAutomatically() async {
     final email = await _safeCurrentEmail();
     if (email == null) return _record(failure: BackupFailure.notSignedIn);
-    return _write();
+    return _deadlined(_write);
+  }
+
+  /// Runs [work] under the deadline. A call that never answers becomes a named
+  /// failure instead of a spinner nobody can explain.
+  Future<BackupStatus> _deadlined(Future<BackupStatus> Function() work) async {
+    try {
+      return await work().timeout(_deadline);
+    } on TimeoutException {
+      return _record(failure: BackupFailure.unreachable);
+    }
   }
 
   Future<BackupStatus> _write() async {
@@ -264,6 +282,15 @@ class AccountBackupService {
   /// copy, a key that does not fit and a file that cannot be opened all come
   /// back as [BackupFailure] on the status.
   Future<String?> restore() async {
+    try {
+      return await _restore().timeout(_deadline);
+    } on TimeoutException {
+      await _record(failure: BackupFailure.unreachable);
+      return null;
+    }
+  }
+
+  Future<String?> _restore() async {
     try {
       final keyFile = await _destination.get(keyName);
       final copy = await _destination.get(copyName);

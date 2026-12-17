@@ -58,30 +58,31 @@ class AppStrings {
   String get periodNoMovements => t('periodNoMovements');
   String get backupTitle => t('backupTitle');
   String get backupIntro => t('backupIntro');
-  String get backupNever => t('backupNever');
-  String get backupNeverBody => t('backupNeverBody');
+  String get backupAccount => t('backupAccount');
+  String get backupSignInBody => t('backupSignInBody');
+  String get backupSignIn => t('backupSignIn');
+  String get backupSignedIn => t('backupSignedIn');
+  String get backupSignOut => t('backupSignOut');
+  String get backupCopyTitle => t('backupCopyTitle');
+  String get backupCopyNever => t('backupCopyNever');
+  String get backupCopyNeverBody => t('backupCopyNeverBody');
   String get backupLast => t('backupLast');
   String get backupNow => t('backupNow');
-  String get backupFolder => t('backupFolder');
-  String get backupFolderNone => t('backupFolderNone');
-  String get backupFolderGranted => t('backupFolderGranted');
-  String get backupChooseFolder => t('backupChooseFolder');
-  String get backupStopped => t('backupStopped');
-  String get backupAutomaticUnavailable => t('backupAutomaticUnavailable');
-  String get backupPassphrase => t('backupPassphrase');
-  String get backupPassphraseHint => t('backupPassphraseHint');
-  String get backupRecoveryCode => t('backupRecoveryCode');
-  String get backupRecoveryBody => t('backupRecoveryBody');
-  String get backupRecoverySaved => t('backupRecoverySaved');
-  String get backupWhichSecret => t('backupWhichSecret');
+  String get backupRestore => t('backupRestore');
+  String get backupRestoreBody => t('backupRestoreBody');
+  String get backupRestoreConfirm => t('backupRestoreConfirm');
+  String get backupCancel => t('backupCancel');
+  String get backupRestored => t('backupRestored');
+  String get backupEncryption => t('backupEncryption');
   String get backupWhatIsIn => t('backupWhatIsIn');
   String get backupWhatIsOut => t('backupWhatIsOut');
   String get backupDone => t('backupDone');
-  String get backupFailed => t('backupFailed');
-  String get backupRestore => t('backupRestore');
-  String get backupNoBackups => t('backupNoBackups');
-  String get backupOpenBackup => t('backupOpenBackup');
-  String get backupRestored => t('backupRestored');
+  String get backupFailNotSignedIn => t('backupFailNotSignedIn');
+  String get backupFailNeedsSignIn => t('backupFailNeedsSignIn');
+  String get backupFailUnreachable => t('backupFailUnreachable');
+  String get backupFailUnreadable => t('backupFailUnreadable');
+  String get backupFailNoCopy => t('backupFailNoCopy');
+  String get backupFailUnknown => t('backupFailUnknown');
   String get backupOpen => t('backupOpen');
   String get creditTitle => t('creditTitle');
   String get creditIntro => t('creditIntro');
@@ -743,46 +744,44 @@ const Map<String, String> _en = {
   'creditTitle': 'Credit limit',
   'backupTitle': 'Backup',
   'backupIntro':
-      'An encrypted copy of your ledger, written to a folder you pick.',
-  'backupNever': 'No backup yet',
-  'backupNeverBody':
-      'Your ledger is on this phone only. One folder and one passphrase, and '
-      'it stops being the only copy.',
-  'backupLast': 'Last backup',
+      'Your ledger is kept in your own Google account, so a new phone signed in '
+      'to the same account gets it back.',
+  'backupAccount': 'Account',
+  'backupSignInBody':
+      'Sign in with Google and the copy goes into a folder only this app can '
+      'open. It does not appear in your Drive and no other app can read it.',
+  'backupSignIn': 'Sign in with Google',
+  'backupSignedIn': 'Signed in as',
+  'backupSignOut': 'Sign out on this phone',
+  'backupCopyTitle': 'The copy',
+  'backupCopyNever': 'No copy in your account yet',
+  'backupCopyNeverBody':
+      'The ledger is on this phone only. One copy in your account and it stops '
+      'being the only one.',
+  'backupLast': 'Last copy',
   'backupNow': 'Back up now',
-  'backupFolder': 'Folder',
-  'backupFolderNone': 'No folder chosen',
-  'backupFolderGranted': 'Folder granted',
-  'backupChooseFolder': 'Choose a folder',
-  'backupStopped':
-      'Backups have stopped: the folder is gone or no longer allowed.',
-  'backupAutomaticUnavailable':
-      'This phone cannot hold a backup key, so a backup is only written when '
-      'you ask for one.',
-  'backupPassphrase': 'Passphrase',
-  'backupPassphraseHint':
-      'Something you will remember. It is not stored anywhere, and without it '
-      'or the recovery code nobody can open the backup.',
-  'backupRecoveryCode': 'Recovery code',
-  'backupRecoveryBody':
-      'Keep this somewhere that is not this phone. Either it or your '
-      'passphrase opens the backup. If you lose both, the data is gone and no '
-      'one can bring it back.',
-  'backupRecoverySaved': 'I have saved it',
-  'backupWhichSecret': 'Open it with',
-  'backupWhatIsIn':
-      'In the backup: accounts, movements, assets, commitments, readings and '
-      'milestone events.',
-  'backupWhatIsOut':
-      'Not in it: demonstration data and app settings. The copy opens on the '
-      'phone that wrote it; once that phone is gone, only your passphrase or '
-      'recovery code will open it.',
-  'backupDone': 'Backup written',
-  'backupFailed': 'That did not work: check the secret and try again.',
-  'backupRestore': 'Restore',
-  'backupNoBackups': 'No backups in that folder',
-  'backupOpenBackup': 'Open a backup',
+  'backupRestore': 'Restore from my account',
+  'backupRestoreBody':
+      'This replaces everything on this phone with the copy in your account.',
+  'backupRestoreConfirm': 'Replace and restore',
+  'backupCancel': 'Cancel',
   'backupRestored': 'Restored. Reopen the app to see it.',
+  'backupEncryption':
+      'The copy is encrypted, and its key is kept with it in your account. So '
+      'whoever can get into your Google account can open it: your account is '
+      'what protects it, not a password you have to remember.',
+  'backupWhatIsIn':
+      'In the copy: accounts, movements, assets, commitments, readings and '
+      'milestone events.',
+  'backupWhatIsOut': 'Not in it: demonstration data and app settings.',
+  'backupDone': 'Copy written to your account',
+  'backupFailNotSignedIn': 'Sign in first and the copy has somewhere to go.',
+  'backupFailNeedsSignIn': 'Your account needs you to sign in again.',
+  'backupFailUnreachable':
+      'Your account could not be reached. Check the connection and try again.',
+  'backupFailUnreadable': 'That copy will not open.',
+  'backupFailNoCopy': 'There is no copy in your account yet.',
+  'backupFailUnknown': 'Something unexpected went wrong. Try again.',
   'backupOpen': 'Backup',
 
   'creditIntro':
@@ -1276,40 +1275,44 @@ const Map<String, String> _ar = {
   'periodNoMovements': 'مفيش حركات في الفترة دي. سجّل دخل أو مصروف وهيبان هنا.',
   'creditTitle': 'حد الائتمان',
   'backupTitle': 'النسخ الاحتياطي',
-  'backupIntro': 'نسخة مشفّرة من سجلك، بتتكتب في فولدر انت تختاره.',
-  'backupNever': 'مفيش نسخة احتياطية لسه',
-  'backupNeverBody':
-      'سجلك على الموبايل ده بس. فولدر وكلمة سر، وبطّل يبقى النسخة الوحيدة.',
+  'backupIntro':
+      'دفترك محفوظ في حسابك على Google، فأي تليفون تدخل بيه بنفس الحساب بترجع '
+      'بياناتك عليه.',
+  'backupAccount': 'الحساب',
+  'backupSignInBody':
+      'سجّل دخول بحساب Google، والنسخة بتتحفظ في فولدر مفيش تطبيق تاني يقدر '
+      'يفتحه. مش بتظهر في Drive ومحدش يقدر يقراها.',
+  'backupSignIn': 'تسجيل الدخول بحساب Google',
+  'backupSignedIn': 'متصل بحساب',
+  'backupSignOut': 'تسجيل الخروج من التليفون ده',
+  'backupCopyTitle': 'النسخة',
+  'backupCopyNever': 'مفيش نسخة في حسابك لسه',
+  'backupCopyNeverBody':
+      'الدفتر موجود على التليفون ده بس. نسخة واحدة في حسابك وبيبقى مش النسخة '
+      'الوحيدة.',
   'backupLast': 'آخر نسخة',
-  'backupNow': 'خد نسخة دلوقتي',
-  'backupFolder': 'الفولدر',
-  'backupFolderNone': 'مفيش فولدر متختار',
-  'backupFolderGranted': 'الفولدر متاح',
-  'backupChooseFolder': 'اختار فولدر',
-  'backupStopped': 'النسخ وقف: الفولدر مش موجود أو الإذن اتلغى.',
-  'backupAutomaticUnavailable':
-      'الموبايل ده مش قادر يحتفظ بمفتاح للنسخ، فالنسخة بتتكتب لما تطلبها بس.',
-  'backupPassphrase': 'كلمة السر',
-  'backupPassphraseHint':
-      'حاجة تفتكرها. مش متخزنة في أي مكان، ومن غيرها أو من غير كود الاستعادة '
-      'محدش يقدر يفتح النسخة.',
-  'backupRecoveryCode': 'كود الاستعادة',
-  'backupRecoveryBody':
-      'احفظه في مكان مش على الموبايل ده. هو أو كلمة السر بيفتحوا النسخة. لو '
-      'ضاعوا الاتنين، البيانات راحت ومحدش يقدر يرجعها.',
-  'backupRecoverySaved': 'حفظته',
-  'backupWhichSecret': 'افتحها بـ',
-  'backupWhatIsIn': 'في النسخة: الحسابات والحركات والأصول والالتزامات والقراءات ومحطات السجل.',
-  'backupWhatIsOut':
-      'مش في النسخة: بيانات العرض وإعدادات التطبيق. النسخة بتتفتح على الموبايل '
-      'اللي كتبها؛ ولما الموبايل ده يروح، مش هيفتحها غير كلمة السر أو كود '
-      'الاستعادة.',
-  'backupDone': 'النسخة اتكتبت',
-  'backupFailed': 'محصلش: راجع كلمة السر وجرب تاني.',
-  'backupRestore': 'استعادة',
-  'backupNoBackups': 'مفيش نسخ في الفولدر ده',
-  'backupOpenBackup': 'افتح نسخة',
-  'backupRestored': 'اترجعت. اقفل التطبيق وافتحه تاني.',
+  'backupNow': 'نسخ احتياطي الآن',
+  'backupRestore': 'استرجاع من حسابي',
+  'backupRestoreBody':
+      'ده بيستبدل كل حاجة على التليفون ده بالنسخة اللي في حسابك.',
+  'backupRestoreConfirm': 'استبدل واسترجع',
+  'backupCancel': 'إلغاء',
+  'backupRestored': 'تم الاسترجاع. اقفل التطبيق وافتحه تاني تشوفه.',
+  'backupEncryption':
+      'النسخة مشفّرة، ومفتاحها محفوظ معاها في حسابك. يعني اللي يقدر يدخل حسابك '
+      'على Google يقدر يفتحها: حسابك هو اللي بيحميها، مش كلمة سر المفروض تفتكرها.',
+  'backupWhatIsIn':
+      'في النسخة: الحسابات، الحركات، الأصول، الالتزامات، القراءات وأحداث '
+      'المحطات.',
+  'backupWhatIsOut': 'مش فيها: بيانات العرض التجريبي وإعدادات التطبيق.',
+  'backupDone': 'النسخة اتحفظت في حسابك',
+  'backupFailNotSignedIn':
+      'سجّل دخول الأول وبعدها النسخة بتلاقي مكان تتحفظ فيه.',
+  'backupFailNeedsSignIn': 'حسابك محتاج تسجيل دخول تاني.',
+  'backupFailUnreachable': 'مش قادر أوصل لحسابك. اتأكد من النت وجرّب تاني.',
+  'backupFailUnreadable': 'النسخة دي مش بتتفتح.',
+  'backupFailNoCopy': 'مفيش نسخة في حسابك لسه.',
+  'backupFailUnknown': 'حصلت مشكلة مش متوقعة. جرّب تاني.',
   'backupOpen': 'النسخ الاحتياطي',
 
   'creditIntro':

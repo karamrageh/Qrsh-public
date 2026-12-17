@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -21,6 +22,11 @@ import '../domain/backup_destination.dart';
 /// Everything here goes through [BackupAccount] for authorization, so a token
 /// that needs refreshing is the account's business and not this class's.
 class DriveDestination implements BackupDestination {
+  /// The longest a single Drive call may take. Nothing on the backup screen is
+  /// allowed to wait forever: a spinner that never stops cannot even be
+  /// reported as a problem.
+  static const Duration deadline = Duration(seconds: 20);
+
   DriveDestination({
     required http.Client client,
     required BackupAccount account,
@@ -145,8 +151,10 @@ class DriveDestination implements BackupDestination {
     final request = http.Request(method, url)..headers.addAll(headers);
     if (body != null) request.bodyBytes = body;
     try {
-      final streamed = await _client.send(request);
-      return await http.Response.fromStream(streamed);
+      final streamed = await _client.send(request).timeout(deadline);
+      return await http.Response.fromStream(streamed).timeout(deadline);
+    } on TimeoutException {
+      throw const BackupDestinationUnavailable('Drive did not answer');
     } on Object catch (error) {
       throw BackupDestinationUnavailable('Drive unreachable: $error');
     }

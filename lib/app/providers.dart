@@ -4,13 +4,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/persistence/app_database_factory.dart';
 import '../core/settings/app_settings_controller.dart';
-import '../features/backup/domain/backup_folder.dart';
-import '../features/backup/domain/backup_service.dart';
-import '../features/backup/domain/device_key.dart';
+import '../features/backup/data/drive_destination.dart';
+import '../features/backup/data/google_backup_account.dart';
+import '../features/backup/data/google_identity.dart';
+import '../features/backup/domain/account_backup_service.dart';
 import '../features/finance/finance_service.dart';
 import '../features/identity/domain/identity_service.dart';
 
@@ -44,16 +46,22 @@ final identityProvider = ChangeNotifierProvider<IdentityService>(
 /// known. Null when the app is running without a durable database (a preview,
 /// or a test that only exercises screens), which is why it is nullable rather
 /// than throwing: a screen with no database has nothing to back up.
-final backupServiceProvider = FutureProvider<BackupService?>((ref) async {
+final backupServiceProvider = FutureProvider<AccountBackupService?>((
+  ref,
+) async {
   final finance = ref.watch(financeProvider);
   final database = finance.database;
   if (database == null) return null;
   final settings = ref.watch(settingsProvider);
   final documents = await getApplicationDocumentsDirectory();
-  return BackupService(
+  final identity = await GoogleIdentityPlugin.create(
+    clientId: const String.fromEnvironment('QRSH_GOOGLE_CLIENT_ID'),
+  );
+  final account = GoogleBackupAccount(identity: identity);
+  return AccountBackupService(
     database: database,
-    folder: const PlatformBackupFolder(),
-    deviceKey: const PlatformDeviceKey(),
+    account: account,
+    destination: DriveDestination(client: http.Client(), account: account),
     storage: settings.storage,
     scratchDirectory: documents.path,
     databasePath: backupDatabasePath(documents.path),
