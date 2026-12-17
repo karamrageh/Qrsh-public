@@ -51,7 +51,7 @@ void main() {
     final s = const AppStrings(Locale('en'));
 
     // The page gets the screen above the bar, not a sliver of it.
-    final body = tester.getSize(find.byType(IndexedStack));
+    final body = tester.getSize(find.byType(PageView));
     expect(
       body.height,
       greaterThan(screenHeight * 0.7),

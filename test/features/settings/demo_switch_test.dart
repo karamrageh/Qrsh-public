@@ -80,7 +80,16 @@ void main() {
 
       await tester.pumpWidget(_wrap(_settingsPage(ctx.settings, ctx.fixture)));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(Switch));
+      // By key: the settings screen has more than one switch now, and a test
+      // that taps "the switch" would tap whichever came first. Scrolled into
+      // view first, because the screen grew a section above this one.
+      final demoSwitch = find.descendant(
+        of: find.byKey(demoDataSwitchKey),
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(demoSwitch);
+      await tester.pumpAndSettle();
+      await tester.tap(demoSwitch);
       await tester.pumpAndSettle();
       expect(ctx.settings.demoData, isFalse);
 

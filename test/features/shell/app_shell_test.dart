@@ -6,6 +6,7 @@ import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/core/design_tokens/design_tokens.dart';
+import 'package:qrsh/features/home/presentation/home_page.dart';
 import 'package:qrsh/features/shell/presentation/app_shell.dart';
 
 import '../../support/providers.dart';
@@ -39,6 +40,11 @@ Future<void> _pumpShell(WidgetTester tester) async {
 
 double _leftOf(WidgetTester tester, String label) =>
     tester.getTopLeft(find.text(label).last).dx;
+
+int _page(WidgetTester tester) {
+  final view = tester.widget<PageView>(find.byType(PageView));
+  return view.controller!.page!.round();
+}
 
 void main() {
   testWidgets('the five slots are Home, Money, Add, Wealth, Journey in order', (
@@ -102,8 +108,7 @@ void main() {
   ) async {
     await _pumpShell(tester);
 
-    final before = tester.widget<IndexedStack>(find.byType(IndexedStack));
-    expect(before.index, 0);
+    expect(_page(tester), 0);
 
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
@@ -111,8 +116,7 @@ void main() {
 
     // The Add control is an action, not a destination: the page underneath must
     // not have moved.
-    final during = tester.widget<IndexedStack>(find.byType(IndexedStack));
-    expect(during.index, 0);
+    expect(_page(tester), 0);
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
@@ -120,25 +124,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('switching destinations keeps every page alive', (tester) async {
+  testWidgets('switching destinations moves continuously and keeps the page', (
+    tester,
+  ) async {
     await _pumpShell(tester);
+    expect(find.byType(PageView), findsOneWidget);
 
-    final stack = find.byType(IndexedStack);
-    expect(tester.widget<IndexedStack>(stack).children, hasLength(4));
+    // The bar is the last match: the page underneath has its own headings.
+    await tester.tap(find.text('Money').last);
+    // Mid-flight: the page is between destinations rather than cut to the next.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final moving = tester
+        .widget<PageView>(find.byType(PageView))
+        .controller!
+        .page!;
+    expect(moving, greaterThan(0.0));
+    expect(moving, lessThan(1.0));
 
-    await tester.tap(find.text('Money'));
     await tester.pumpAndSettle();
-    expect(tester.widget<IndexedStack>(stack).index, 1);
+    expect(_page(tester), 1);
 
-    await tester.tap(find.text('Wealth'));
+    await tester.tap(find.text('Wealth').last);
     await tester.pumpAndSettle();
-    expect(tester.widget<IndexedStack>(stack).index, 2);
+    expect(_page(tester), 2);
 
-    await tester.tap(find.text('Journey'));
+    await tester.tap(find.text('Journey').last);
     await tester.pumpAndSettle();
-    expect(tester.widget<IndexedStack>(stack).index, 3);
+    expect(_page(tester), 3);
 
-    // Four pages are built once and kept; switching does not rebuild the tree.
-    expect(tester.widget<IndexedStack>(stack).children, hasLength(4));
+    // Every page that has been visited is still in the tree, so a tab that
+    // remembers where you were keeps remembering it.
+    expect(find.byType(HomePage, skipOffstage: false), findsOneWidget);
   });
 }

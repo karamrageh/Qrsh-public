@@ -5,6 +5,7 @@ import '../../backup/presentation/automatic_backup.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/motion/app_motion.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/routing/qrsh_page_route.dart';
 import '../../home/presentation/home_page.dart';
@@ -62,6 +63,9 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   late int _slot;
   late final List<Widget> _pages;
+  late final PageController _pageController = PageController(
+    initialPage: _slotToPage[_slot] ?? 0,
+  );
 
   @override
   void initState() {
@@ -101,10 +105,42 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _goToWealth() => setState(() => _slot = _wealthSlot);
 
+  /// Moves to a destination, continuously.
+  ///
+  /// The pages sit in a PageView that cannot be swiped: the bottom bar is the
+  /// only way across, and the movement between two destinations is the app's
+  /// own rather than a cut. With motion reduced it jumps, which is the same
+  /// state without the travel.
+  void _select(int slot) {
+    if (slot == _slot) return;
+    setState(() => _slot = slot);
+    final page = _slotToPage[slot];
+    if (page == null) return;
+    if (AppMotion.reduce(context)) {
+      _pageController.jumpToPage(page);
+    } else {
+      _pageController.animateToPage(
+        page,
+        duration: AppMotion.base,
+        curve: AppMotion.curve,
+      );
+    }
+  }
+
   void _openQuickAdd() {
+    final reduce = AppMotion.reduce(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      // It rises from the bottom edge and goes back down to it, on the app's
+      // own curve rather than Material's default: a sheet that fades in the
+      // middle of the screen has no origin.
+      sheetAnimationStyle: AnimationStyle(
+        duration: reduce ? Duration.zero : AppMotion.base,
+        reverseDuration: reduce ? Duration.zero : AppMotion.fast,
+        curve: AppMotion.curve,
+        reverseCurve: AppMotion.curve,
+      ),
       builder: (_) => const QuickAddSheet(),
     );
   }
@@ -124,12 +160,15 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    final pageIndex = _slotToPage[_slot] ?? 0;
 
     return Scaffold(
       body: Stack(
         children: [
-          IndexedStack(index: pageIndex, children: _pages),
+          PageView(
+            controller: _pageController,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [for (final page in _pages) _KeepAlive(child: page)],
+          ),
           // The copy nobody asked for: it decides whether one is due.
           const AutomaticBackup(),
         ],
@@ -141,7 +180,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         addLabel: s.addTab,
         journeyLabel: s.journeyTab,
         wealthLabel: s.wealth,
-        onDestination: (slot) => setState(() => _slot = slot),
+        onDestination: _select,
         onAdd: _openQuickAdd,
       ),
     );
@@ -341,5 +380,30 @@ class _AddButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Keeps a destination's state when it is off screen.
+///
+/// A tab that forgets where you were is a tab you stop trusting: the PageView
+/// disposes what it cannot see unless a page asks to be kept.
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

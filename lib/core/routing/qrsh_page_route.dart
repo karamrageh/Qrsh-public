@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/app_motion.dart';
+
 /// The one route transition QRSH uses.
 ///
 /// A cross-fade, not a slide. The brand's motion language caps displacement at
@@ -15,22 +17,45 @@ class QrshPageRoute<T> extends PageRouteBuilder<T> {
     bool reduceMotion = false,
     super.settings,
   }) : super(
-         transitionDuration: reduceMotion
-             ? Duration.zero
-             : const Duration(milliseconds: 320),
+         transitionDuration: reduceMotion ? Duration.zero : AppMotion.base,
          reverseTransitionDuration: reduceMotion
              ? Duration.zero
-             : const Duration(milliseconds: 180),
+             : AppMotion.fast,
          pageBuilder: (context, animation, secondaryAnimation) =>
              builder(context),
          transitionsBuilder: (context, animation, secondaryAnimation, child) {
            if (reduceMotion) return child;
+           // It comes from the edge and goes back to it: a screen that fades in
+           // place has no origin, and the way back is the same way it arrived.
+           final forward = Directionality.of(context) == TextDirection.rtl
+               ? -1.0
+               : 1.0;
            final curve = CurvedAnimation(
              parent: animation,
-             curve: const Cubic(0.2, 0, 0, 1),
-             reverseCurve: Curves.easeInQuad,
+             curve: AppMotion.curve,
+             reverseCurve: AppMotion.curve,
            );
-           return FadeTransition(opacity: curve, child: child);
+           final outgoing = CurvedAnimation(
+             parent: secondaryAnimation,
+             curve: AppMotion.curve,
+             reverseCurve: AppMotion.curve,
+           );
+           return SlideTransition(
+             position: Tween<Offset>(
+               begin: Offset(0.06 * forward, 0),
+               end: Offset.zero,
+             ).animate(curve),
+             child: FadeTransition(
+               opacity: curve,
+               child: SlideTransition(
+                 position: Tween<Offset>(
+                   begin: Offset.zero,
+                   end: Offset(-0.03 * forward, 0),
+                 ).animate(outgoing),
+                 child: child,
+               ),
+             ),
+           );
          },
        );
 
