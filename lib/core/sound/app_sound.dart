@@ -62,7 +62,7 @@ class AssetSoundPlayer implements AppSoundPlayer {
           ),
         ),
       );
-      await _player.setVolume(0.55);
+      await _player.setVolume(1);
       await _player.play(AssetSource(sound.path));
     } on Object {
       // A sound that fails is not worth a message, a retry or a crash: the

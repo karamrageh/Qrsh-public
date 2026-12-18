@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/motion/animated_figure.dart';
 import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
@@ -74,7 +75,7 @@ class _WealthPageState extends ConsumerState<WealthPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
+                  AnimatedFigure(
                     s.wealthSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
@@ -88,7 +89,7 @@ class _WealthPageState extends ConsumerState<WealthPage> {
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                         const SizedBox(height: AppDimensions.spaceXs),
-                        Text(
+                        AnimatedFigure(
                           loading
                               ? s.hidden
                               : figures.hasBasis || figures.isDemo

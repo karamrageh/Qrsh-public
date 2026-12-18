@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/motion/animated_figure.dart';
 import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
@@ -293,14 +294,14 @@ class _NetWorthHeader extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
-            child: Text(
+            // The one figure he watches: it says when it changed.
+            child: AnimatedFigure(
               loading
                   ? strings.hidden
                   : visible
                   ? value
                   : '••••••',
               key: netWorthValueKey,
-              maxLines: 1,
               style: AppTypography.number(
                 size: 40,
                 color: Theme.of(context).colorScheme.onSurface,

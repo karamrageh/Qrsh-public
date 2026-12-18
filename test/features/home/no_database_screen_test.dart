@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/localization/app_localizations.dart';
+import 'package:qrsh/core/motion/animated_figure.dart';
 import 'package:qrsh/features/finance/presentation/finance_figures.dart';
 import 'package:qrsh/features/home/presentation/home_page.dart';
 import 'package:qrsh/features/money/presentation/money_page.dart';
@@ -56,8 +57,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final figure = tester.widget<Text>(find.byKey(netWorthValueKey));
-      expect(figure.data, contains('4,321'));
+      final figure = tester.widget<AnimatedFigure>(
+        find.byKey(netWorthValueKey),
+      );
+      expect(figure.text, contains("4,321"));
       expect(fake.service.database, isNull);
     });
 
@@ -82,7 +85,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final onHome = tester.widget<Text>(find.byKey(netWorthValueKey)).data;
+      final onHome = tester
+          .widget<AnimatedFigure>(find.byKey(netWorthValueKey))
+          .text;
 
       await tester.pumpWidget(
         _wrap(
@@ -92,7 +97,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final onMoney = tester.widget<Text>(find.byKey(netWorthValueKey)).data;
+      final onMoney = tester
+          .widget<AnimatedFigure>(find.byKey(netWorthValueKey))
+          .text;
 
       expect(onHome, onMoney);
       expect(onHome, contains('9,900'));
@@ -117,8 +124,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final figure = tester.widget<Text>(find.byKey(netWorthValueKey));
-      expect(figure.data, 'Nothing recorded yet');
+      final figure = tester.widget<AnimatedFigure>(
+        find.byKey(netWorthValueKey),
+      );
+      expect(figure.text, "Nothing recorded yet");
     });
   });
 }

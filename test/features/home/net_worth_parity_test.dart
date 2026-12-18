@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/localization/app_localizations.dart';
+import 'package:qrsh/core/motion/animated_figure.dart';
 import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
@@ -32,8 +33,10 @@ Widget _wrap(Widget page) {
 Future<String> _renderedNetWorth(WidgetTester tester, Widget page) async {
   await tester.pumpWidget(_wrap(page));
   await tester.pumpAndSettle();
-  final figure = tester.widget<Text>(find.byKey(netWorthValueKey));
-  return figure.data ?? '';
+  // The figure is an AnimatedFigure now: the value it was given is the value
+  // the screen is showing (the transition only animates it in).
+  final figure = tester.widget<AnimatedFigure>(find.byKey(netWorthValueKey));
+  return figure.text;
 }
 
 Widget _home(AppSettingsController settings, FinanceService finance) {

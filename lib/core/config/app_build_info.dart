@@ -8,8 +8,8 @@
 /// The default is intentionally `unknown` so a build without the define is
 /// clearly identifiable in the Settings / About screen.
 abstract final class AppBuildInfo {
-  static const String version = '1.1.1';
-  static const int buildNumber = 5;
+  static const String version = '1.1.2';
+  static const int buildNumber = 6;
 
   /// Short Git commit that produced this binary.
   static const String gitCommit = String.fromEnvironment(

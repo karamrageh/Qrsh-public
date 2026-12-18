@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_tokens/design_tokens.dart';
+import '../../../core/motion/animated_figure.dart';
 import '../../../core/localization/app_finance_format.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/app_strings.dart';
@@ -225,7 +226,7 @@ class _MoneyPageState extends ConsumerState<MoneyPage> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
+                                child: AnimatedFigure(
                                   s.availableBalance,
                                   style: Theme.of(context)
                                       .textTheme
@@ -1173,10 +1174,9 @@ class _NetWorthStrip extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(
+                      child: AnimatedFigure(
                         hasValue ? value : '—',
                         key: netWorthValueKey,
-                        maxLines: 1,
                         style: AppTypography.number(
                           size: 32,
                           color: theme.colorScheme.onSurface,
