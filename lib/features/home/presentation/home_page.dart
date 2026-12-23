@@ -9,7 +9,6 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../shared/widgets/qrsh_widgets.dart';
 import '../../demo/presentation/demo_finance_data.dart';
-import '../../gamification/domain/gamification.dart';
 import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/entities/transaction.dart';
 import '../../finance/domain/ledger/finance_ledger.dart';
@@ -60,8 +59,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     final theme = Theme.of(context);
     final showDemo = _settings.demoData;
     final loading = _finance?.isLoading ?? false;
-    final progress = _finance?.levelProgress ?? LevelSystem.progressFor(0);
-    final totalXp = _finance?.totalXp ?? 0;
     final hasData =
         (_finance?.accounts.isNotEmpty ?? false) ||
         (_finance?.transactions.isNotEmpty ?? false) ||
@@ -109,14 +106,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                         s.greeting,
                         key: const ValueKey('home-greeting'),
                         style: theme.textTheme.displayMedium,
-                      ),
-                      const SizedBox(height: AppDimensions.spaceXs),
-                      Text(
-                        '${s.levelLabel(progress.level)} \u00B7 $totalXp XP',
-                        key: const ValueKey('home-status'),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
                       ),
                       const SizedBox(height: AppDimensions.spaceLg),
                       _NetWorthHeader(
@@ -168,13 +157,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                           style: theme.textTheme.labelMedium,
                         ),
                       ],
-                      const SizedBox(height: AppDimensions.spaceLg),
-                      _JourneyRingCard(
-                        strings: s,
-                        progress: progress,
-                        totalXp: totalXp,
-                        onTap: null,
-                      ),
                       const SizedBox(height: AppDimensions.spaceLg),
                       SectionHeader(title: s.upcomingObligations),
                       if (hasData)
@@ -596,98 +578,6 @@ class _ActivityPreview extends StatelessWidget {
               ),
             )
             .toList(),
-      ),
-    );
-  }
-}
-
-/// The prototype's awareness card, with real figures.
-///
-/// The ring is the level the person is actually on and how far into it they
-/// are, from the same [LevelSystem] the journey screen reads. Nothing here is a
-/// fixed value: an empty account shows level one at zero XP rather than a
-/// decorative percentage.
-class _JourneyRingCard extends StatelessWidget {
-  const _JourneyRingCard({
-    required this.strings,
-    required this.progress,
-    required this.totalXp,
-    this.onTap,
-  });
-
-  final AppStrings strings;
-  final LevelProgress progress;
-  final int totalXp;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final span = progress.xpForNextLevel;
-    final fraction = span == null || span == 0
-        ? 1.0
-        : (progress.xpIntoLevel / span).clamp(0.0, 1.0);
-    final remaining = progress.xpRemaining;
-
-    return QrshCard(
-      key: const ValueKey('home-journey-card'),
-      onTap: onTap,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 64,
-            height: 64,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: CircularProgressIndicator(
-                    value: fraction,
-                    strokeWidth: 6,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: theme.colorScheme.secondary,
-                  ),
-                ),
-                Text(
-                  '${(fraction * 100).round()}%',
-                  style: theme.textTheme.labelLarge,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppDimensions.spaceMd),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.journeyProgress,
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppDimensions.spaceXs),
-                Text(
-                  span == null
-                      ? '$totalXp XP'
-                      : strings.xpProgress(progress.xpIntoLevel, span),
-                  key: const ValueKey('home-xp-progress'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.spaceXs),
-                Text(
-                  remaining == null
-                      ? strings.journeyProgressHint
-                      : strings.xpRemaining(remaining),
-                  key: const ValueKey('home-xp-remaining'),
-                  style: theme.textTheme.labelMedium,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

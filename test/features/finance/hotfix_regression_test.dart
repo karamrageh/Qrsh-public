@@ -229,17 +229,17 @@ void main() {
 
       final s = const AppStrings(Locale('en'));
       expect(find.text(s.netWorthHint), findsOneWidget);
-      // The journey card now states the real figure instead of a hint: one
-      // account is 50 XP, and the card says how far that is from level two.
-      expect(find.byKey(const ValueKey('home-xp-progress')), findsOneWidget);
-      expect(find.text(s.xpProgress(50, 100)), findsOneWidget);
-      expect(find.text(s.xpRemaining(50)), findsOneWidget);
+      // No score on this screen: the level line and its ring were removed on
+      // 23 Dec for the same reason Journey lost them. The account's XP is
+      // still recorded, it is just not stated here.
+      expect(find.byKey(const ValueKey('home-xp-progress')), findsNothing);
+      expect(find.byKey(const ValueKey('home-journey-card')), findsNothing);
       // No demonstration prompt, and no fixed progress bar pretending to be one.
       expect(find.text(s.demoHint), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
-    testWidgets('Home opens with the greeting and the real level, not a mock', (
+    testWidgets('Home opens with the greeting and no score, not a mock', (
       WidgetTester tester,
     ) async {
       final fixture = _HotfixFixture(demo: false, locale: 'en');
@@ -258,9 +258,9 @@ void main() {
       final s = const AppStrings(Locale('en'));
       expect(find.byKey(const ValueKey('home-greeting')), findsOneWidget);
       expect(find.text(s.greeting), findsOneWidget);
-      // Nothing recorded: level one at zero XP, stated rather than dressed up.
-      expect(find.text('${s.levelLabel(1)} \u00B7 0 XP'), findsOneWidget);
-      expect(find.byKey(const ValueKey('home-journey-card')), findsOneWidget);
+      // Nothing recorded and nothing scored: the screen states no level at all.
+      expect(find.textContaining('XP'), findsNothing);
+      expect(find.textContaining('Level'), findsNothing);
       // The mark is still the header, on the first screen after unlocking.
       expect(find.byKey(const ValueKey('app-header-mark')), findsOneWidget);
     });
