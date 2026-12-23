@@ -247,6 +247,9 @@ class AppStrings {
   String get all => t('all');
   String get save => t('save');
   String get delete => t('delete');
+
+  /// What the keypad's backspace key is called for a screen reader.
+  String get deleteDigit => t('deleteDigit');
   String get deleteConfirmation => t('deleteConfirmation');
   String get deletePairedConfirmation => t('deletePairedConfirmation');
   String get date => t('date');
@@ -947,6 +950,7 @@ const Map<String, String> _en = {
   'all': 'All',
   'save': 'Save',
   'delete': 'Delete',
+  'deleteDigit': 'Delete digit',
   'deleteConfirmation': 'Delete this transaction?',
   'deletePairedConfirmation':
       'This transaction is one side of a paired operation. Deleting it will '
@@ -1497,6 +1501,7 @@ const Map<String, String> _ar = {
   'all': 'الكل',
   'save': 'حفظ',
   'delete': 'حذف',
+  'deleteDigit': 'مسح رقم',
   'deleteConfirmation': 'هل تريد حذف هذه المعاملة؟',
   'deletePairedConfirmation':
       'هذه المعاملة طرف في عملية مزدوجة. حذفها سيحذف العملية كاملة '

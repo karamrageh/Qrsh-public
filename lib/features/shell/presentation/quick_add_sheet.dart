@@ -18,6 +18,8 @@ import '../../finance/domain/entities/money.dart';
 import '../../finance/domain/finance_errors.dart';
 import '../../finance/finance_service.dart';
 import '../../../app/providers.dart';
+import '../domain/amount_entry.dart';
+import 'amount_keypad.dart';
 
 /// Functional Quick Add action sheet.
 ///
@@ -53,7 +55,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   String _accountId = '';
   String _counterpartAccountId = '';
   String _categoryId = '';
-  final TextEditingController _amountController = TextEditingController();
+
+  /// The amount is typed on the sheet's own keypad, so there is no text field
+  /// for it and no system keyboard to open over the form.
+  AmountEntry _amount = AmountEntry.empty;
   final TextEditingController _notesController = TextEditingController();
   bool _submitting = false;
 
@@ -70,7 +75,6 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
 
   @override
   void dispose() {
-    _amountController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -276,8 +280,27 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
 
   /// Parses the amount text into integer minor currency units (2 decimals).
   /// Supports both Western and Arabic-Indic digits.
-  int? _parseAmount() {
-    return AppFinanceFormat.parseMinorUnits(_amountController.text);
+  int? _parseAmount() => AppFinanceFormat.parseMinorUnits(_amount.text);
+
+  void _typeDigit(String digit) {
+    setState(() {
+      _amount = _amount.appendDigit(digit);
+      _amountError = null;
+    });
+  }
+
+  void _typeSeparator() {
+    setState(() {
+      _amount = _amount.appendSeparator();
+      _amountError = null;
+    });
+  }
+
+  void _backspace() {
+    setState(() {
+      _amount = _amount.backspace();
+      _amountError = null;
+    });
   }
 
   @override
@@ -319,6 +342,20 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       const SizedBox(height: AppDimensions.spaceXs),
                       Text(s.addSubtitle, style: theme.textTheme.bodyMedium),
                       const SizedBox(height: AppDimensions.spaceLg),
+                      _AmountDisplay(
+                        strings: s,
+                        entry: _amount,
+                        error: _amountError,
+                      ),
+                      const SizedBox(height: AppDimensions.spaceSm),
+                      AmountKeypad(
+                        locale: s.locale,
+                        backspaceLabel: s.deleteDigit,
+                        onDigit: _typeDigit,
+                        onSeparator: _typeSeparator,
+                        onBackspace: _backspace,
+                      ),
+                      const SizedBox(height: AppDimensions.spaceMd),
                       _operationSelector(),
                       const SizedBox(height: AppDimensions.spaceMd),
                       _accountField(s),
@@ -330,36 +367,6 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                         const SizedBox(height: AppDimensions.spaceSm),
                         _categoryField(s),
                       ],
-                      const SizedBox(height: AppDimensions.spaceSm),
-                      TextField(
-                        key: const ValueKey('quick-add-amount'),
-                        controller: _amountController,
-                        textInputAction: TextInputAction.done,
-                        style: AppTypography.number(
-                          size: 20,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: s.amount,
-                          errorText: _amountError,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppDimensions.radiusMd,
-                            ),
-                          ),
-                          prefixText: '${s.currency} ',
-                        ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: false,
-                        ),
-                        onChanged: (_) {
-                          if (_amountError != null) {
-                            setState(() => _amountError = null);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.spaceSm),
                       _dateField(s, theme),
                       const SizedBox(height: AppDimensions.spaceSm),
                       TextField(
@@ -625,6 +632,78 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
             error,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The amount, large enough to read with the phone held away from the face.
+///
+/// It states the currency beside the figure rather than inside it, so the
+/// digits keep one shape as they are typed, and it shows a zero before
+/// anything is typed: an empty box above a keypad reads as a broken field.
+class _AmountDisplay extends StatelessWidget {
+  const _AmountDisplay({
+    required this.strings,
+    required this.entry,
+    required this.error,
+  });
+
+  final AppStrings strings;
+  final AmountEntry entry;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final typed = AppFinanceFormat.partialAmount(
+      entry.text,
+      locale: strings.locale,
+    );
+    final shown = typed.isEmpty
+        ? AppFinanceFormat.localizeDigits('0', locale: strings.locale)
+        : typed;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(strings.amount, style: theme.textTheme.labelLarge),
+        const SizedBox(height: AppDimensions.spaceXs),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                shown,
+                key: const ValueKey('quick-add-amount'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.number(
+                  size: 40,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppDimensions.spaceXs),
+            Text(
+              strings.currency,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        if (error != null) ...[
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(
+            error!,
+            key: const ValueKey('quick-add-amount-error'),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
           ),
         ],
       ],

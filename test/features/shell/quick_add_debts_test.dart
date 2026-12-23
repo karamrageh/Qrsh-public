@@ -65,6 +65,11 @@ Future<FinanceTestFixture> _fixtureWithAccounts() async {
 }
 
 Future<void> _openSheet(WidgetTester tester, FinanceTestFixture fixture) async {
+  // A phone, not the 800x600 default: the sheet now carries its own keypad and
+  // is taller than the test's stand-in screen was.
+  tester.view.physicalSize = const Size(430, 932);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(_host(fixture));
   await tester.pumpAndSettle();
   await tester.tap(find.text('open-sheet'));
@@ -73,12 +78,28 @@ Future<void> _openSheet(WidgetTester tester, FinanceTestFixture fixture) async {
 }
 
 Future<void> _switchTo(WidgetTester tester, String operation) async {
-  await tester.tap(find.text(operation));
+  await _tapInSheet(tester, find.text(operation));
   await tester.pump();
 }
 
+/// Types [text] on the sheet's own keypad, one tap per character.
 Future<void> _enterAmount(WidgetTester tester, String text) async {
-  await tester.enterText(find.byKey(const ValueKey('quick-add-amount')), text);
+  for (final ch in text.split('')) {
+    final key = ch == '.' ? 'keypad-separator' : 'keypad-$ch';
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pump();
+  }
+}
+
+/// Taps something inside the sheet, scrolling it into view first.
+///
+/// The sheet is taller than a phone now that it carries its own keypad, so the
+/// chips and fields below the keypad are reached by scrolling, exactly as a
+/// person reaches them.
+Future<void> _tapInSheet(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
   await tester.pump();
 }
 
@@ -124,7 +145,7 @@ void main() {
 
       await _openSheet(tester, fixture);
       await _switchTo(tester, 'Borrowing');
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
       await _enterAmount(tester, '1000');
       await tester.tap(find.text('Add'));
@@ -142,10 +163,10 @@ void main() {
 
       await _openSheet(tester, fixture);
       await _switchTo(tester, 'Transfer');
-      await tester.tap(find.text('Cash').first);
+      await _tapInSheet(tester, find.text('Cash').first);
       await tester.pump();
       // Both sides are Cash: the same chip, tapped on each field.
-      await tester.tap(find.text('Cash').last);
+      await _tapInSheet(tester, find.text('Cash').last);
       await tester.pump();
       await _enterAmount(tester, '500');
       await tester.tap(find.text('Add'));
@@ -166,9 +187,9 @@ void main() {
 
       await _openSheet(tester, fixture);
       await _switchTo(tester, 'Borrowing');
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Loan'));
+      await _tapInSheet(tester, find.text('Loan'));
       await tester.pump();
       await _enterAmount(tester, '2500');
       await tester.tap(find.text('Add'));

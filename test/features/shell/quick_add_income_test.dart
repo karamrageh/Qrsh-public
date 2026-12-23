@@ -50,6 +50,11 @@ Future<FinanceTestFixture> _fixtureWithAccount() async {
 }
 
 Future<void> _openSheet(WidgetTester tester, FinanceTestFixture fixture) async {
+  // A phone, not the 800x600 default: the sheet now carries its own keypad and
+  // is taller than the test's stand-in screen was.
+  tester.view.physicalSize = const Size(430, 932);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(_host(fixture));
   await tester.pumpAndSettle();
   await tester.tap(find.text('open-sheet'));
@@ -58,12 +63,28 @@ Future<void> _openSheet(WidgetTester tester, FinanceTestFixture fixture) async {
 }
 
 Future<void> _switchTo(WidgetTester tester, String operation) async {
-  await tester.tap(find.text(operation));
+  await _tapInSheet(tester, find.text(operation));
   await tester.pump();
 }
 
+/// Types [text] on the sheet's own keypad, one tap per character.
 Future<void> _enterAmount(WidgetTester tester, String text) async {
-  await tester.enterText(find.byKey(const ValueKey('quick-add-amount')), text);
+  for (final ch in text.split('')) {
+    final key = ch == '.' ? 'keypad-separator' : 'keypad-$ch';
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pump();
+  }
+}
+
+/// Taps something inside the sheet, scrolling it into view first.
+///
+/// The sheet is taller than a phone now that it carries its own keypad, so the
+/// chips and fields below the keypad are reached by scrolling, exactly as a
+/// person reaches them.
+Future<void> _tapInSheet(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
   await tester.pump();
 }
 
@@ -106,9 +127,9 @@ void main() {
       addTearDown(fixture.dispose);
 
       await _openSheet(tester, fixture);
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Expense'));
+      await _tapInSheet(tester, find.text('Expense'));
       await tester.pump();
 
       await _switchTo(tester, 'Add income');
@@ -130,9 +151,9 @@ void main() {
 
       await _openSheet(tester, fixture);
       await _switchTo(tester, 'Add income');
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Income'));
+      await _tapInSheet(tester, find.text('Income'));
       await tester.pump();
       await _enterAmount(tester, '5000');
       await tester.tap(find.text('Add'));
@@ -159,7 +180,7 @@ void main() {
       await _switchTo(tester, 'Add income');
       await tester.ensureVisible(find.byKey(const ValueKey('quick-add-date')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('quick-add-date')));
+      await _tapInSheet(tester, find.byKey(const ValueKey('quick-add-date')));
       await tester.pumpAndSettle();
 
       final picker = tester.widget<DatePickerDialog>(

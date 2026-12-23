@@ -82,6 +82,62 @@ abstract final class AppFinanceFormat {
     return '$sign${NumberFormat(pattern, locale.toString()).format(major + decimal)}';
   }
 
+  /// The character a person sees between pounds and piastres in [locale].
+  static String decimalSeparator(Locale locale) =>
+      locale.languageCode == 'ar' ? '\u066B' : '.';
+
+  /// [ascii] written in the numerals of [locale].
+  ///
+  /// A keypad and the amount it fills are the same surface, so they use the
+  /// same numerals: a phone in Arabic shows Arabic numerals on both.
+  static String localizeDigits(String ascii, {required Locale locale}) {
+    if (locale.languageCode != 'ar') return ascii;
+    const arabicIndic =
+        '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+    final buffer = StringBuffer();
+    for (final rune in ascii.runes) {
+      final ch = String.fromCharCode(rune);
+      final index = '0123456789'.indexOf(ch);
+      buffer.write(index >= 0 ? arabicIndic[index] : ch);
+    }
+    return buffer.toString();
+  }
+
+  /// An amount still being typed, drawn the way it will read once recorded:
+  /// the whole part grouped, then the separator and the cents exactly as far
+  /// as they have been typed. `12.` keeps its separator, because the person is
+  /// about to type its cents; an empty entry stays empty so the caller decides
+  /// what "nothing yet" looks like.
+  static String partialAmount(String typed, {required Locale locale}) {
+    if (typed.isEmpty) return '';
+    final separator = typed.indexOf('.');
+    final wholeText = separator < 0 ? typed : typed.substring(0, separator);
+    final fraction = separator < 0 ? null : typed.substring(separator + 1);
+    final grouped = _group(localizeDigits(wholeText, locale: locale), locale);
+    if (fraction == null) return grouped;
+    return '$grouped${decimalSeparator(locale)}'
+        '${localizeDigits(fraction, locale: locale)}';
+  }
+
+  /// The separator between thousands.
+  static String groupSeparator(Locale locale) =>
+      locale.languageCode == 'ar' ? '\u066C' : ',';
+
+  /// [digits] with a separator every three from the right. Counted rather than
+  /// formatted, so the amount a person is typing is grouped the same way at
+  /// every length and never passes through a float.
+  static String _group(String digits, Locale locale) {
+    if (digits.length <= 3) return digits;
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        buffer.write(groupSeparator(locale));
+      }
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+
   /// Parses decimal currency text (Western or Arabic-Indic digits) into
   /// integer minor units, returning `null` if invalid or negative.
   static int? parseMinorUnits(String raw, {int decimalDigits = 2}) {

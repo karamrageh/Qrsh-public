@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qrsh/core/localization/app_localizations.dart';
+import 'package:qrsh/features/shell/presentation/amount_keypad.dart';
 import 'package:qrsh/features/shell/presentation/quick_add_sheet.dart';
 
 import '../finance/support/finance_test_fixture.dart';
@@ -53,6 +54,11 @@ Future<FinanceTestFixture> _fixtureWithAccount() async {
 }
 
 Future<void> _openSheet(WidgetTester tester, FinanceTestFixture fixture) async {
+  // A phone, not the 800x600 default: the sheet now carries its own keypad and
+  // is taller than the test's stand-in screen was.
+  tester.view.physicalSize = const Size(430, 932);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(_host(fixture));
   // Localization delegates resolve on a later frame; the app has no body
   // until they do.
@@ -62,8 +68,24 @@ Future<void> _openSheet(WidgetTester tester, FinanceTestFixture fixture) async {
   expect(find.byType(QuickAddSheet), findsOneWidget);
 }
 
+/// Types [text] on the sheet's own keypad, one tap per character.
 Future<void> _enterAmount(WidgetTester tester, String text) async {
-  await tester.enterText(find.byKey(const ValueKey('quick-add-amount')), text);
+  for (final ch in text.split('')) {
+    final key = ch == '.' ? 'keypad-separator' : 'keypad-$ch';
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pump();
+  }
+}
+
+/// Taps something inside the sheet, scrolling it into view first.
+///
+/// The sheet is taller than a phone now that it carries its own keypad, so the
+/// chips and fields below the keypad are reached by scrolling, exactly as a
+/// person reaches them.
+Future<void> _tapInSheet(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
   await tester.pump();
 }
 
@@ -93,7 +115,7 @@ void main() {
       addTearDown(fixture.dispose);
 
       await _openSheet(tester, fixture);
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
@@ -109,16 +131,18 @@ void main() {
       addTearDown(fixture.dispose);
 
       await _openSheet(tester, fixture);
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Expense'));
+      await _tapInSheet(tester, find.text('Expense'));
       await tester.pump();
 
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
       expect(find.text('Enter a valid positive amount'), findsOneWidget);
 
-      await _enterAmount(tester, 'abc');
+      // There is no way to type letters: the keypad is the only input, so an
+      // amount that is not a number cannot be entered at all.
+      await _enterAmount(tester, '0');
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
       expect(find.text('Enter a valid positive amount'), findsOneWidget);
@@ -132,9 +156,9 @@ void main() {
       addTearDown(fixture.dispose);
 
       await _openSheet(tester, fixture);
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Expense'));
+      await _tapInSheet(tester, find.text('Expense'));
       await tester.pump();
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
@@ -161,7 +185,7 @@ void main() {
 
       await tester.ensureVisible(find.byKey(const ValueKey('quick-add-date')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('quick-add-date')));
+      await _tapInSheet(tester, find.byKey(const ValueKey('quick-add-date')));
       await tester.pumpAndSettle();
 
       final picker = tester.widget<DatePickerDialog>(
@@ -182,20 +206,32 @@ void main() {
 
       await _openSheet(tester, fixture);
 
-      // The amount is set in the financial numeral face, not the body face.
-      final amountField = tester.widget<TextField>(
+      // The amount is the sheet's own keypad display, large and in the
+      // financial numeral face, not a text field with a system keyboard.
+      expect(
+        find
+            .byType(TextField)
+            .evaluate()
+            .where(
+              (e) =>
+                  (e.widget as TextField).key ==
+                  const ValueKey('quick-add-amount'),
+            ),
+        isEmpty,
+      );
+      final amount = tester.widget<Text>(
         find.byKey(const ValueKey('quick-add-amount')),
       );
-      expect(amountField.style?.fontSize, 20);
+      expect(amount.style?.fontSize, 40);
       expect(
-        amountField.style?.fontFeatures,
+        amount.style?.fontFeatures,
         contains(const FontFeature.tabularFigures()),
         reason: 'money is set in tabular figures so digits line up',
       );
 
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Expense'));
+      await _tapInSheet(tester, find.text('Expense'));
       await tester.pump();
       await _enterAmount(tester, '250');
       await tester.tap(find.text('Add'));
@@ -219,9 +255,9 @@ void main() {
       addTearDown(fixture.dispose);
 
       await _openSheet(tester, fixture);
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Expense'));
+      await _tapInSheet(tester, find.text('Expense'));
       await tester.pump();
       await _enterAmount(tester, '250');
 
@@ -242,9 +278,9 @@ void main() {
       addTearDown(fixture.dispose);
 
       await _openSheet(tester, fixture);
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Expense'));
+      await _tapInSheet(tester, find.text('Expense'));
       await tester.pump();
       await _enterAmount(tester, '250');
 
@@ -273,9 +309,9 @@ void main() {
       });
 
       await _openSheet(tester, fixture);
-      await tester.tap(find.text('Cash'));
+      await _tapInSheet(tester, find.text('Cash'));
       await tester.pump();
-      await tester.tap(find.text('Expense'));
+      await _tapInSheet(tester, find.text('Expense'));
       await tester.pump();
       await _enterAmount(tester, '250');
 
@@ -290,6 +326,68 @@ void main() {
       expect(find.byType(QuickAddSheet), findsOneWidget);
       // What the user typed is still there to retry with.
       expect(find.text('250'), findsOneWidget);
+    });
+    testWidgets(
+      'the keypad types the amount and it is recorded to the piastre',
+      (WidgetTester tester) async {
+        final fixture = await _fixtureWithAccount();
+        addTearDown(fixture.dispose);
+
+        await _openSheet(tester, fixture);
+        await _enterAmount(tester, '125.50');
+
+        // What is on screen is the amount exactly as far as it has been typed:
+        // the cents are not padded or rounded on the way in.
+        final shown = tester.widget<Text>(
+          find.byKey(const ValueKey('quick-add-amount')),
+        );
+        expect(shown.data, '125.50');
+
+        await _tapInSheet(tester, find.text('Cash'));
+        await tester.pump();
+        await _tapInSheet(tester, find.text('Expense'));
+        await tester.pump();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+
+        final transactions = await fixture.repository.getTransactions();
+        expect(transactions, hasLength(1));
+        expect(transactions.single.signedAmount, -12550);
+      },
+    );
+
+    testWidgets('a long amount is grouped as it is typed', (
+      WidgetTester tester,
+    ) async {
+      final fixture = await _fixtureWithAccount();
+      addTearDown(fixture.dispose);
+
+      await _openSheet(tester, fixture);
+      await _enterAmount(tester, '1234567');
+
+      final shown = tester.widget<Text>(
+        find.byKey(const ValueKey('quick-add-amount')),
+      );
+      expect(shown.data, '1,234,567');
+    });
+
+    testWidgets('there is no system keyboard for the amount', (
+      WidgetTester tester,
+    ) async {
+      final fixture = await _fixtureWithAccount();
+      addTearDown(fixture.dispose);
+
+      await _openSheet(tester, fixture);
+
+      // The keypad is the amount's only input: a text field here would mean
+      // the sheet still opens the keyboard over the form.
+      expect(find.byType(AmountKeypad), findsOneWidget);
+      final fields = tester.widgetList<TextField>(find.byType(TextField));
+      expect(
+        fields.any((f) => f.keyboardType == TextInputType.number),
+        isFalse,
+        reason: 'no numeric text field: the keypad types the amount',
+      );
     });
   });
 }
