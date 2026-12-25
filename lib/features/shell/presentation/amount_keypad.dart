@@ -21,6 +21,7 @@ class AmountKeypad extends StatelessWidget {
     required this.onBackspace,
     required this.locale,
     required this.backspaceLabel,
+    this.preferredKeyHeight = 52,
   });
 
   final ValueChanged<String> onDigit;
@@ -30,6 +31,14 @@ class AmountKeypad extends StatelessWidget {
 
   /// What the backspace key is called for a screen reader.
   final String backspaceLabel;
+
+  /// How tall a key wants to be. It gives way when the sheet has less room, so
+  /// the keypad is what shrinks rather than the fields below it going off the
+  /// screen.
+  final double preferredKeyHeight;
+
+  /// The height the keypad wants: four keys and the gaps between them.
+  static double preferredHeight(double keyHeight) => keyHeight * 4 + 12;
 
   @override
   Widget build(BuildContext context) {
@@ -54,21 +63,26 @@ class AmountKeypad extends StatelessWidget {
       ],
     ];
 
+    // The rows share whatever height the sheet gives the keypad, so it can
+    // never overflow: a short screen gets shorter keys, not a striped band.
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: MainAxisSize.max,
       textDirection: TextDirection.ltr,
       children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppDimensions.spaceXs),
-          Row(
-            children: [
-              for (var j = 0; j < rows[i].length; j++) ...[
-                if (j > 0) const SizedBox(width: AppDimensions.spaceXs),
-                Expanded(child: rows[i][j]),
-              ],
-            ],
+        for (var i = 0; i < rows.length; i++)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : AppDimensions.spaceXs),
+              child: Row(
+                children: [
+                  for (var j = 0; j < rows[i].length; j++) ...[
+                    if (j > 0) const SizedBox(width: AppDimensions.spaceXs),
+                    Expanded(child: rows[i][j]),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ],
       ],
     );
   }
@@ -94,7 +108,6 @@ class AmountKeypad extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
         child: Container(
-          height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppDimensions.radiusMd),

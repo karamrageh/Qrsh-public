@@ -7,6 +7,7 @@ import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
 import 'package:qrsh/core/design_tokens/design_tokens.dart';
 import 'package:qrsh/features/home/presentation/home_page.dart';
+import 'package:qrsh/features/shell/presentation/amount_keypad.dart';
 import 'package:qrsh/features/shell/presentation/app_shell.dart';
 
 import '../../support/providers.dart';
@@ -112,7 +113,10 @@ void main() {
 
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose an action to preview'), findsOneWidget);
+    // The sheet opens on its keypad, not on a subtitle: recording money is not
+    // a preview, and the old line said it was.
+    expect(find.byType(AmountKeypad), findsOneWidget);
+    expect(find.text('Choose an action to preview'), findsNothing);
 
     // The Add control is an action, not a destination: the page underneath must
     // not have moved.
@@ -120,7 +124,7 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose an action to preview'), findsNothing);
+    expect(find.byType(AmountKeypad), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

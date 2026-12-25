@@ -308,10 +308,13 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    // While a note is being typed the system keyboard is up and the keypad is
+    // not needed. Giving it up is what keeps the form on one screen instead of
+    // scrolling under the keyboard.
+    final typingNote = keyboardInset > 0;
 
     // Modal bottom sheets are not resized by Scaffold when the keyboard opens,
-    // so the inset must be applied explicitly. The scrollable fields shrink
-    // while the primary actions stay pinned immediately above the keyboard.
+    // so the inset is applied explicitly.
     return AnimatedPadding(
       key: const ValueKey('quick-add-keyboard-inset'),
       duration: const Duration(milliseconds: 180),
@@ -324,69 +327,55 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
             AppDimensions.spaceLg,
             AppDimensions.spaceSm,
             AppDimensions.spaceLg,
-            AppDimensions.spaceLg,
+            AppDimensions.spaceMd,
           ),
+          // Everything is on this one screen: no scrolling, so nothing the
+          // entry needs is below the fold. The keypad is the one part that
+          // gives way when the screen is short.
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(s.addTitle, style: theme.textTheme.titleLarge),
-                      const SizedBox(height: AppDimensions.spaceXs),
-                      Text(s.addSubtitle, style: theme.textTheme.bodyMedium),
-                      const SizedBox(height: AppDimensions.spaceLg),
-                      _AmountDisplay(
-                        strings: s,
-                        entry: _amount,
-                        error: _amountError,
-                      ),
-                      const SizedBox(height: AppDimensions.spaceSm),
-                      AmountKeypad(
-                        locale: s.locale,
-                        backspaceLabel: s.deleteDigit,
-                        onDigit: _typeDigit,
-                        onSeparator: _typeSeparator,
-                        onBackspace: _backspace,
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _operationSelector(),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _accountField(s),
-                      if (_needsCounterpart) ...[
-                        const SizedBox(height: AppDimensions.spaceSm),
-                        _counterpartField(s),
-                      ],
-                      if (_needsCategory) ...[
-                        const SizedBox(height: AppDimensions.spaceSm),
-                        _categoryField(s),
-                      ],
-                      _dateField(s, theme),
-                      const SizedBox(height: AppDimensions.spaceSm),
-                      TextField(
-                        controller: _notesController,
-                        textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          labelText: s.notes,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppDimensions.radiusMd,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+              Text(
+                s.addTitle,
+                key: const ValueKey('quick-add-title'),
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppDimensions.spaceXs),
+              _AmountDisplay(strings: s, entry: _amount, error: _amountError),
+              const SizedBox(height: AppDimensions.spaceSm),
+              _operationSelector(),
+              const SizedBox(height: AppDimensions.spaceSm),
+              if (!typingNote) ...[
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: AmountKeypad.preferredHeight(48),
+                    ),
+                    child: AmountKeypad(
+                      locale: s.locale,
+                      backspaceLabel: s.deleteDigit,
+                      onDigit: _typeDigit,
+                      onSeparator: _typeSeparator,
+                      onBackspace: _backspace,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppDimensions.spaceLg),
+                const SizedBox(height: AppDimensions.spaceSm),
+              ],
+              _accountField(s),
+              if (_needsCounterpart) ...[
+                const SizedBox(height: AppDimensions.spaceXs),
+                _counterpartField(s),
+              ],
+              if (_needsCategory) ...[
+                const SizedBox(height: AppDimensions.spaceXs),
+                _categoryField(s),
+              ],
+              const SizedBox(height: AppDimensions.spaceSm),
+              _dateAndNotesRow(s, theme),
               if (_submitError != null) ...[
+                const SizedBox(height: AppDimensions.spaceXs),
                 Text(
                   _submitError!,
                   key: const ValueKey('quick-add-error'),
@@ -394,16 +383,25 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     color: theme.colorScheme.error,
                   ),
                 ),
-                const SizedBox(height: AppDimensions.spaceSm),
               ],
-              QrshPrimaryButton(
-                label: _submitting ? s.saving : s.add,
-                onPressed: _submitting ? null : _submit,
-              ),
               const SizedBox(height: AppDimensions.spaceSm),
-              QrshSecondaryButton(
-                label: s.close,
-                onPressed: () => Navigator.of(context).pop(),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: QrshPrimaryButton(
+                      label: _submitting ? s.saving : s.add,
+                      onPressed: _submitting ? null : _submit,
+                    ),
+                  ),
+                  const SizedBox(width: AppDimensions.spaceSm),
+                  Expanded(
+                    child: QrshSecondaryButton(
+                      label: s.close,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -462,35 +460,39 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
         icon: Icons.receipt_long_outlined,
       ),
     ];
-    return Wrap(
-      spacing: AppDimensions.spaceSm,
-      runSpacing: AppDimensions.spaceSm,
-      children: options.map((o) {
-        final selected = _operation == o.type;
-        return ChoiceChip(
-          label: Text(o.label),
-          avatar: Icon(o.icon, size: AppDimensions.iconSm),
-          selected: selected,
-          onSelected: (_) => setState(() {
-            _operation = o.type;
-            // A category from the previous operation does not belong to this
-            // one, and silently keeping it would file the entry wrongly.
-            if (!_categories.any((c) => c.id == _categoryId)) {
-              _categoryId = '';
-            }
-            if (!_accounts.any((a) => a.id == _accountId)) {
-              _accountId = '';
-            }
-            if (!_counterpartAccounts.any(
-              (a) => a.id == _counterpartAccountId,
-            )) {
-              _counterpartAccountId = '';
-            }
-            _categoryError = null;
-            _submitError = null;
-          }),
-        );
-      }).toList(),
+    // One row, scrolled sideways rather than wrapped: six wrapped chips cost
+    // four rows of a short screen, which is the room the keypad needs.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: options.map((o) {
+          final selected = _operation == o.type;
+          return ChoiceChip(
+            label: Text(o.label),
+            selected: selected,
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onSelected: (_) => setState(() {
+              _operation = o.type;
+              // A category from the previous operation does not belong to this
+              // one, and silently keeping it would file the entry wrongly.
+              if (!_categories.any((c) => c.id == _categoryId)) {
+                _categoryId = '';
+              }
+              if (!_accounts.any((a) => a.id == _accountId)) {
+                _accountId = '';
+              }
+              if (!_counterpartAccounts.any(
+                (a) => a.id == _counterpartAccountId,
+              )) {
+                _counterpartAccountId = '';
+              }
+              _categoryError = null;
+              _submitError = null;
+            }),
+          );
+        }).toList(),
+      ),
     );
   }
 
@@ -518,6 +520,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
         ActionChip(
           avatar: const Icon(Icons.add, size: AppDimensions.iconSm),
           label: Text(s.createAccount),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           onPressed: _showCreateAccountDialog,
         ),
       ],
@@ -581,22 +585,59 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     );
   }
 
-  Widget _dateField(AppStrings s, ThemeData theme) {
+  /// The date and the note share one row.
+  ///
+  /// Both are optional detail: the date is already today and the note is
+  /// already empty, so neither is worth a full row of the one screen the entry
+  /// has to fit on.
+  Widget _dateAndNotesRow(AppStrings s, ThemeData theme) {
     final formatted = AppFinanceFormat.date(_date, locale: s.locale);
-    return InkWell(
-      key: const ValueKey('quick-add-date'),
-      onTap: _submitting ? null : _pickDate,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: s.date,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        InkWell(
+          key: const ValueKey('quick-add-date'),
+          onTap: _submitting ? null : _pickDate,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.spaceSm,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.calendar_today_outlined, size: 18),
+                const SizedBox(width: AppDimensions.spaceXs),
+                Text(formatted, style: theme.textTheme.bodyMedium),
+              ],
+            ),
           ),
-          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
         ),
-        child: Text(formatted, style: theme.textTheme.bodyMedium),
-      ),
+        const SizedBox(width: AppDimensions.spaceSm),
+        Expanded(
+          child: TextField(
+            key: const ValueKey('quick-add-notes'),
+            controller: _notesController,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: s.notes,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.spaceSm,
+                vertical: AppDimensions.spaceSm,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -611,6 +652,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     if (picked != null && mounted) setState(() => _date = picked);
   }
 
+  /// One labelled row of choices.
+  ///
+  /// The choices scroll sideways rather than wrapping onto a second line: a
+  /// wrapped list of accounts would push the keypad and the date off the
+  /// screen, and the row a person needs is the first one anyway.
   Widget _field({
     required String label,
     required List<Widget> children,
@@ -619,12 +665,18 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: AppDimensions.spaceXs),
-        Wrap(
-          spacing: AppDimensions.spaceSm,
-          runSpacing: AppDimensions.spaceSm,
-          children: children,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppDimensions.spaceSm),
+                children[i],
+              ],
+            ],
+          ),
         ),
         if (error != null) ...[
           const SizedBox(height: AppDimensions.spaceXs),
@@ -666,47 +718,48 @@ class _AmountDisplay extends StatelessWidget {
         ? AppFinanceFormat.localizeDigits('0', locale: strings.locale)
         : typed;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(strings.amount, style: theme.textTheme.labelLarge),
-        const SizedBox(height: AppDimensions.spaceXs),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                shown,
-                key: const ValueKey('quick-add-amount'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.number(
-                  size: 40,
-                  color: theme.colorScheme.onSurface,
+    return Semantics(
+      label: strings.amount,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  shown,
+                  key: const ValueKey('quick-add-amount'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.number(
+                    size: 40,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppDimensions.spaceXs),
+              const SizedBox(width: AppDimensions.spaceXs),
+              Text(
+                strings.currency,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          if (error != null) ...[
+            const SizedBox(height: AppDimensions.spaceXs),
             Text(
-              strings.currency,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              error!,
+              key: const ValueKey('quick-add-amount-error'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
               ),
             ),
           ],
-        ),
-        if (error != null) ...[
-          const SizedBox(height: AppDimensions.spaceXs),
-          Text(
-            error!,
-            key: const ValueKey('quick-add-amount-error'),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -729,6 +782,8 @@ class _OptionChip extends StatelessWidget {
     return FilterChip(
       label: Text(label),
       selected: selected,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       onSelected: (_) => onTap(),
     );
   }

@@ -7,6 +7,7 @@ import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
+import 'package:qrsh/features/shell/presentation/amount_keypad.dart';
 
 import '../support/identity_fixtures.dart';
 
@@ -158,13 +159,16 @@ void main() {
     await tester.tap(find.text(s.addTab));
     await tester.pumpAndSettle();
 
-    expect(find.text(s.addSubtitle), findsOneWidget);
+    // The sheet opens on its own keypad in Arabic too, with the types and the
+    // amount in Arabic numerals.
+    expect(find.byType(AmountKeypad), findsOneWidget);
     expect(find.text(s.addExpense), findsOneWidget);
+    expect(find.text('٥'), findsOneWidget);
     expect(find.text(s.close), findsOneWidget);
 
     await tester.tap(find.text(s.close));
     await tester.pumpAndSettle();
-    expect(find.text(s.addSubtitle), findsNothing);
+    expect(find.byType(AmountKeypad), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

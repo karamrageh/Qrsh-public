@@ -7,12 +7,14 @@ Widget _host({
   VoidCallback? onSeparator,
   VoidCallback? onBackspace,
   Locale locale = const Locale('en'),
+  double height = 220,
 }) {
   return MaterialApp(
     home: Scaffold(
       body: Center(
         child: SizedBox(
           width: 360,
+          height: height,
           child: AmountKeypad(
             locale: locale,
             backspaceLabel: 'Delete digit',
@@ -84,11 +86,25 @@ void main() {
     expect(find.text('١'), findsOneWidget);
   });
 
-  testWidgets('keys are big enough to hit with a thumb', (tester) async {
+  testWidgets('keys are big enough to hit with a thumb at full height', (
+    tester,
+  ) async {
     await tester.pumpWidget(_host(onDigit: (_) {}));
     final size = tester.getSize(find.byKey(const ValueKey('keypad-5')));
     expect(size.height, greaterThanOrEqualTo(48));
     expect(size.width, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('a short screen gets shorter keys rather than an overflow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(onDigit: (_) {}, height: 120));
+
+    // Four rows fit in the height they are given: no striped band, no
+    // exception, and the keys simply get smaller.
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('keypad-5')), findsOneWidget);
+    expect(find.byKey(const ValueKey('keypad-backspace')), findsOneWidget);
   });
 
   testWidgets('the backspace key says what it does to a screen reader', (
