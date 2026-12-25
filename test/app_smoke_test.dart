@@ -7,6 +7,7 @@ import 'package:qrsh/core/settings/app_settings_controller.dart';
 import 'package:qrsh/core/settings/settings_storage.dart';
 import 'package:qrsh/core/persistence/app_database.dart';
 import 'package:qrsh/features/finance/finance_service.dart';
+import 'package:qrsh/features/shell/presentation/amount_keypad.dart';
 
 import 'support/identity_fixtures.dart';
 
@@ -73,11 +74,12 @@ void main() {
 
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose an action to preview'), findsOneWidget);
+    // The sheet opens on its amount and keypad; there is no preview line.
+    expect(find.byType(AmountKeypad), findsOneWidget);
     expect(find.text('Add expense'), findsOneWidget);
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose an action to preview'), findsNothing);
+    expect(find.byType(AmountKeypad), findsNothing);
   });
 }
