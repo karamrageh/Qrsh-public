@@ -85,6 +85,33 @@ no client *secret* ships, and that the backend checks the id token it receives.
 The generator writes only client IDs; a secret in that file would be readable by
 anyone holding the APK.
 
+## Second finding, 28 December: the generated Dart const does not survive the release build
+
+The generated file works in debug. In the debug APK from commit e6b5055, the
+server client ID appears twice inside `assets/flutter_assets/kernel_blob.bin`.
+
+It does not reach the release snapshot. Run 52296813503, job "Build release
+APK (arm64)", step "Check the client IDs reached the binary":
+
+```
+565855725530-p7jjesjfc7msu... ascii=0 utf16=0 in /tmp/apk-check/lib/arm64-v8a/libapp.so
+```
+
+and in that same `libapp.so`, `qrsh-copy.qrshbackup` is present twice and
+`serverClientId` three times. So the search method finds strings, the code that
+uses the value is compiled in, and the value itself is not there: at the point
+of use the compiler folded an empty string.
+
+That means the const is not a safe carrier either. It is read from a file the
+build wrote, so the file cannot be the problem - unless the release compile ran
+before the write, which the log order rules out.
+
+Next: stop asking the compiler to carry the value at all. Generate
+`assets/build_config.json` at build time, bundle it, and read it at startup with
+`rootBundle`. An asset is packaged verbatim, so its presence in the APK is
+checkable by unzipping the file, and nothing can be folded, tree-shaken or
+cached away.
+
 ## What still needs a phone
 
 1. The APK now carries the IDs, which the release job proves by grepping
