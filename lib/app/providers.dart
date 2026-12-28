@@ -14,7 +14,7 @@ import '../core/settings/settings_storage.dart';
 import '../features/backup/data/drive_destination.dart';
 import '../features/backup/data/google_backup_account.dart';
 import '../features/backup/data/google_identity.dart';
-import '../features/backup/data/google_oauth.dart';
+import '../features/backup/data/build_config.dart';
 import '../features/backup/domain/account_backup_service.dart';
 import '../features/finance/finance_service.dart';
 import '../features/identity/domain/identity_service.dart';
@@ -68,13 +68,13 @@ Future<AccountBackupService?> buildBackupService({
 }) async {
   if (database == null) return null;
   final documents = await getApplicationDocumentsDirectory();
-  // A build without both client IDs cannot sign in at all. The service says so
-  // in words instead of letting Google refuse on his account's behalf.
-  final configured =
-      googleOAuthClientId.isNotEmpty && googleOAuthServerClientId.isNotEmpty;
+  // The configuration this build was packaged with, read from the bundle. A
+  // build without both client IDs cannot sign in at all, and the service says
+  // so in words instead of letting Google refuse on his account's behalf.
+  final config = await BuildConfig.load();
   final identity = await GoogleIdentityPlugin.create(
-    clientId: googleOAuthClientId,
-    serverClientId: googleOAuthServerClientId,
+    clientId: config.googleClientId,
+    serverClientId: config.googleServerClientId,
   );
   final account = GoogleBackupAccount(identity: identity);
   return AccountBackupService(
@@ -84,7 +84,7 @@ Future<AccountBackupService?> buildBackupService({
     storage: storage,
     scratchDirectory: documents.path,
     databasePath: backupDatabasePath(documents.path),
-    configured: configured,
+    configured: config.isConfigured,
   );
 }
 

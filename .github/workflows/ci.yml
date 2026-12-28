@@ -145,9 +145,9 @@ jobs:
           SERVER="${{ vars.QRSH_GOOGLE_SERVER_CLIENT_ID }}"
           ANDROID="${ANDROID:-$QRSH_GOOGLE_CLIENT_ID}"
           SERVER="${SERVER:-$QRSH_GOOGLE_SERVER_CLIENT_ID}"
-          # A generated Dart file, not a compiler define. A define that does not
-          # arrive leaves an empty string and a sign-in that refuses with no way
-          # to see why; this is written where the compiler is certain to read it.
+          # A bundled asset, not a compiler define and not a generated constant.
+          # Both of those were folded to an empty string in the release build;
+          # an asset is packaged as written and can be read back out of the APK.
           QRSH_GOOGLE_CLIENT_ID="$ANDROID" \
             QRSH_GOOGLE_SERVER_CLIENT_ID="$SERVER" \
             dart run tool/generate_build_config.dart
@@ -246,32 +246,21 @@ jobs:
         run: |
           set -euo pipefail
           APK=build/app/outputs/flutter-apk/app-release.apk
-          # The Dart code is inside libapp.so, which is compressed in the APK, so
-          # grepping the archive itself finds nothing either way. Extract first.
+          # The configuration is a bundled asset, so this is not a search of a
+          # compiled snapshot: it is the file the build was told to package,
+          # read back out of the APK.
           rm -rf /tmp/apk-check && mkdir -p /tmp/apk-check
           unzip -q -o "$APK" -d /tmp/apk-check
-          ls -l /tmp/apk-check/lib/*/libapp.so
-          # A snapshot may hold a string as bytes or as UTF-16. A value found in
-          # neither is genuinely not in the build.
-          cat > /tmp/check_ids.py <<'PY'
-          import sys
-          value = sys.argv[1]
-          hits = 0
-          for path in sys.argv[2:]:
-              blob = open(path, 'rb').read()
-              ascii_hit = blob.count(value.encode())
-              utf16_hit = blob.count(value.encode('utf-16-le'))
-              hits += ascii_hit + utf16_hit
-              print(f'{value[:26]}... ascii={ascii_hit} utf16={utf16_hit} in {path}')
-          sys.exit(0 if hits else 1)
-          PY
+          ASSET=/tmp/apk-check/assets/flutter_assets/assets/build_config.json
+          ls -l "$ASSET"
+          cat "$ASSET"
           for VALUE in "$QRSH_GOOGLE_CLIENT_ID" "$QRSH_GOOGLE_SERVER_CLIENT_ID"; do
-            if ! python3 /tmp/check_ids.py "$VALUE" /tmp/apk-check/lib/*/libapp.so; then
-              echo "::error::a client ID is missing from libapp.so: this build cannot sign in"
+            if ! grep -qF "$VALUE" "$ASSET"; then
+              echo "::error::a client ID is missing from the packaged configuration: this build cannot sign in"
               exit 1
             fi
           done
-          echo "Both client IDs are inside libapp.so."
+          echo "Both client IDs are inside the packaged configuration."
 
       - name: Upload the arm64 release APK
         if: always()
