@@ -5,9 +5,9 @@ import 'package:qrsh/core/config/app_build_info.dart';
 
 void main() {
   test('build info exposes the hotfix version and build number', () {
-    expect(AppBuildInfo.version, '1.1.4');
-    expect(AppBuildInfo.buildNumber, 8);
-    expect(AppBuildInfo.versionLabel, '1.1.4+8');
+    expect(AppBuildInfo.version, '1.1.5');
+    expect(AppBuildInfo.buildNumber, 9);
+    expect(AppBuildInfo.versionLabel, '1.1.5+9');
     expect(AppBuildInfo.commitLabel, isNotEmpty);
   });
 
