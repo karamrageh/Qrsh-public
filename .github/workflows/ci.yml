@@ -138,30 +138,21 @@ jobs:
       # Configuration comes from here or from a repository variable, never from
       # source. A build with either value missing cannot sign in, so it fails
       # here rather than reaching a phone and refusing after a tap.
-      - name: Write .env from the repository configuration
+      - name: Write the build configuration into the app
         run: |
           set -euo pipefail
           ANDROID="${{ vars.QRSH_GOOGLE_CLIENT_ID }}"
           SERVER="${{ vars.QRSH_GOOGLE_SERVER_CLIENT_ID }}"
           ANDROID="${ANDROID:-$QRSH_GOOGLE_CLIENT_ID}"
           SERVER="${SERVER:-$QRSH_GOOGLE_SERVER_CLIENT_ID}"
-          if [ -z "$ANDROID" ]; then
-            echo "::error::QRSH_GOOGLE_CLIENT_ID is empty: a build without it cannot sign in."
-            exit 1
-          fi
-          if [ -z "$SERVER" ]; then
-            echo "::error::QRSH_GOOGLE_SERVER_CLIENT_ID is empty: Android sign-in requires the Web client."
-            exit 1
-          fi
-          : > .env
-          echo "QRSH_GOOGLE_CLIENT_ID=$ANDROID" >> .env
-          echo "QRSH_GOOGLE_SERVER_CLIENT_ID=$SERVER" >> .env
-          echo "Configuration written for both clients."
+          # A generated Dart file, not a compiler define. A define that does not
+          # arrive leaves an empty string and a sign-in that refuses with no way
+          # to see why; this is written where the compiler is certain to read it.
+          QRSH_GOOGLE_CLIENT_ID="$ANDROID" \
+            QRSH_GOOGLE_SERVER_CLIENT_ID="$SERVER" \
+            dart run tool/generate_build_config.dart
 
-      - run: >-
-          flutter build apk --debug
-          --dart-define=QRSH_GOOGLE_CLIENT_ID="$QRSH_GOOGLE_CLIENT_ID"
-          --dart-define=QRSH_GOOGLE_SERVER_CLIENT_ID="$QRSH_GOOGLE_SERVER_CLIENT_ID"
+      - run: flutter build apk --debug
 
       - name: Upload the installable APK
         uses: actions/upload-artifact@v4
@@ -228,36 +219,29 @@ jobs:
       # Configuration comes from here or from a repository variable, never from
       # source. A build with either value missing cannot sign in, so it fails
       # here rather than reaching a phone and refusing after a tap.
-      - name: Write .env from the repository configuration
+      - name: Write the build configuration into the app
         run: |
           set -euo pipefail
           ANDROID="${{ vars.QRSH_GOOGLE_CLIENT_ID }}"
           SERVER="${{ vars.QRSH_GOOGLE_SERVER_CLIENT_ID }}"
           ANDROID="${ANDROID:-$QRSH_GOOGLE_CLIENT_ID}"
           SERVER="${SERVER:-$QRSH_GOOGLE_SERVER_CLIENT_ID}"
-          if [ -z "$ANDROID" ]; then
-            echo "::error::QRSH_GOOGLE_CLIENT_ID is empty: a build without it cannot sign in."
-            exit 1
-          fi
-          if [ -z "$SERVER" ]; then
-            echo "::error::QRSH_GOOGLE_SERVER_CLIENT_ID is empty: Android sign-in requires the Web client."
-            exit 1
-          fi
-          : > .env
-          echo "QRSH_GOOGLE_CLIENT_ID=$ANDROID" >> .env
-          echo "QRSH_GOOGLE_SERVER_CLIENT_ID=$SERVER" >> .env
-          echo "Configuration written for both clients."
+          # A generated Dart file, not a compiler define. A define that does not
+          # arrive leaves an empty string and a sign-in that refuses with no way
+          # to see why; this is written where the compiler is certain to read it.
+          QRSH_GOOGLE_CLIENT_ID="$ANDROID" \
+            QRSH_GOOGLE_SERVER_CLIENT_ID="$SERVER" \
+            dart run tool/generate_build_config.dart
 
       # One ABI, so the download is the size of the app rather than the size of
       # three apps.
-      - run: >-
-          flutter build apk --release --target-platform android-arm64
-          --dart-define=QRSH_GOOGLE_CLIENT_ID="$QRSH_GOOGLE_CLIENT_ID"
-          --dart-define=QRSH_GOOGLE_SERVER_CLIENT_ID="$QRSH_GOOGLE_SERVER_CLIENT_ID"
+      - run: flutter build apk --release --target-platform android-arm64
 
-      # Empirical, not a reading of the workflow: the define has to be inside
+      # Empirical, not a reading of the workflow: the client ID has to be inside
       # the built binary, or the app runs with an empty string and refuses to
-      # sign in. This greps the APK for the value the build was told to carry.
+      # sign in. This greps the APK for the value the build was told to carry,
+      # and now fails the build instead of warning: the generated file is the
+      # fix, so a missing value is a regression rather than a known unknown.
       - name: Check the client IDs reached the binary
         run: |
           set -euo pipefail
@@ -268,10 +252,8 @@ jobs:
           unzip -q -o "$APK" -d /tmp/apk-check
           for VALUE in "$QRSH_GOOGLE_CLIENT_ID" "$QRSH_GOOGLE_SERVER_CLIENT_ID"; do
             if ! grep -aqF "$VALUE" /tmp/apk-check/lib/*/libapp.so; then
-              # A warning, not a failure, until the defines are known to land:
-              # docs/backup-open-issue.md tracks this and the build has to keep
-              # producing artifacts while it is open.
-              echo "::warning::a client ID is missing from libapp.so: this build cannot sign in"
+              echo "::error::a client ID is missing from libapp.so: this build cannot sign in"
+              exit 1
             fi
           done
           echo "Both client IDs are inside libapp.so."
