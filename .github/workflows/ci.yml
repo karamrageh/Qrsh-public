@@ -250,8 +250,23 @@ jobs:
           # grepping the archive itself finds nothing either way. Extract first.
           rm -rf /tmp/apk-check && mkdir -p /tmp/apk-check
           unzip -q -o "$APK" -d /tmp/apk-check
+          ls -l /tmp/apk-check/lib/*/libapp.so
+          # A snapshot may hold a string as bytes or as UTF-16. A value found in
+          # neither is genuinely not in the build.
+          cat > /tmp/check_ids.py <<'PY'
+          import sys
+          value = sys.argv[1]
+          hits = 0
+          for path in sys.argv[2:]:
+              blob = open(path, 'rb').read()
+              ascii_hit = blob.count(value.encode())
+              utf16_hit = blob.count(value.encode('utf-16-le'))
+              hits += ascii_hit + utf16_hit
+              print(f'{value[:26]}... ascii={ascii_hit} utf16={utf16_hit} in {path}')
+          sys.exit(0 if hits else 1)
+          PY
           for VALUE in "$QRSH_GOOGLE_CLIENT_ID" "$QRSH_GOOGLE_SERVER_CLIENT_ID"; do
-            if ! grep -aqF "$VALUE" /tmp/apk-check/lib/*/libapp.so; then
+            if ! python3 /tmp/check_ids.py "$VALUE" /tmp/apk-check/lib/*/libapp.so; then
               echo "::error::a client ID is missing from libapp.so: this build cannot sign in"
               exit 1
             fi
@@ -259,6 +274,7 @@ jobs:
           echo "Both client IDs are inside libapp.so."
 
       - name: Upload the arm64 release APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: qrsh-release-arm64-apk
