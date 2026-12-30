@@ -97,57 +97,31 @@ jobs:
 
       - run: flutter pub get
 
-      # Keep one debug signing key across runs.
+      # One debug signing key, committed rather than cached.
       #
-      # Gradle generates ~/.android/debug.keystore when it is missing, so every
-      # runner used to produce an APK signed with a different key. Android then
-      # treats each build as a different app and the phone refuses to install
-      # over the previous one with "package conflicts with an existing package".
+      # Android refuses to install an APK over one signed with a different key,
+      # and the Android OAuth client is registered against this certificate's
+      # SHA-1, so losing the key breaks upgrades and Google sign-in together.
+      # A cache can be evicted; the repository cannot. The key is not a secret:
+      # its password is the well-known "android" and it signs nothing that goes
+      # to a store. android/keystore/README.md records the fingerprints.
       #
-      # The cache gives every run the same key, which fixes the install without
-      # putting a signing key in a public repository or in secrets. The debug
-      # key is not a secret: its password is the well-known "android", and it
-      # signs nothing that ships to a store.
-      #
-      # If the cache is ever evicted the key is regenerated, the build still
-      # works, and only that one install needs a fresh uninstall first. Do not
-      # remove this as tidying.
-      - name: Restore the debug signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: qrsh-debug-keystore-v1
-
-      - name: Generate the debug signing key if the cache was empty
-        run: |
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            mkdir -p "$HOME/.android"
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-      # TEMPORARY: copy the signing key out of the runner so its exact bytes can
-      # be made permanent in the repository instead of living in a cache that
-      # can be evicted. Removed in the same change that commits the key.
-      - name: Preserve the signing key bytes
-        if: always()
+      # The build fails if the key is missing. It never generates one: a new key
+      # would make every existing install uninstallable over, and an uninstall
+      # deletes the only copy of the ledger.
+      - name: Use the committed debug signing key
         run: |
           set -euo pipefail
-          test -f "$HOME/.android/debug.keystore" || {
-            echo "::error::no debug keystore on the runner"; exit 1; }
-          mkdir -p .key-out
-          cp "$HOME/.android/debug.keystore" .key-out/debug.keystore
-
-      - name: Upload the signing key bytes
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: qrsh-debug-keystore-bytes
-          path: .key-out/debug.keystore
-          if-no-files-found: error
+          KEY="$GITHUB_WORKSPACE/android/keystore/debug.keystore"
+          if [ ! -f "$KEY" ]; then
+            echo "::error::android/keystore/debug.keystore is missing: this build would be signed with a different key."
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          cp "$KEY" "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android \
+            | grep -q 'androiddebugkey' || {
+              echo "::error::the committed keystore does not hold androiddebugkey."; exit 1; }
 
       # A debug build is deliberately unsigned for release and installs on a
       # phone with "install unknown apps" allowed. It is not a store build.
@@ -189,9 +163,12 @@ jobs:
   # a phone should be running; the debug build stays because it is where a crash
   # log comes from.
   #
-  # Release signs with the same cached debug keystore (android/app/build.gradle.kts
-  # points the release build type at the debug signing config), so this installs
-  # over an existing debug install instead of demanding an uninstall first.
+  # Release signs with the same committed debug key
+  # (android/app/build.gradle.kts points the release build type at the debug
+  # signing config), so it installs over whatever is already on the phone and
+  # the certificate Google has registered keeps matching. Nothing here ever
+  # suggests uninstalling: an uninstall deletes the only copy of the ledger, and
+  # restore is not yet proven on a device.
   build-release-apk:
     name: Build release APK (arm64)
     runs-on: ubuntu-latest
@@ -216,23 +193,21 @@ jobs:
 
       - run: flutter pub get
 
-      # The same key the debug build uses, so the two install over each other.
-      - name: Restore the debug signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: qrsh-debug-keystore-v1
-
-      - name: Generate the debug signing key if the cache was empty
+      # The same committed key the debug build uses, so the two install over
+      # each other and the OAuth SHA-1 keeps matching.
+      - name: Use the committed debug signing key
         run: |
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            mkdir -p "$HOME/.android"
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          set -euo pipefail
+          KEY="$GITHUB_WORKSPACE/android/keystore/debug.keystore"
+          if [ ! -f "$KEY" ]; then
+            echo "::error::android/keystore/debug.keystore is missing: this build would be signed with a different key."
+            exit 1
           fi
+          mkdir -p "$HOME/.android"
+          cp "$KEY" "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android \
+            | grep -q 'androiddebugkey' || {
+              echo "::error::the committed keystore does not hold androiddebugkey."; exit 1; }
 
       # Configuration comes from the repository, never from source. An empty
       # value is fine: the app builds and says what is missing.
