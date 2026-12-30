@@ -7,8 +7,15 @@ gradle-wrapper.jar
 GeneratedPluginRegistrant.java
 .cxx/
 
-# Remember to never publicly share your keystore.
-# See https://flutter.dev/to/reference-keystore
+# Never commit a keystore that signs something a store accepts, and never
+# commit key.properties.
+#
+# One deliberate exception: keystore/debug.keystore. It is the Android debug
+# key, its password is the well-known "android", it signs nothing that goes to
+# a store, and it has to survive because Android refuses an install signed with
+# a different key and the OAuth client is registered against this certificate.
+# keystore/README.md records its fingerprints. Everything else here is ignored.
 key.properties
 **/*.keystore
 **/*.jks
+!keystore/debug.keystore
