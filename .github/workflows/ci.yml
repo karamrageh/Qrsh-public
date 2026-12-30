@@ -129,6 +129,26 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      # TEMPORARY: copy the signing key out of the runner so its exact bytes can
+      # be made permanent in the repository instead of living in a cache that
+      # can be evicted. Removed in the same change that commits the key.
+      - name: Preserve the signing key bytes
+        if: always()
+        run: |
+          set -euo pipefail
+          test -f "$HOME/.android/debug.keystore" || {
+            echo "::error::no debug keystore on the runner"; exit 1; }
+          mkdir -p .key-out
+          cp "$HOME/.android/debug.keystore" .key-out/debug.keystore
+
+      - name: Upload the signing key bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qrsh-debug-keystore-bytes
+          path: .key-out/debug.keystore
+          if-no-files-found: error
+
       # A debug build is deliberately unsigned for release and installs on a
       # phone with "install unknown apps" allowed. It is not a store build.
       # Configuration comes from the repository, never from source. The value is
